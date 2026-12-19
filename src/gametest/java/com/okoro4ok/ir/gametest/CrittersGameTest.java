@@ -487,4 +487,57 @@ public final class CrittersGameTest {
 
 		helper.runAfterDelay(210, helper::succeed);
 	}
+
+	@GameTest(maxTicks = 240)
+	public void singleBlockVerticalHollowLogClimbInAndBabyRimExitSmooth(final GameTestHelper helper) {
+		for (int x = 0; x <= 6; x++) {
+			for (int z = 0; z <= 6; z++) {
+				helper.setBlock(new BlockPos(x, 1, z), Blocks.GRASS_BLOCK);
+			}
+		}
+		// 1-block-tall vertical hollow log (exact layout from user gameplay video 2026-12-20 01-52-13.mp4)
+		BlockPos relLog = new BlockPos(3, 2, 3);
+		helper.setBlock(relLog, ModBlocks.HOLLOW_OAK_LOG.defaultBlockState().setValue(HollowLogBlock.AXIS, Direction.Axis.Y));
+		BlockPos absLog = helper.absolutePos(relLog);
+
+		// Adult gecko starts on grass beside the 1-block vertical hollow log -> must smoothly climb outer bark & enter!
+		GeckoEntity adultGecko = helper.spawn(ModEntities.GECKO, new BlockPos(1, 2, 3));
+		adultGecko.setHomeHollowLogPos(absLog);
+
+		// Baby gecko starts directly on the 2px rim of the 1-block vertical hollow log while parent is ~3.5 blocks away
+		// (triggers StrictFollowParentGoal!) -> must STILL cleanly glide off the 2px rim in <35 ticks!
+		GeckoEntity babyGecko = helper.spawn(ModEntities.GECKO, new BlockPos(3, 3, 3));
+		babyGecko.setBaby(true);
+		babyGecko.setPos(absLog.getX() + 0.5D, absLog.getY() + 1.0D, absLog.getZ() + 0.08D);
+
+		boolean[] adultEntered = { false };
+		boolean[] babyLeftRim = { false };
+		int[] babyRimTicks = { 0 };
+
+		helper.onEachTick(() -> {
+			if (adultGecko.isInsideHollowLog()) {
+				adultEntered[0] = true;
+			}
+			boolean babyOnRim = babyGecko.blockPosition().getX() == absLog.getX()
+				&& babyGecko.blockPosition().getZ() == absLog.getZ()
+				&& babyGecko.getY() >= absLog.getY() + 0.85D;
+			if (babyOnRim) {
+				babyRimTicks[0]++;
+				if (babyRimTicks[0] > 35) {
+					helper.fail("Baby gecko lingered on 1-block vertical hollow log rim for >35 ticks at " + babyGecko.position());
+				}
+			} else {
+				babyLeftRim[0] = true;
+				babyRimTicks[0] = 0;
+			}
+		});
+
+		helper.succeedWhen(() -> {
+			if (!adultEntered[0] || !babyLeftRim[0]) {
+				helper.fail("Expected adult gecko to climb smoothly into 1-block vertical hollow log and baby to leave rim"
+					+ " (adultEntered=" + adultEntered[0] + ", babyLeftRim=" + babyLeftRim[0]
+					+ ", adultPos=" + adultGecko.position() + ", babyPos=" + babyGecko.position() + ")");
+			}
+		});
+	}
 }

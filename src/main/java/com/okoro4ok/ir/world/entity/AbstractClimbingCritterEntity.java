@@ -590,8 +590,14 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 	private void tickAntiSpinMonitor() {
 		if (this.antiSpinPauseTicks > 0) {
 			this.antiSpinPauseTicks--;
+			this.getNavigation().stop();
+			this.antiSpinTicks = 0;
+			this.antiSpinAccumYaw = 0.0F;
+			this.antiSpinLastYaw = this.getYRot();
+			this.antiSpinAnchorPos = this.position();
+			return;
 		}
-		if (this.isClimbing() || this.isInsideHollowLog() || this.isActivelyHunting() || !this.getNavigation().isInProgress()) {
+		if (this.isClimbing() || this.isInsideHollowLog() || this.isActivelyHunting() || this.isSmoothRimExitActive()) {
 			this.antiSpinTicks = 0;
 			this.antiSpinAccumYaw = 0.0F;
 			this.antiSpinLastYaw = this.getYRot();
@@ -607,12 +613,12 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		this.antiSpinLastYaw = this.getYRot();
 		this.antiSpinTicks++;
 
-		if (this.antiSpinTicks >= 14) {
+		if (this.antiSpinTicks >= 12) {
 			double movedSq = this.position().distanceToSqr(this.antiSpinAnchorPos);
-			if (movedSq < 0.14D && this.antiSpinAccumYaw > 190.0F) {
-				// Caught spinning in place at a corner/waypoint -> immediately stop the broken path!
+			if (movedSq < 0.14D && this.antiSpinAccumYaw > 165.0F) {
+				// Caught spinning in place at a corner/waypoint/two-predator pinch -> stop the broken path cleanly!
 				this.getNavigation().stop();
-				this.antiSpinPauseTicks = 20;
+				this.antiSpinPauseTicks = 24;
 			}
 			this.antiSpinTicks = 0;
 			this.antiSpinAccumYaw = 0.0F;
@@ -635,6 +641,12 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 
 		@Override
 		public void tick() {
+			if (this.mob instanceof AbstractClimbingCritterEntity climber
+				&& (climber.isSmoothRimExitActive() || climber.isAntiSpinCoolingDown())) {
+				this.operation = Operation.WAIT;
+				this.mob.setZza(0.0F);
+				return;
+			}
 			if (this.operation == Operation.MOVE_TO) {
 				this.operation = Operation.WAIT;
 				double dx = this.wantedX - this.mob.getX();
@@ -715,6 +727,8 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				}
 				if (touchingWall) {
 					this.resetFallDistance();
+				} else {
+					this.setNoGravity(false);
 				}
 			}
 			return;
@@ -973,7 +987,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		}
 
 		// Stage 2: smooth head-first climb down the OUTSIDE bark of the vertical hollow log!
-		// Allow 10 ticks of smooth downward engagement past the top rim before checking outer bark contact!
+		// Uses steady noGravity descent while touching bark so critters glide briskly & smoothly all the way to the ground!
 		Direction outerFace = this.rimExitDir.getOpposite();
 		boolean lostBark = this.rimExitTicks > 10 && !this.hasAdjacentClimbableSurface(outerFace);
 		if (this.onGround() || this.rimExitTicks > 90 || lostBark) {
@@ -981,7 +995,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			return;
 		}
 		this.setPerchedOnTrunk(false);
-		this.setNoGravity(false);
+		this.setNoGravity(true);
 		this.setClimbFace(outerFace);
 		this.setClimbDescending(true);
 		this.setWallHeading(0);
@@ -996,7 +1010,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		} else {
 			pz += Mth.clamp((this.rimExitLogPos.getZ() + 0.5D - this.getZ()) * 0.22D, -0.05D, 0.05D);
 		}
-		this.setDeltaMovement(px, -0.115D, pz);
+		this.setDeltaMovement(px, -0.12D, pz);
 	}
 
 	private void finishSmoothVerticalRimExit() {
@@ -1027,6 +1041,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			this.setClimbFace(Direction.NORTH);
 			this.setClimbDescending(false);
 			this.setPerchedOnTrunk(false);
+			this.setNoGravity(true);
 			this.setWallHeading(0);
 			this.resetFallDistance();
 			double vx = Mth.clamp((logPos.getX() + 0.5D - this.getX()) * 0.35D, -0.07D, 0.07D);
@@ -1327,7 +1342,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		AABB box = this.getBoundingBox();
 		double shrink = 0.08D;
 		double minY = box.maxY - 0.04D;
-		double maxY = box.maxY + 0.28D;
+		double maxY = box.maxY + 0.36D;
 		Level level = this.level();
 		int x0 = Mth.floor(box.minX + shrink);
 		int x1 = Mth.floor(box.maxX - shrink);
@@ -1359,7 +1374,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 					}
 					if (this.isSolidOrLeavesCeiling(state, cursor)) {
 						double bottom = cursor.getY();
-						if (bottom >= box.maxY - 0.04D && bottom <= box.maxY + 0.28D && bottom < bestBottom) {
+						if (bottom >= box.maxY - 0.04D && bottom <= box.maxY + 0.36D && bottom < bestBottom) {
 							bestBottom = bottom;
 						}
 					}
@@ -1756,6 +1771,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 
 			// First 12 ticks: walk straight flush into the wall face before trying to climb vertically
 			if (!onSurface) {
+				this.mob.setNoGravity(false);
 				if (this.phaseTicks > 12) {
 					// If we already climbed up and cleared the top, try cresting cleanly!
 					if (this.activeSurfacePos != null && this.mob.getY() >= this.activeSurfacePos.getY() + 0.60D
@@ -1814,12 +1830,13 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				}
 			}
 
-			// 3. Reached target climb height -> perch snugly flush on the wall
 			if (this.mob.getY() >= this.targetClimbY && !this.mob.onGround()) {
 				this.enterPerch();
 				return;
 			}
 
+			// Suspend gravity while physically pressed onto the wall so upward climb is brisk and steady (never fights -0.08 gravity!)
+			this.mob.setNoGravity(true);
 			Vec3 wallPush = this.computeFlushSurfacePush(0.075D);
 			this.mob.setDeltaMovement(wallPush.x, this.mob.getTrunkClimbSpeed(), wallPush.z);
 
@@ -2386,8 +2403,10 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			this.trunkBase = anchor.immutable();
 			this.standBase = bestStand.immutable();
 			this.climbDir = bestDir;
-			if (bestHasLowCeiling) {
-				this.targetClimbY = bestStand.getY() + 0.55D;
+			BlockPos ceilingCapPos = bestStand.above(bestClimbHeight);
+			boolean hasOverhangCeiling = this.mob.isSolidOrLeavesCeiling(level.getBlockState(ceilingCapPos), ceilingCapPos);
+			if (bestHasLowCeiling || hasOverhangCeiling) {
+				this.targetClimbY = bestStand.getY() + bestClimbHeight - this.mob.getBbHeight() + 0.05D;
 			} else {
 				int maxClimb = Math.min(bestClimbHeight - 1, 16);
 				int minClimb = Math.min(2, maxClimb);
@@ -2495,9 +2514,14 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			this.verticalClimbDir = null;
 
 			if (axis == Direction.Axis.Y) {
-				boolean topReachable = entrance.distSqr(this.mob.blockPosition()) <= 1.20D
+				// Only walk directly to the top opening if already at or above its Y level!
+				// Whenever on the ground below (including a 1-block vertical hollow log!), ALWAYS climb the outer bark cleanly
+				// instead of vanilla-jumping onto the thin 2px wood rim!
+				boolean atTopLevel = this.mob.getY() >= entrance.getY() - 0.15D;
+				boolean topReachable = atTopLevel
+					&& entrance.distSqr(this.mob.blockPosition()) <= 1.20D
 					&& entrance.getY() == this.mob.blockPosition().getY();
-				if (!topReachable) {
+				if (atTopLevel && !topReachable) {
 					Path topPath = this.mob.getNavigation().createPath(entrance, 0);
 					topReachable = topPath != null && topPath.canReach();
 				}
@@ -2705,20 +2729,37 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				return;
 			}
 
-			// Stage A: climb cleanly up the outer bark — once near the top lip (y >= entrancePos.y - 0.35),
-			// switch to noGravity vertical rise with ZERO inward push so feet never snag on the 2px rim!
-			boolean nearTopLip = this.mob.getY() >= this.entrancePos.getY() - 0.35D;
-			this.mob.setClimbFace(this.verticalClimbDir);
-			this.mob.setClimbDescending(false);
-			this.mob.setWallHeading(0);
-			this.mob.setNoGravity(nearTopLip);
-			this.mob.setPerchedOnTrunk(nearTopLip);
-			this.mob.resetFallDistance();
+			// Stage A: first walk flush to the bark wall, then smoothly climb straight up with noGravity=true
+			// so vanilla gravity NEVER stalls the critter at the base of the hollow log!
+			boolean touchingBark = this.mob.hasAdjacentClimbableSurface(this.verticalClimbDir);
+			boolean nearTopLip = this.mob.getY() >= this.entrancePos.getY() - 0.40D;
 			float wallYaw = this.verticalClimbDir.toYRot();
 			this.mob.setYRot(wallYaw);
 			this.mob.yBodyRot = wallYaw;
 			this.mob.yHeadRot = wallYaw;
-			double inward = nearTopLip ? 0.01D : 0.08D;
+
+			if (!touchingBark && !nearTopLip) {
+				// Still stepping from standPos flush against the bark wall (normal ground walk, don't engage climb yet!)
+				this.mob.setNoGravity(false);
+				this.mob.setPerchedOnTrunk(false);
+				this.mob.setClimbFace(null);
+				double toX = (this.logPos.getX() + 0.5D) - this.mob.getX();
+				double toZ = (this.logPos.getZ() + 0.5D) - this.mob.getZ();
+				double len = Math.max(0.001D, Math.hypot(toX, toZ));
+				this.mob.setDeltaMovement((toX / len) * 0.16D, this.mob.getDeltaMovement().y, (toZ / len) * 0.16D);
+				if (this.phaseTicks > 14) {
+					this.stuckTicks = 99;
+				}
+				return;
+			}
+
+			this.mob.setClimbFace(this.verticalClimbDir);
+			this.mob.setClimbDescending(false);
+			this.mob.setWallHeading(0);
+			this.mob.setNoGravity(true);
+			this.mob.setPerchedOnTrunk(nearTopLip);
+			this.mob.resetFallDistance();
+			double inward = nearTopLip ? 0.01D : 0.075D;
 			double px = this.verticalClimbDir.getStepX() * inward;
 			double pz = this.verticalClimbDir.getStepZ() * inward;
 			if (this.verticalClimbDir.getAxis() == Direction.Axis.Z) {
@@ -2726,7 +2767,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			} else {
 				pz += Mth.clamp((this.logPos.getZ() + 0.5D - this.mob.getZ()) * 0.25D, -0.05D, 0.05D);
 			}
-			this.mob.setDeltaMovement(px, Math.max(0.12D, this.mob.getTrunkClimbSpeed()), pz);
+			this.mob.setDeltaMovement(px, Math.max(0.125D, this.mob.getTrunkClimbSpeed()), pz);
 
 			if (this.phaseTicks % 8 == 0) {
 				if (Math.abs(this.mob.getY() - this.lastProgressPos.y) < 0.05D) {
@@ -2784,11 +2825,12 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				this.mob.setClimbFace(this.verticalInnerWall);
 				this.mob.setClimbDescending(true);
 				this.mob.setWallHeading(0);
+				this.mob.setNoGravity(true);
 				this.mob.setPerchedOnTrunk(false);
 				this.mob.resetFallDistance();
-				double vx = Mth.clamp((cx - this.mob.getX()) * 0.35D, -0.06D, 0.06D);
-				double vz = Mth.clamp((cz - this.mob.getZ()) * 0.35D, -0.06D, 0.06D);
-				this.mob.setDeltaMovement(vx, -0.11D, vz);
+				double vx = Mth.clamp((cx - this.mob.getX()) * 0.40D, -0.06D, 0.06D);
+				double vz = Mth.clamp((cz - this.mob.getZ()) * 0.40D, -0.06D, 0.06D);
+				this.mob.setDeltaMovement(vx, -0.12D, vz);
 				return;
 			}
 
@@ -3108,6 +3150,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				this.mob.setClimbDescending(false);
 				this.mob.setWallHeading(0);
 				this.mob.setPerchedOnTrunk(false);
+				this.mob.setNoGravity(true);
 				this.mob.resetFallDistance();
 				double vx = Mth.clamp((this.logPos.getX() + 0.5D - this.mob.getX()) * 0.35D, -0.07D, 0.07D);
 				double vz = Mth.clamp((this.logPos.getZ() + 0.5D - this.mob.getZ()) * 0.35D, -0.07D, 0.07D);

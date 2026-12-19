@@ -106,6 +106,9 @@ public abstract class AbstractCritterEntity extends Animal {
 			if (!this.baby.isBaby()) {
 				return false;
 			}
+			if (this.baby instanceof AbstractClimbingCritterEntity climber && climber.isSmoothRimExitActive()) {
+				return false;
+			}
 			Animal nearest = this.baby.findNearestAdultParent(18.0D);
 			if (nearest == null) {
 				return false;
@@ -123,8 +126,14 @@ public abstract class AbstractCritterEntity extends Animal {
 			if (!this.baby.isBaby() || this.parent == null || !this.parent.isAlive()) {
 				return false;
 			}
+			if (this.baby instanceof AbstractClimbingCritterEntity climber && climber.isSmoothRimExitActive()) {
+				return false;
+			}
 			double distSq = this.baby.distanceToSqr(this.parent);
-			return distSq > 1.75D * 1.75D && distSq <= 22.0D * 22.0D;
+			double stopDist = (this.parent instanceof AbstractClimbingCritterEntity climbParent && climbParent.isInsideHollowLog())
+				? 2.25D
+				: 1.75D;
+			return distSq > stopDist * stopDist && distSq <= 22.0D * 22.0D;
 		}
 
 		@Override
@@ -171,6 +180,9 @@ public abstract class AbstractCritterEntity extends Animal {
 
 		@Override
 		public boolean canUse() {
+			if (this.mob instanceof AbstractClimbingCritterEntity climber && climber.isSmoothRimExitActive()) {
+				return false;
+			}
 			if (this.mob.isBabyTooFarFromParent(2.8D)) {
 				return false;
 			}
@@ -179,6 +191,9 @@ public abstract class AbstractCritterEntity extends Animal {
 
 		@Override
 		public boolean canContinueToUse() {
+			if (this.mob instanceof AbstractClimbingCritterEntity climber && climber.isSmoothRimExitActive()) {
+				return false;
+			}
 			if (this.mob.isBabyTooFarFromParent(3.4D)) {
 				return false;
 			}

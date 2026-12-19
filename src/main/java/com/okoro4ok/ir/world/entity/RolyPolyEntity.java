@@ -396,12 +396,18 @@ public class RolyPolyEntity extends AbstractClimbingCritterEntity {
 
 		@Override
 		public boolean canUse() {
-			return !this.rolyPoly.isCurled() && super.canUse();
+			return !this.rolyPoly.isCurled()
+				&& !this.rolyPoly.isSmoothRimExitActive()
+				&& !this.rolyPoly.isAntiSpinCoolingDown()
+				&& super.canUse();
 		}
 
 		@Override
 		public boolean canContinueToUse() {
-			return !this.rolyPoly.isCurled() && super.canContinueToUse();
+			return !this.rolyPoly.isCurled()
+				&& !this.rolyPoly.isSmoothRimExitActive()
+				&& !this.rolyPoly.isAntiSpinCoolingDown()
+				&& super.canContinueToUse();
 		}
 	}
 }
