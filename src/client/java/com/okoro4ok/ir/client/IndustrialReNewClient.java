@@ -91,8 +91,8 @@ public class IndustrialReNewClient implements ClientModInitializer {
 				context,
 				GeckoModel.LAYER_LOCATION,
 				GeckoModel::new,
-				0.40F,
-				0.56F,
+				0.34F,
+				0.47F,
 				state -> state.isBaby ? babyGeckoTex : geckoTex
 			)
 		);

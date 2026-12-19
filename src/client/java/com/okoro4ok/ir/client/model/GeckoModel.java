@@ -84,20 +84,23 @@ public class GeckoModel extends EntityModel<CritterRenderState> {
 			}
 		}
 
-		// Keep all 4 feet cleanly planted on the ground during idle breathing & crouching so paws NEVER sink into the ground!
+		// Keep all 4 feet cleanly ON TOP of ground/bark so paws never sink into blocks during walk, idle, or crouch!
 		if (state.climbAmount <= 0.25F && state.ceilingAmount <= 0.25F) {
 			float bodyDeltaY = this.body.y - (-2.55F);
-			if (Math.abs(bodyDeltaY) > 0.001F && state.walkAnimationSpeed < 0.05F) {
-				this.legFrontLeft.y -= bodyDeltaY;
-				this.legFrontRight.y -= bodyDeltaY;
-				this.legBackLeft.y -= bodyDeltaY;
-				this.legBackRight.y -= bodyDeltaY;
-			} else if (bodyDeltaY > 0.0F) {
-				this.legFrontLeft.y -= bodyDeltaY;
-				this.legFrontRight.y -= bodyDeltaY;
-				this.legBackLeft.y -= bodyDeltaY;
-				this.legBackRight.y -= bodyDeltaY;
-			}
+			float lift = (Math.abs(bodyDeltaY) > 0.001F && state.walkAnimationSpeed < 0.05F)
+				? bodyDeltaY
+				: Math.max(0.0F, bodyDeltaY);
+			float padLift = lift + 0.08F;
+			this.legFrontLeft.y -= padLift;
+			this.legFrontRight.y -= padLift;
+			this.legBackLeft.y -= padLift;
+			this.legBackRight.y -= padLift;
+		} else {
+			// While climbing walls/ceilings, keep paws slightly proud of the belly plane so toes never clip into bark
+			this.legFrontLeft.y -= 0.14F;
+			this.legFrontRight.y -= 0.14F;
+			this.legBackLeft.y -= 0.14F;
+			this.legBackRight.y -= 0.14F;
 		}
 
 		// Mid-air pounce arc stretch

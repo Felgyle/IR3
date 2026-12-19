@@ -58,9 +58,9 @@ public final class ModEntities {
 	public static final EntityType<GeckoEntity> GECKO = registerCreature(
 		GECKO_KEY,
 		GeckoEntity::new,
-		0.65F,
+		0.58F,
 		0.40F,
-		0.25F
+		0.24F
 	);
 
 	public static final EntityType<ToucanEntity> TOUCAN = registerCreature(

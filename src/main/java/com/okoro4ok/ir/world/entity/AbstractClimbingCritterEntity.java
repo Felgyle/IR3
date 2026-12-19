@@ -940,30 +940,41 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 
 		boolean activelyPushing = this.getNavigation().isInProgress()
 			|| this.moveControl.hasWanted()
-			|| this.getDeltaMovement().horizontalDistanceSqr() > 0.0025D;
+			|| this.getDeltaMovement().horizontalDistanceSqr() > 0.0020D;
 		if (this.horizontalCollision
 			&& activelyPushing
 			&& !this.isNearHollowLogOpenEnd()
 			&& (this.onGround() || this.passiveClimbTicks > 0)
-			&& this.passiveClimbTicks < 18) {
+			&& this.passiveClimbTicks < 22) {
 			Direction detected = this.detectBestClimbableFace();
 			if (detected != null) {
 				BlockPos adj = this.findAdjacentClimbablePos(detected);
-				// Only passively climb real 2+ block tall solid vertical walls, NEVER 1-block ledges or hollow log openings!
-				if (adj != null && this.isClimbableSurface(adj.above(), detected)) {
+				if (adj != null) {
 					this.passiveClimbTicks++;
 					this.setClimbFace(detected);
 					this.resetFallDistance();
+					// Smoothly lift up 1-block steps / walls and crest cleanly onto the top edge!
+					double up = Math.max(this.getDeltaMovement().y, this.getTrunkClimbSpeed());
+					this.setDeltaMovement(
+						detected.getStepX() * 0.09D,
+						up,
+						detected.getStepZ() * 0.09D
+					);
 					return;
 				}
 			}
+		} else if (this.passiveClimbTicks > 0 && current != null && current.getAxis().isHorizontal()) {
+			// Just cleared the top of a 1-block wall while passively climbing: nudge forward onto the top face!
+			Vec3 vel = this.getDeltaMovement();
+			this.setDeltaMovement(current.getStepX() * 0.14D, Math.max(vel.y, 0.06D), current.getStepZ() * 0.14D);
 		}
 		this.passiveClimbTicks = 0;
 		this.setClimbFace(null);
 
-		// Anti-edge-hang fix: if resting onGround() with torso center hanging over empty air
-		// (only a tiny corner of the 0.65 hitbox catching a block edge), nudge cleanly onto solid support or off the edge!
-		if (this.onGround()) {
+		// Anti-edge-hang fix: ONLY when standing idle (never fight active walking/pathfinding!)
+		if (this.onGround()
+			&& !this.getNavigation().isInProgress()
+			&& this.getDeltaMovement().horizontalDistanceSqr() < 0.002D) {
 			this.resolveBlockEdgeHanging();
 		}
 	}
@@ -1183,20 +1194,24 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		AABB box = this.getBoundingBox();
 		Level level = this.level();
 
-		// Check if currently inside a HollowLogBlock touching one of its inner bark walls
+		// Check if currently inside a VERTICAL HollowLogBlock (AXIS == Y) touching one of its inner bark walls.
+		// NEVER climb vertical inner side walls of a HORIZONTAL hollow log (only 12px tall -> would jam snout into roof!).
 		BlockPos selfPos = this.blockPosition();
 		BlockState selfState = level.getBlockState(selfPos);
-		if (HollowLogBlock.hasOuterWallFace(selfState, dir)) {
-			double innerDist = switch (dir) {
-				case NORTH -> box.minZ - (selfPos.getZ() + HollowLogBlock.INNER_WALL_OFFSET);
-				case SOUTH -> (selfPos.getZ() + HollowLogBlock.INNER_CEIL_OFFSET) - box.maxZ;
-				case WEST -> box.minX - (selfPos.getX() + HollowLogBlock.INNER_WALL_OFFSET);
-				case EAST -> (selfPos.getX() + HollowLogBlock.INNER_CEIL_OFFSET) - box.maxX;
-				default -> 99.0D;
-			};
-			if (innerDist <= 0.18D) {
-				return selfPos.immutable();
+		if (selfState.getBlock() instanceof HollowLogBlock) {
+			if (selfState.getValue(HollowLogBlock.AXIS) == Direction.Axis.Y && HollowLogBlock.hasOuterWallFace(selfState, dir)) {
+				double innerDist = switch (dir) {
+					case NORTH -> box.minZ - (selfPos.getZ() + HollowLogBlock.INNER_WALL_OFFSET);
+					case SOUTH -> (selfPos.getZ() + HollowLogBlock.INNER_CEIL_OFFSET) - box.maxZ;
+					case WEST -> box.minX - (selfPos.getX() + HollowLogBlock.INNER_WALL_OFFSET);
+					case EAST -> (selfPos.getX() + HollowLogBlock.INNER_CEIL_OFFSET) - box.maxX;
+					default -> 99.0D;
+				};
+				if (innerDist <= 0.18D) {
+					return selfPos.immutable();
+				}
 			}
+			return null;
 		}
 
 		double probe = 0.15D;
@@ -1335,6 +1350,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			APPROACH,
 			CLIMB_UP,
 			CEILING_CRAWL,
+			WRAP_CORNER,
 			PERCH,
 			CLIMB_DOWN
 		}
@@ -1344,6 +1360,8 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		private @Nullable BlockPos activeSurfacePos;
 		private @Nullable BlockPos standBase;
 		private @Nullable Direction climbDir;
+		private @Nullable Direction wrapTargetDir;
+		private Vec3 wrapTargetPos = Vec3.ZERO;
 		private double targetClimbY;
 		private double ceilingDirX;
 		private double ceilingDirZ;
@@ -1411,14 +1429,15 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			if (!this.mob.canStartClimbing() || this.mob.isInsideHollowLog() || this.mob.isInWater() || this.mob.hurtTime > 0) {
 				return false;
 			}
-			int approachBudget = this.mob.isBadWeather() ? 360 : 220;
-			int stuckBudget = this.mob.isBadWeather() ? 40 : 28;
+			int approachBudget = this.mob.isBadWeather() ? 300 : 180;
+			int stuckBudget = this.mob.isBadWeather() ? 28 : 20;
 			return switch (this.phase) {
 				case APPROACH -> !this.mob.isOnGroundOuting() && this.phaseTicks < approachBudget && this.stuckTicks < stuckBudget;
-				case CLIMB_UP -> this.phaseTicks < 360 && this.stuckTicks < 24;
-				case CEILING_CRAWL -> this.phaseTicks < this.ceilingDuration + 50 && this.stuckTicks < 20 && this.mob.hasCeilingAbove();
+				case CLIMB_UP -> this.phaseTicks < 320 && this.stuckTicks < 18;
+				case CEILING_CRAWL -> this.phaseTicks < this.ceilingDuration + 50 && this.stuckTicks < 16 && this.mob.hasCeilingAbove();
+				case WRAP_CORNER -> this.phaseTicks < 32 && this.stuckTicks < 16 && this.wrapTargetDir != null;
 				case PERCH -> !this.mob.onGround() && this.mob.hasAdjacentClimbableSurface(this.climbDir);
-				case CLIMB_DOWN -> this.phaseTicks < 360 && this.stuckTicks < 20 && !this.mob.onGround() && this.mob.hasAdjacentClimbableSurface(this.climbDir);
+				case CLIMB_DOWN -> this.phaseTicks < 320 && this.stuckTicks < 18 && !this.mob.onGround() && this.mob.hasAdjacentClimbableSurface(this.climbDir);
 			};
 		}
 
@@ -1456,6 +1475,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				case APPROACH -> this.tickApproach();
 				case CLIMB_UP -> this.tickClimbUp();
 				case CEILING_CRAWL -> this.tickCeilingCrawl();
+				case WRAP_CORNER -> this.tickWrapCorner();
 				case PERCH -> this.tickPerch();
 				case CLIMB_DOWN -> this.tickClimbDown();
 			}
@@ -1468,9 +1488,9 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			double dz = edgeZ - this.mob.getZ();
 			double horizDistSq = dx * dx + dz * dz;
 
-			if (this.phaseTicks % 12 == 0) {
-				if (this.mob.position().distanceToSqr(this.lastProgressPos) < 0.06D) {
-					this.stuckTicks += 12;
+			if (this.phaseTicks % 8 == 0) {
+				if (this.mob.position().distanceToSqr(this.lastProgressPos) < 0.03D) {
+					this.stuckTicks += 8;
 				} else {
 					this.stuckTicks = 0;
 					this.lastProgressPos = this.mob.position();
@@ -1489,11 +1509,10 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				return;
 			}
 
-			if (this.mob.getNavigation().isDone() || this.phaseTicks % 20 == 0) {
+			if (this.phaseTicks % 16 == 0) {
 				this.navigateToSurfaceEdge();
-				if (this.mob.getNavigation().isDone()) {
-					this.stuckTicks += 10;
-				}
+			} else if (this.mob.getNavigation().isDone() && horizDistSq > 1.25D) {
+				this.stuckTicks += 6;
 			}
 		}
 
@@ -1509,47 +1528,47 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				this.activeSurfacePos = detectedSurface;
 			}
 
-			boolean ceilingOverhead = this.mob.hasCeilingAbove();
-			boolean reachedHeight = this.mob.getY() >= this.targetClimbY;
-
-			if (ceilingOverhead && !this.mob.onGround()) {
+			// 1. Check for overhead ceiling BEFORE our snout reaches the ceiling block!
+			double ceilY = this.mob.findCeilingBottomY();
+			boolean nearCeiling = !Double.isNaN(ceilY) && (ceilY - this.mob.getBoundingBox().maxY) <= 0.22D;
+			if (nearCeiling && !this.mob.onGround()) {
 				if (onSurface && this.tryEnterCeilingCrawl()) {
 					return;
 				}
+				if (this.trySwitchToAdjacentVerticalFace()) {
+					return;
+				}
 				if (onSurface) {
+					// Step down slightly below ceiling so snout never clips into the overhead block while perching!
+					double safeY = ceilY - this.mob.getBbHeight() - 0.12D;
+					if (safeY < this.mob.getY()
+						&& this.mob.level().noCollision(this.mob, this.mob.getBoundingBox().move(0.0D, safeY - this.mob.getY(), 0.0D))) {
+						this.mob.setPos(this.mob.getX(), safeY, this.mob.getZ());
+					}
 					this.enterPerch();
 					return;
 				}
 			}
 
+			// 2. Smoothly crest onto the top face as soon as we reach the top of a 1-block ledge, log, or wall!
+			if (this.activeSurfacePos != null && this.phaseTicks > 4 && this.mob.getY() >= this.activeSurfacePos.getY() + 0.56D) {
+				if (this.tryCrestOntoTopFace(this.activeSurfacePos)) {
+					return;
+				}
+			}
+
+			boolean reachedHeight = this.mob.getY() >= this.targetClimbY;
 			if (reachedHeight && onSurface && !this.mob.onGround()) {
 				this.enterPerch();
 				return;
 			}
 
-			// If we climbed past the top of a wall or hollow log with open air above it, smoothly crest onto the top!
-			if (!onSurface && !this.mob.onGround() && this.phaseTicks > 6 && this.activeSurfacePos != null) {
-				BlockPos topSpace = this.activeSurfacePos.above();
-				BlockState surfaceState = this.mob.level().getBlockState(this.activeSurfacePos);
-				boolean topOpen = this.mob.level().getBlockState(topSpace).getCollisionShape(this.mob.level(), topSpace).isEmpty();
-				boolean flatTop = surfaceState.isCollisionShapeFullBlock(this.mob.level(), this.activeSurfacePos)
-					|| (surfaceState.getBlock() instanceof HollowLogBlock && surfaceState.getValue(HollowLogBlock.AXIS) != Direction.Axis.Y);
-				if (topOpen && flatTop && this.mob.getY() >= this.activeSurfacePos.getY() + 0.55D) {
-					double destX = this.activeSurfacePos.getX() + 0.5D;
-					double destY = this.activeSurfacePos.getY() + 1.02D;
-					double destZ = this.activeSurfacePos.getZ() + 0.5D;
-					AABB crestBox = this.mob.getBoundingBox().move(destX - this.mob.getX(), destY - this.mob.getY(), destZ - this.mob.getZ());
-					if (this.mob.level().noCollision(this.mob, crestBox)) {
-						this.mob.setPos(destX, destY, destZ);
-						this.mob.setDeltaMovement(this.climbDir.getStepX() * 0.08D, 0.0D, this.climbDir.getStepZ() * 0.08D);
-						this.mob.setClimbFace(null);
-						this.mob.setPerchedOnTrunk(false);
-						// Finished climbing onto the top of the hollow log / ledge cleanly!
-						this.trunkBase = null;
-						return;
-					}
+			// If we climbed off the top without a standable top, step cleanly onto an adjacent face or perch
+			if (!onSurface && !this.mob.onGround() && this.phaseTicks > 6) {
+				if (this.trySwitchToAdjacentVerticalFace()) {
+					return;
 				}
-				if (this.mob.getY() > this.standBase.getY() + 0.8D) {
+				if (this.mob.getY() > this.standBase.getY() + 0.65D) {
 					double stepBackY = this.mob.getY() - 0.14D;
 					AABB shifted = this.mob.getBoundingBox().move(0.0D, stepBackY - this.mob.getY(), 0.0D);
 					if (this.mob.level().noCollision(this.mob, shifted)) {
@@ -1566,7 +1585,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				}
 			}
 
-			if (!onSurface && this.phaseTicks > 24) {
+			if (!onSurface && this.phaseTicks > 18) {
 				this.stuckTicks = 99;
 				return;
 			}
@@ -1593,9 +1612,161 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			double climbY = onSurface ? this.mob.getTrunkClimbSpeed() : this.mob.getDeltaMovement().y;
 			this.mob.setDeltaMovement(pushX, climbY, pushZ);
 
-			if (this.phaseTicks % 12 == 0) {
-				if (onSurface && Math.abs(this.mob.getY() - this.lastProgressPos.y) < 0.10D) {
-					this.stuckTicks += 12;
+			// True 3D stuck detection every 8 ticks (works even when off-surface or wedged in a corner!)
+			if (this.phaseTicks % 8 == 0) {
+				if (this.mob.position().distanceToSqr(this.lastProgressPos) < 0.018D) {
+					this.stuckTicks += 8;
+					if (this.stuckTicks >= 16) {
+						if (this.activeSurfacePos != null && this.tryCrestOntoTopFace(this.activeSurfacePos)) {
+							return;
+						}
+						if (this.trySwitchToAdjacentVerticalFace()) {
+							return;
+						}
+					}
+				} else {
+					this.stuckTicks = 0;
+					this.lastProgressPos = this.mob.position();
+				}
+			}
+		}
+
+		private boolean tryCrestOntoTopFace(final BlockPos surfacePos) {
+			Level level = this.mob.level();
+			BlockPos topSpace = surfacePos.above();
+			BlockState surfaceState = level.getBlockState(surfacePos);
+			if (!level.getBlockState(topSpace).getCollisionShape(level, topSpace).isEmpty()) {
+				return false;
+			}
+			boolean flatTop = surfaceState.isCollisionShapeFullBlock(level, surfacePos)
+				|| (surfaceState.getBlock() instanceof HollowLogBlock && surfaceState.getValue(HollowLogBlock.AXIS) != Direction.Axis.Y);
+			if (!flatTop) {
+				return false;
+			}
+			// Only crest if there isn't a continuing wall directly above on the same face
+			if (this.mob.isClimbableSurface(topSpace, this.climbDir)) {
+				return false;
+			}
+			double destX = surfacePos.getX() + 0.5D;
+			double destY = surfacePos.getY() + 1.02D;
+			double destZ = surfacePos.getZ() + 0.5D;
+			AABB crestBox = this.mob.getBoundingBox().move(destX - this.mob.getX(), destY - this.mob.getY(), destZ - this.mob.getZ());
+			if (!level.noCollision(this.mob, crestBox)) {
+				return false;
+			}
+			this.mob.setPos(destX, destY, destZ);
+			this.mob.setDeltaMovement(this.climbDir.getStepX() * 0.10D, 0.0D, this.climbDir.getStepZ() * 0.10D);
+			this.mob.setClimbFace(null);
+			this.mob.setPerchedOnTrunk(false);
+			this.mob.setNoGravity(false);
+			this.trunkBase = null;
+			return true;
+		}
+
+		/**
+		 * Inner-corner face switch: if an adjacent vertical wall (CW or CCW) is already touching our side,
+		 * smoothly transition climbing onto that neighboring face!
+		 */
+		private boolean trySwitchToAdjacentVerticalFace() {
+			if (this.climbDir == null) {
+				return false;
+			}
+			Direction first = this.mob.getRandom().nextBoolean() ? this.climbDir.getClockWise() : this.climbDir.getCounterClockWise();
+			Direction[] sides = { first, first.getOpposite() };
+			for (Direction nextDir : sides) {
+				BlockPos adj = this.mob.findAdjacentClimbablePos(nextDir);
+				if (adj != null) {
+					this.climbDir = nextDir;
+					this.activeSurfacePos = adj;
+					this.stuckTicks = 0;
+					this.phaseTicks = 0;
+					this.lastProgressPos = this.mob.position();
+					this.mob.setClimbFace(nextDir);
+					this.faceIntoSurface(nextDir);
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/**
+		 * Outer-corner wrap: crawls smoothly sideways around the corner of the current block/trunk/hollow log
+		 * onto an adjacent vertical face (e.g. NORTH face -> EAST or WEST face)!
+		 */
+		private boolean tryStartOuterCornerWrap() {
+			if (this.climbDir == null || this.activeSurfacePos == null) {
+				return false;
+			}
+			Level level = this.mob.level();
+			Direction first = this.mob.getRandom().nextBoolean() ? this.climbDir.getClockWise() : this.climbDir.getCounterClockWise();
+			Direction[] sides = { first, first.getOpposite() };
+			for (Direction side : sides) {
+				// Target face on the same block is facing toward `side`, so our new climbDir into the block is `side.getOpposite()`!
+				Direction newClimbDir = side.getOpposite();
+				if (!this.mob.isClimbableSurface(this.activeSurfacePos, newClimbDir)) {
+					continue;
+				}
+				// Check both the intermediate diagonal corner space and the destination side space are open
+				BlockPos cornerAir = this.activeSurfacePos.relative(this.climbDir.getOpposite()).relative(side);
+				BlockPos destAir = this.activeSurfacePos.relative(side);
+				if (!level.getBlockState(cornerAir).getCollisionShape(level, cornerAir).isEmpty()
+					|| !level.getBlockState(destAir).getCollisionShape(level, destAir).isEmpty()) {
+					continue;
+				}
+				double tx = this.activeSurfacePos.getX() + 0.5D + side.getStepX() * (0.5D + this.mob.getBbWidth() * 0.52D);
+				double tz = this.activeSurfacePos.getZ() + 0.5D + side.getStepZ() * (0.5D + this.mob.getBbWidth() * 0.52D);
+				AABB destBox = this.mob.getBoundingBox().move(tx - this.mob.getX(), 0.0D, tz - this.mob.getZ());
+				if (!level.noCollision(this.mob, destBox)) {
+					continue;
+				}
+				this.wrapTargetDir = newClimbDir;
+				this.wrapTargetPos = new Vec3(tx, this.mob.getY(), tz);
+				this.phase = Phase.WRAP_CORNER;
+				this.phaseTicks = 0;
+				this.stuckTicks = 0;
+				this.lastProgressPos = this.mob.position();
+				this.mob.setPerchedOnTrunk(true);
+				return true;
+			}
+			return false;
+		}
+
+		private void tickWrapCorner() {
+			if (this.wrapTargetDir == null || this.activeSurfacePos == null) {
+				this.stuckTicks = 99;
+				return;
+			}
+			this.mob.getNavigation().stop();
+			this.mob.setGoalClimbingActive(true);
+			this.mob.setPerchedOnTrunk(true);
+			this.mob.resetFallDistance();
+
+			double dx = this.wrapTargetPos.x - this.mob.getX();
+			double dz = this.wrapTargetPos.z - this.mob.getZ();
+			double dist = Math.hypot(dx, dz);
+
+			if (dist <= 0.16D || this.mob.hasAdjacentClimbableSurface(this.wrapTargetDir)) {
+				this.climbDir = this.wrapTargetDir;
+				this.wrapTargetDir = null;
+				this.mob.setClimbFace(this.climbDir);
+				this.faceIntoSurface(this.climbDir);
+				this.enterPerch();
+				return;
+			}
+
+			double step = Math.min(0.11D, dist);
+			double vx = (dx / Math.max(0.001D, dist)) * step;
+			double vz = (dz / Math.max(0.001D, dist)) * step;
+			// Once halfway around the corner, switch climbFace to the new face for smooth visual turn!
+			if (dist <= 0.45D) {
+				this.mob.setClimbFace(this.wrapTargetDir);
+				this.faceIntoSurface(this.wrapTargetDir);
+			}
+			this.mob.setDeltaMovement(vx, 0.0D, vz);
+
+			if (this.phaseTicks % 8 == 0) {
+				if (this.mob.position().distanceToSqr(this.lastProgressPos) < 0.015D) {
+					this.stuckTicks += 8;
 				} else {
 					this.stuckTicks = 0;
 					this.lastProgressPos = this.mob.position();
@@ -1632,10 +1803,10 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			Direction outward = this.climbDir.getOpposite();
 			Direction[] candidates = { outward, outward.getClockWise(), outward.getCounterClockWise() };
 			for (Direction d : candidates) {
-				double stepX = d.getStepX() * 0.45D;
-				double stepZ = d.getStepZ() * 0.45D;
+				double stepX = d.getStepX() * 0.26D;
+				double stepZ = d.getStepZ() * 0.26D;
 				if (level.noCollision(this.mob, curBox.move(stepX, -0.02D, stepZ))
-					&& this.mob.hasCeilingAt(this.mob.getX() + d.getStepX() * 0.52D, ceilY + 0.05D, this.mob.getZ() + d.getStepZ() * 0.52D)) {
+					&& this.mob.hasCeilingAt(this.mob.getX() + d.getStepX() * 0.34D, ceilY + 0.05D, this.mob.getZ() + d.getStepZ() * 0.34D)) {
 					this.phase = Phase.CEILING_CRAWL;
 					this.phaseTicks = 0;
 					this.stuckTicks = 0;
@@ -1701,7 +1872,11 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				);
 
 				if (!hasCeilAhead || !openAhead) {
-					// Reached outer edge of branch/canopy — pause snugly upside-down if sheltering, then turn back cleanly!
+					// If we met a climbable vertical wall under the ceiling, seamlessly transition onto that vertical face!
+					if (!openAhead && this.tryTransitionCeilingToAnyWall()) {
+						return;
+					}
+					// Otherwise reached outer edge of branch/canopy — pause snugly upside-down if sheltering, then turn back cleanly!
 					if (this.mob.isBadWeather() && this.phaseTicks < (this.ceilingDuration * 2) / 3) {
 						this.phaseTicks = Math.max(this.phaseTicks, this.ceilingDuration / 3 + 1);
 					} else {
@@ -1813,6 +1988,19 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			}
 		}
 
+		private boolean tryTransitionCeilingToAnyWall() {
+			for (Direction dir : HORIZONTAL_DIRS) {
+				BlockPos adj = this.mob.findAdjacentClimbablePos(dir);
+				if (adj != null) {
+					this.climbDir = dir;
+					this.activeSurfacePos = adj;
+					this.transitionCeilingToVerticalFace();
+					return true;
+				}
+			}
+			return false;
+		}
+
 		private void enterPerch() {
 			this.phase = Phase.PERCH;
 			this.phaseTicks = 0;
@@ -1843,18 +2031,27 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			}
 
 			if (this.phaseTicks >= this.perchDuration) {
-				// Free-climbing critters (spiders, roly-polys) explore ceilings or smoothly climb back down after perching
+				// Free-climbing critters (spiders, roly-polys) explore ceilings, wrap onto adjacent faces, or climb down
 				if (!this.mob.usesHomeTreeSchedule()) {
-					if (this.mob.hasCeilingAbove() && this.mob.getRandom().nextInt(2) == 0 && this.tryEnterCeilingCrawl()) {
+					int roll = this.mob.getRandom().nextInt(3);
+					if (roll == 0 && this.mob.hasCeilingAbove() && this.tryEnterCeilingCrawl()) {
+						return;
+					}
+					if (roll == 1 && (this.tryStartOuterCornerWrap() || this.trySwitchToAdjacentVerticalFace())) {
 						return;
 					}
 					this.enterClimbDown();
 					return;
 				}
 				// Still tree time or raining/thundering -> NEVER leave the tree!
-				// Either crawl upside-down under overhead branches/leaves, or climb higher up the bark/canopy, or keep basking!
+				// Explore upside-down under branches/leaves, wrap around to an adjacent bark face, or climb higher!
 				if (this.mob.hasCeilingAbove() && this.tryEnterCeilingCrawl()) {
 					return;
+				}
+				if (!this.mob.isBadWeather() && this.mob.getRandom().nextInt(3) == 0) {
+					if (this.tryStartOuterCornerWrap() || this.trySwitchToAdjacentVerticalFace()) {
+						return;
+					}
 				}
 				if (!this.mob.isBadWeather() && this.mob.getRandom().nextInt(3) == 0 && !this.mob.hasCeilingAbove()) {
 					// Explore a little higher up the bark/leaves
@@ -1946,6 +2143,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			this.activeSurfacePos = null;
 			this.standBase = null;
 			this.climbDir = null;
+			this.wrapTargetDir = null;
 			this.ceilingReturning = false;
 			this.ceilingBottomY = Double.NaN;
 			this.stuckTicks = 0;
@@ -2061,7 +2259,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 						break;
 					}
 				}
-				int minRequired = isHollowLog ? 1 : 2;
+				int minRequired = 1;
 				if (climbableHeight < minRequired) {
 					continue;
 				}
@@ -2346,11 +2544,10 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				return;
 			}
 
-			if (this.phaseTicks % 18 == 0 || this.mob.getNavigation().isDone()) {
+			if (this.phaseTicks % 16 == 0) {
 				this.navigateToApproach();
-				if (this.mob.getNavigation().isDone() && horizDistSq > 0.70D) {
-					this.stuckTicks += 10;
-				}
+			} else if (this.mob.getNavigation().isDone() && horizDistSq > 0.70D) {
+				this.stuckTicks += 8;
 			}
 		}
 
