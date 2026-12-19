@@ -170,13 +170,19 @@ public class JumpingSpiderEntity extends AbstractClimbingCritterEntity {
 
 	@Override
 	protected int getSurfacePriority(final BlockState state, final BlockPos pos, final @Nullable Direction approachDir) {
+		if (state.isAir()) {
+			return 0;
+		}
 		if (state.getBlock() instanceof HollowLogBlock) {
 			return (approachDir == null || HollowLogBlock.hasOuterWallFace(state, approachDir)) ? 3 : 0;
+		}
+		if (this.isAnyLeavesBlock(state)) {
+			return 3;
 		}
 		if (!state.isCollisionShapeFullBlock(this.level(), pos)) {
 			return 0;
 		}
-		if (state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES)) {
+		if (state.is(BlockTags.LOGS)) {
 			return 3;
 		}
 		return 2;

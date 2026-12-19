@@ -182,14 +182,19 @@ public class RolyPolyEntity extends AbstractClimbingCritterEntity {
 
 	@Override
 	protected int getSurfacePriority(final BlockState state, final BlockPos pos, final @Nullable Direction approachDir) {
+		if (state.isAir()) {
+			return 0;
+		}
 		if (state.getBlock() instanceof HollowLogBlock) {
 			return (approachDir == null || HollowLogBlock.hasOuterWallFace(state, approachDir)) ? 3 : 0;
+		}
+		if (this.isAnyLeavesBlock(state)) {
+			return 3;
 		}
 		if (!state.isCollisionShapeFullBlock(this.level(), pos)) {
 			return 0;
 		}
 		if (state.is(BlockTags.LOGS)
-			|| state.is(BlockTags.LEAVES)
 			|| state.is(Blocks.MOSSY_COBBLESTONE)
 			|| state.is(Blocks.MOSS_BLOCK)
 			|| state.is(ModBlocks.MOSSY_COBBLESTONE_BRICKS)) {

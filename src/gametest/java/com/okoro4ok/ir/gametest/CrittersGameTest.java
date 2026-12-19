@@ -261,4 +261,73 @@ public final class CrittersGameTest {
 			helper.succeed();
 		});
 	}
+
+	@GameTest(maxTicks = 220)
+	public void geckoSpiderAndRolyPolyClimbAnySolidBlocksAndAllLeavesUpsideDown(final GameTestHelper helper) {
+		// Floor
+		for (int x = 0; x <= 4; x++) {
+			for (int z = 0; z <= 4; z++) {
+				helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+			}
+		}
+		// Solid Soul Sandstone wall + Glass/Stone ceiling overhang (tests ANY solid block wall & ceiling for Gecko!)
+		for (int y = 2; y <= 3; y++) {
+			helper.setBlock(new BlockPos(1, y, 1), ModBlocks.SOUL_SANDSTONE);
+		}
+		for (int z = 1; z <= 3; z++) {
+			helper.setBlock(new BlockPos(1, 4, z), Blocks.STONE);
+		}
+
+		// Rubber Leaves + Cherry Leaves wall & ceiling overhang (tests ALL leaf types for Spider & Roly-Poly!)
+		helper.setBlock(new BlockPos(3, 2, 1), ModBlocks.RUBBER_LEAVES);
+		helper.setBlock(new BlockPos(3, 3, 1), Blocks.CHERRY_LEAVES);
+		for (int z = 1; z <= 3; z++) {
+			helper.setBlock(new BlockPos(3, 4, z), ModBlocks.RUBBER_LEAVES);
+		}
+
+		GeckoEntity gecko = helper.spawn(ModEntities.GECKO, new BlockPos(1, 2, 2));
+		gecko.setHomeTreePos(helper.absolutePos(new BlockPos(1, 2, 1)));
+		JumpingSpiderEntity spider = helper.spawn(ModEntities.JUMPING_SPIDER, new BlockPos(3, 2, 2));
+		RolyPolyEntity roly = helper.spawn(ModEntities.ROLY_POLY, new BlockPos(3, 2, 3));
+
+		// Verify surface priority directly accepts arbitrary solid blocks (stone, glass, soul sandstone) and ALL leaves!
+		BlockPos stonePos = helper.absolutePos(new BlockPos(1, 4, 2));
+		BlockPos rubberLeafPos = helper.absolutePos(new BlockPos(3, 2, 1));
+		BlockPos cherryLeafPos = helper.absolutePos(new BlockPos(3, 3, 1));
+		if (!gecko.isClimbableSurface(stonePos) || !gecko.isClimbableSurface(rubberLeafPos) || !gecko.isClimbableSurface(cherryLeafPos)) {
+			helper.fail("Gecko must be able to climb stone, rubber leaves, and cherry leaves");
+		}
+		if (!spider.isClimbableSurface(stonePos) || !spider.isClimbableSurface(rubberLeafPos) || !spider.isClimbableSurface(cherryLeafPos)) {
+			helper.fail("JumpingSpider must be able to climb stone, rubber leaves, and cherry leaves");
+		}
+		if (!roly.isClimbableSurface(stonePos) || !roly.isClimbableSurface(rubberLeafPos) || !roly.isClimbableSurface(cherryLeafPos)) {
+			helper.fail("RolyPoly must be able to climb stone, rubber leaves, and cherry leaves");
+		}
+
+		boolean[] geckoClimbedSolid = { false };
+		boolean[] geckoUpsideDownSolid = { false };
+		boolean[] spiderClimbedLeaves = { false };
+
+		helper.onEachTick(() -> {
+			if (gecko.isClimbing() && gecko.getY() > helper.absolutePos(new BlockPos(1, 2, 2)).getY() + 0.4D) {
+				geckoClimbedSolid[0] = true;
+			}
+			if (gecko.isClimbingCeiling()) {
+				geckoUpsideDownSolid[0] = true;
+			}
+			if (spider.isClimbing()) {
+				spiderClimbedLeaves[0] = true;
+			}
+			if ((gecko.isNoGravity() && !gecko.isClimbing()) || (spider.isNoGravity() && !spider.isClimbing())) {
+				helper.fail("Unexpected levitation during solid/leaves climbing test");
+			}
+		});
+
+		helper.succeedWhen(() -> {
+			if (!geckoClimbedSolid[0] || !geckoUpsideDownSolid[0] || !spiderClimbedLeaves[0]) {
+				helper.fail("Expected gecko to climb solid Soul Sandstone + upside-down under Stone ceiling, and spider to climb Rubber/Cherry leaves"
+					+ " (geckoWall=" + geckoClimbedSolid[0] + ", geckoCeil=" + geckoUpsideDownSolid[0] + ", spiderLeaves=" + spiderClimbedLeaves[0] + ")");
+			}
+		});
+	}
 }

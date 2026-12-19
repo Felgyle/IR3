@@ -19,6 +19,7 @@ import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathType;
@@ -893,16 +894,40 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		if (!level.isLoaded(pos)) {
 			return true;
 		}
-		return this.getSurfacePriority(level.getBlockState(pos), pos, null) >= 2
+		return this.getSurfacePriority(level.getBlockState(pos), pos, null) >= 1
 			&& this.isClimbableSurface(pos.above(), null);
 	}
 
 	/**
-	 * Surface climbing priority:
-	 * 3 = Tree bark (#minecraft:logs) & solid 16x16 bark faces of HollowLogBlock
-	 * 2 = Foliage (#minecraft:leaves) or wood planks (#minecraft:planks)
-	 * 1 = Other full solid collidable block
-	 * 0 = Non-full block (trapdoors, slabs, stairs, fences), open end of HollowLogBlock, air/liquid
+	 * True for every leaf block in the game (all vanilla #minecraft:leaves, rubber leaves, and any LeavesBlock subclass).
+	 */
+	protected boolean isAnyLeavesBlock(final BlockState state) {
+		return state.is(BlockTags.LEAVES) || state.getBlock() instanceof LeavesBlock;
+	}
+
+	/**
+	 * True for any solid full block, any leaf block, or the outer underside of a horizontal hollow log
+	 * that geckos, jumping spiders, and roly-polys can cling to and crawl upside-down on!
+	 */
+	public boolean isSolidOrLeavesCeiling(final BlockState state, final BlockPos pos) {
+		if (state.isAir()) {
+			return false;
+		}
+		if (this.isAnyLeavesBlock(state)) {
+			return true;
+		}
+		if (state.getBlock() instanceof HollowLogBlock && state.getValue(HollowLogBlock.AXIS) != Direction.Axis.Y) {
+			return true;
+		}
+		return state.isCollisionShapeFullBlock(this.level(), pos);
+	}
+
+	/**
+	 * Surface climbing priority (ALL full solid blocks, ALL leaf types, and solid bark faces of HollowLogBlock):
+	 * 3 = Tree bark (#minecraft:logs), ALL leaves (#minecraft:leaves / LeavesBlock), & solid bark faces of HollowLogBlock
+	 * 2 = Wood planks (#minecraft:planks)
+	 * 1 = Any other full solid collidable block (stone, bricks, glass, dirt, sandstone, soul sandstone, obsidian, etc.)
+	 * 0 = Non-full partial block (trapdoors, slabs, stairs, fences), open end of HollowLogBlock, air/liquid
 	 */
 	protected int getSurfacePriority(final BlockState state, final BlockPos pos) {
 		return this.getSurfacePriority(state, pos, null);
@@ -915,31 +940,34 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		if (state.getBlock() instanceof HollowLogBlock) {
 			return (approachDir == null || HollowLogBlock.hasOuterWallFace(state, approachDir)) ? 3 : 0;
 		}
+		if (this.isAnyLeavesBlock(state)) {
+			return 3;
+		}
 		if (!state.isCollisionShapeFullBlock(this.level(), pos)) {
 			return 0;
 		}
 		if (state.is(BlockTags.LOGS)) {
 			return 3;
 		}
-		if (state.is(BlockTags.LEAVES) || state.is(BlockTags.PLANKS)) {
+		if (state.is(BlockTags.PLANKS)) {
 			return 2;
 		}
 		return 1;
 	}
 
-	protected boolean isClimbableSurface(final BlockPos pos) {
+	public boolean isClimbableSurface(final BlockPos pos) {
 		return this.getSurfacePriority(this.level().getBlockState(pos), pos, null) > 0;
 	}
 
-	protected boolean isClimbableSurface(final BlockPos pos, final @Nullable Direction approachDir) {
+	public boolean isClimbableSurface(final BlockPos pos, final @Nullable Direction approachDir) {
 		return this.getSurfacePriority(this.level().getBlockState(pos), pos, approachDir) > 0;
 	}
 
 	/**
-	 * Optimized home-tree / climb-surface finder:
+	 * Optimized climb-surface finder for ALL solid blocks & ALL leaves:
 	 * - Small radius (10 clear / 14 rain), Y range (-2..+3).
-	 * - Skips air and priority < 2 for tree-schedule mobs immediately before doing any neighbor checks!
-	 * - Never targets 1-block dirt/grass pit walls as a home tree.
+	 * - Favors trees/bark/leaves (prio 3) > planks (prio 2) > any solid block wall/pillar/overhang (prio 1).
+	 * - Supports both 2+ block tall walls AND 1-block walls directly beneath a solid/leaf ceiling overhang!
 	 */
 	private @Nullable BlockPos findNearestHomeAnchor(final int radius) {
 		Level level = this.level();
@@ -947,7 +975,6 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		BlockPos bestPos = null;
 		double bestScore = Double.MAX_VALUE;
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-		int minPrio = this.usesHomeTreeSchedule() ? 2 : 1;
 
 		for (int dy = -2; dy <= 3; dy++) {
 			int y = origin.getY() + dy;
@@ -960,7 +987,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 						continue;
 					}
 					int prio = this.getSurfacePriority(state, cursor, null);
-					if (prio < minPrio) {
+					if (prio < 1) {
 						continue;
 					}
 					double priorityPenalty = (3 - prio) * 90.0D;
@@ -968,11 +995,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 					if (score >= bestScore) {
 						continue;
 					}
-					// Must be a real 2+ block tall trunk/wall (never a 1-block grass step!)
-					BlockPos above = cursor.above();
-					if (!this.isClimbableSurface(above, null)) {
-						continue;
-					}
+					boolean tallWall = this.isClimbableSurface(cursor.above(), null);
 					boolean hasOpenSide = false;
 					for (Direction side : HORIZONTAL_DIRS) {
 						Direction intoWall = side.getOpposite();
@@ -980,9 +1003,14 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 							continue;
 						}
 						BlockPos stand = cursor.relative(side);
-						if (!level.getBlockState(stand.below()).getCollisionShape(level, stand.below()).isEmpty()
-							&& level.getBlockState(stand).getCollisionShape(level, stand).isEmpty()
-							&& level.getBlockState(stand.above()).getCollisionShape(level, stand.above()).isEmpty()) {
+						if (level.getBlockState(stand.below()).getCollisionShape(level, stand.below()).isEmpty()
+							|| !level.getBlockState(stand).getCollisionShape(level, stand).isEmpty()) {
+							continue;
+						}
+						BlockPos headSpace = stand.above();
+						boolean lowCeiling = this.isSolidOrLeavesCeiling(level.getBlockState(headSpace), headSpace);
+						boolean openHead = level.getBlockState(headSpace).getCollisionShape(level, headSpace).isEmpty();
+						if (lowCeiling || (tallWall && openHead)) {
 							hasOpenSide = true;
 							break;
 						}
@@ -1036,13 +1064,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 					if (state.isAir()) {
 						continue;
 					}
-					if (state.getBlock() instanceof HollowLogBlock && state.getValue(HollowLogBlock.AXIS) != Direction.Axis.Y) {
-						// Outer flat underside of an elevated horizontal hollow log
-						double outerBottom = cursor.getY();
-						if (outerBottom >= box.maxY - 0.04D && outerBottom <= box.maxY + 0.28D && outerBottom < bestBottom) {
-							bestBottom = outerBottom;
-						}
-					} else if (state.isCollisionShapeFullBlock(level, cursor)) {
+					if (this.isSolidOrLeavesCeiling(state, cursor)) {
 						double bottom = cursor.getY();
 						if (bottom >= box.maxY - 0.04D && bottom <= box.maxY + 0.28D && bottom < bestBottom) {
 							bestBottom = bottom;
@@ -1072,10 +1094,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 					if (state.isAir()) {
 						continue;
 					}
-					if (state.isCollisionShapeFullBlock(level, cursor)) {
-						return true;
-					}
-					if (state.getBlock() instanceof HollowLogBlock && state.getValue(HollowLogBlock.AXIS) != Direction.Axis.Y) {
+					if (this.isSolidOrLeavesCeiling(state, cursor)) {
 						return true;
 					}
 				}
@@ -1513,6 +1532,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				return false;
 			}
 			boolean flatTop = surfaceState.isCollisionShapeFullBlock(level, surfacePos)
+				|| this.mob.isAnyLeavesBlock(surfaceState)
 				|| (surfaceState.getBlock() instanceof HollowLogBlock && surfaceState.getValue(HollowLogBlock.AXIS) != Direction.Axis.Y);
 			if (!flatTop) {
 				return false;
@@ -1932,7 +1952,6 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			BlockPos best = null;
 			double bestScore = Double.MAX_VALUE;
 			BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-			int minPrio = this.mob.usesHomeTreeSchedule() ? 2 : 1;
 
 			for (int dy = -1; dy <= 1; dy++) {
 				int y = origin.getY() + dy;
@@ -1945,7 +1964,12 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 							continue;
 						}
 						int prio = this.mob.getSurfacePriority(state, cursor, null);
-						if (prio < minPrio || !this.mob.isClimbableSurface(cursor.above(), null)) {
+						if (prio < 1) {
+							continue;
+						}
+						boolean tallWall = this.mob.isClimbableSurface(cursor.above(), null);
+						boolean hasLowCeiling = !tallWall && this.hasAdjacentLowCeiling(cursor);
+						if (!tallWall && !hasLowCeiling) {
 							continue;
 						}
 						double score = dx * dx + dy * dy + dz * dz + (3 - prio) * 35.0D;
@@ -1959,6 +1983,18 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			return best;
 		}
 
+		private boolean hasAdjacentLowCeiling(final BlockPos wallPos) {
+			Level level = this.mob.level();
+			for (Direction side : HORIZONTAL_DIRS) {
+				BlockPos stand = wallPos.relative(side);
+				if (level.getBlockState(stand).getCollisionShape(level, stand).isEmpty()
+					&& this.mob.isSolidOrLeavesCeiling(level.getBlockState(stand.above()), stand.above())) {
+					return true;
+				}
+			}
+			return false;
+		}
+
 		private boolean tryBuildApproachForAnchor(final BlockPos anchor) {
 			if (this.lastFailedAnchor != null
 				&& this.mob.level().getGameTime() < this.failedAnchorUntil
@@ -1970,6 +2006,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			BlockPos bestStand = null;
 			Direction bestDir = null;
 			int bestClimbHeight = 0;
+			boolean bestHasLowCeiling = false;
 			double bestDistSq = Double.MAX_VALUE;
 
 			// Pick the single closest valid open side FIRST, then run AT MOST 1 A* createPath() call!
@@ -1979,25 +2016,31 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 					continue;
 				}
 				BlockPos stand = anchor.relative(side);
-				if (level.getBlockState(stand.below()).getCollisionShape(level, stand.below()).isEmpty()) {
+				if (level.getBlockState(stand.below()).getCollisionShape(level, stand.below()).isEmpty()
+					|| !level.getBlockState(stand).getCollisionShape(level, stand).isEmpty()) {
 					continue;
 				}
-				if (!level.getBlockState(stand).getCollisionShape(level, stand).isEmpty()
-					|| !level.getBlockState(stand.above()).getCollisionShape(level, stand.above()).isEmpty()) {
-					continue;
-				}
+				BlockPos headSpace = stand.above();
+				boolean lowCeiling = this.mob.isSolidOrLeavesCeiling(level.getBlockState(headSpace), headSpace);
 				int climbableHeight = 0;
-				for (int h = 0; h < 18; h++) {
-					BlockPos wallAtH = anchor.above(h);
-					BlockPos airAtH = stand.above(h);
-					if (this.mob.isClimbableSurface(wallAtH, intoWall)
-						&& level.getBlockState(airAtH).getCollisionShape(level, airAtH).isEmpty()) {
-						climbableHeight = h + 1;
-					} else {
-						break;
+				if (lowCeiling) {
+					// Low 1-block-headroom overhang (solid ceiling or leaves canopy): climb up 1 block straight onto the ceiling!
+					climbableHeight = 1;
+				} else if (level.getBlockState(headSpace).getCollisionShape(level, headSpace).isEmpty()) {
+					for (int h = 0; h < 18; h++) {
+						BlockPos wallAtH = anchor.above(h);
+						BlockPos airAtH = stand.above(h);
+						if (this.mob.isClimbableSurface(wallAtH, intoWall)
+							&& level.getBlockState(airAtH).getCollisionShape(level, airAtH).isEmpty()) {
+							climbableHeight = h + 1;
+						} else {
+							break;
+						}
 					}
-				}
-				if (climbableHeight < 2) {
+					if (climbableHeight < 2) {
+						continue;
+					}
+				} else {
 					continue;
 				}
 				double distSq = origin.distSqr(stand);
@@ -2006,6 +2049,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 					bestStand = stand;
 					bestDir = intoWall;
 					bestClimbHeight = climbableHeight;
+					bestHasLowCeiling = lowCeiling;
 				}
 			}
 
@@ -2022,12 +2066,16 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			this.trunkBase = anchor.immutable();
 			this.standBase = bestStand.immutable();
 			this.climbDir = bestDir;
-			int maxClimb = Math.min(bestClimbHeight - 1, 16);
-			int minClimb = Math.min(2, maxClimb);
-			int chosenH = this.mob.isBadWeather()
-				? maxClimb
-				: (minClimb + this.mob.getRandom().nextInt(Math.max(1, maxClimb - minClimb + 1)));
-			this.targetClimbY = bestStand.getY() + chosenH + 0.30D;
+			if (bestHasLowCeiling) {
+				this.targetClimbY = bestStand.getY() + 0.55D;
+			} else {
+				int maxClimb = Math.min(bestClimbHeight - 1, 16);
+				int minClimb = Math.min(2, maxClimb);
+				int chosenH = this.mob.isBadWeather()
+					? maxClimb
+					: (minClimb + this.mob.getRandom().nextInt(Math.max(1, maxClimb - minClimb + 1)));
+				this.targetClimbY = bestStand.getY() + chosenH + 0.30D;
+			}
 			return true;
 		}
 	}
