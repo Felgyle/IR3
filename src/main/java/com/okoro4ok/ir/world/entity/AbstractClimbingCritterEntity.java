@@ -56,6 +56,10 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		AbstractClimbingCritterEntity.class,
 		EntityDataSerializers.BOOLEAN
 	);
+	private static final EntityDataAccessor<Byte> DATA_WALL_HEADING = SynchedEntityData.defineId(
+		AbstractClimbingCritterEntity.class,
+		EntityDataSerializers.BYTE
+	);
 
 	private static final Direction[] HORIZONTAL_DIRS = {
 		Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST
@@ -76,10 +80,14 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 	private int ticksUntilNextOuting;
 	private int homeScanCooldown;
 
-	// Server-side climbing control flags & anti-spin / stall monitor
+	// Server-side climbing control flags, smooth rim-crawl exit state, & anti-spin monitor
 	private boolean perchedOnTrunk;
 	private boolean goalClimbingActive;
 	private boolean hollowLogGoalActive;
+	private @Nullable BlockPos rimExitLogPos;
+	private @Nullable Direction rimExitDir;
+	private int rimExitStage; // 0 = inactive, 1 = climb over 2px rim, 2 = smooth climb down outside bark
+	private int rimExitTicks;
 	private float antiSpinLastYaw;
 	private float antiSpinAccumYaw;
 	private Vec3 antiSpinAnchorPos = Vec3.ZERO;
@@ -119,6 +127,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		builder.define(DATA_CLIMB_FACE, (byte) 0);
 		builder.define(DATA_CLIMB_DESCENDING, false);
 		builder.define(DATA_IN_HOLLOW_LOG, false);
+		builder.define(DATA_WALL_HEADING, (byte) 0);
 	}
 
 	@Override
@@ -239,7 +248,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 	}
 
 	/**
-	 * Strict capacity check: 1 block of hollow log = at most 1 inhabitant.
+	 * Capacity check: 1 adult per hollow log block (babies may share their parent's hollow log or claim a free nearby log!).
 	 */
 	public boolean isHollowLogOccupiedByOther(final BlockPos pos) {
 		List<AbstractClimbingCritterEntity> nearby = this.level().getEntitiesOfClass(
@@ -247,7 +256,25 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			new AABB(pos).inflate(22.0D),
 			other -> other != this && other.isAlive() && pos.equals(other.getHomeHollowLogPos())
 		);
-		return !nearby.isEmpty();
+		if (nearby.isEmpty()) {
+			return false;
+		}
+		if (this.isBaby()) {
+			// Babies may share a hollow log with an adult of the same species!
+			for (AbstractClimbingCritterEntity other : nearby) {
+				if (other.getClass() == this.getClass() && !other.isBaby()) {
+					return false;
+				}
+			}
+			return true;
+		}
+		// Adults only conflict with OTHER adults (never blocked by babies!)
+		for (AbstractClimbingCritterEntity other : nearby) {
+			if (!other.isBaby()) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -454,6 +481,21 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		return Direction.from3DDataValue(raw);
 	}
 
+	public byte getWallHeading() {
+		return this.entityData.get(DATA_WALL_HEADING);
+	}
+
+	protected void setWallHeading(final int heading) {
+		byte clamped = (byte) Mth.clamp(heading, -1, 1);
+		if (this.entityData.get(DATA_WALL_HEADING) != clamped) {
+			this.entityData.set(DATA_WALL_HEADING, clamped);
+		}
+	}
+
+	public boolean isSmoothRimExitActive() {
+		return this.rimExitStage != 0;
+	}
+
 	protected void setClimbFace(final @Nullable Direction face) {
 		byte value = (face != null && (face == Direction.UP || face.getAxis().isHorizontal()))
 			? (byte) face.get3DDataValue()
@@ -463,6 +505,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		}
 		if (value == 0 || value == (byte) Direction.UP.get3DDataValue()) {
 			this.setClimbDescending(false);
+			this.setWallHeading(0);
 		}
 	}
 
@@ -484,8 +527,8 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 	@Override
 	public void travel(final Vec3 travelVector) {
 		Vec3 intended = this.getDeltaMovement();
-		boolean suppressVanillaLadderBoost = (this.goalClimbingActive || this.hollowLogGoalActive)
-			&& (this.isClimbingCeiling() || this.isClimbDescending() || this.perchedOnTrunk);
+		boolean suppressVanillaLadderBoost = (this.goalClimbingActive || this.hollowLogGoalActive || this.rimExitStage != 0)
+			&& (this.isClimbingCeiling() || this.isClimbDescending() || this.perchedOnTrunk || this.getWallHeading() != 0);
 		super.travel(travelVector);
 		if (!this.level().isClientSide() && suppressVanillaLadderBoost) {
 			Vec3 after = this.getDeltaMovement();
@@ -633,6 +676,13 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			return;
 		}
 
+		if (this.rimExitStage != 0) {
+			if (current != null) {
+				this.resetFallDistance();
+			}
+			return;
+		}
+
 		if (this.hollowLogGoalActive) {
 			if (current == Direction.UP) {
 				if (!this.isTouchingCeiling()) {
@@ -684,14 +734,20 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		this.setPerchedOnTrunk(false);
 		this.setNoGravity(false);
 		this.setClimbDescending(false);
+		this.setWallHeading(0);
 		this.setClimbFace(null);
 	}
 
 	/**
-	 * Maintains hollow-log ownership (1 block = 1 resident), staggered predator eviction,
-	 * and stranded-inside-hollow-log recovery.
+	 * Maintains hollow-log ownership (1 adult per block, babies welcome with parent or nearby),
+	 * staggered predator eviction, smooth vertical-rim crossing, and stranded-inside-log recovery.
 	 */
 	private void tickHollowLogMaintenance() {
+		if (this.rimExitStage != 0) {
+			this.tickSmoothVerticalRimExit();
+			return;
+		}
+
 		if (this.homeHollowLogPos != null && ((this.tickCount + this.getId()) % 20 == 0)) {
 			if (!this.isValidHollowLog(this.homeHollowLogPos) || this.isHollowLogOccupiedByOther(this.homeHollowLogPos)) {
 				this.homeHollowLogPos = null;
@@ -700,11 +756,27 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		}
 		if (this.hollowLogScanCooldown > 0) {
 			this.hollowLogScanCooldown--;
-		} else if (this.homeHollowLogPos == null && !this.isBaby()) {
+		} else if (this.homeHollowLogPos == null) {
 			this.hollowLogScanCooldown = 180 + this.random.nextInt(120);
-			BlockPos freeLog = this.findNearestFreeHollowLog(8);
-			if (freeLog != null) {
-				this.homeHollowLogPos = freeLog;
+			// Babies prefer sharing their parent's hollow log if nearby, otherwise scan a small local radius
+			if (this.isBaby()) {
+				Animal parent = this.findNearestAdultParent(10.0D);
+				if (parent instanceof AbstractClimbingCritterEntity climbParent
+					&& climbParent.getHomeHollowLogPos() != null
+					&& this.isValidHollowLog(climbParent.getHomeHollowLogPos())
+					&& this.isHollowLogSafeFromPredators(climbParent.getHomeHollowLogPos())) {
+					this.homeHollowLogPos = climbParent.getHomeHollowLogPos();
+				} else {
+					BlockPos freeLog = this.findNearestFreeHollowLog(6);
+					if (freeLog != null) {
+						this.homeHollowLogPos = freeLog;
+					}
+				}
+			} else {
+				BlockPos freeLog = this.findNearestFreeHollowLog(8);
+				if (freeLog != null) {
+					this.homeHollowLogPos = freeLog;
+				}
 			}
 		}
 
@@ -724,8 +796,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			}
 		}
 
-		// Stranded-inside-hollow-log & vertical-rim safety net (works for BOTH adults AND babies!):
-		// Smoothly guides any critter out of a hollow log AND hops cleanly off thin 2px vertical hollow log rims!
+		// Stranded-inside-hollow-log & vertical-rim safety net (works smoothly for BOTH adults AND babies!):
 		if (!this.hollowLogGoalActive && !this.goalClimbingActive && this.isAlive() && !this.isInWater()) {
 			BlockPos curBlock = this.blockPosition();
 			BlockState curState = this.level().getBlockState(curBlock);
@@ -736,11 +807,12 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				if (this.isInsideHollowLog()) {
 					this.setInsideHollowLog(false);
 				}
-				// Check if standing trapped on the thin 2px top rim of a vertical HollowLogBlock (AXIS == Y)
+				// If standing on the thin 2px top rim of a vertical HollowLogBlock (AXIS == Y),
+				// initiate a smooth crawl over the rim and head-first climb down the outside bark!
 				if (this.onGround()) {
 					BlockPos rimLog = this.findSupportingVerticalHollowLog();
 					if (rimLog != null) {
-						this.hopOffVerticalHollowRim(rimLog);
+						this.startSmoothVerticalRimExit(rimLog);
 					}
 				}
 			}
@@ -758,7 +830,6 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		if (!centerState.getCollisionShape(level, centerUnder).isEmpty()) {
 			return null;
 		}
-		// Center is over air (hanging by an edge on a 2px vertical hollow log rim) -> check AABB corners
 		AABB box = this.getBoundingBox();
 		double[] xs = { box.minX + 0.02D, box.maxX - 0.02D };
 		double[] zs = { box.minZ + 0.02D, box.maxZ - 0.02D };
@@ -775,26 +846,18 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 	}
 
 	/**
-	 * Smoothly hops a critter (adult or baby) off the narrow 2px top rim of a vertical HollowLogBlock
-	 * onto an open neighboring side so it can NEVER get trapped perched on the rim!
+	 * Starts a silky-smooth, velocity-driven crawl over the 2px rim of a vertical HollowLogBlock
+	 * (ZERO teleporting / ZERO jerky pushing!), followed by a natural head-first climb down the outside bark!
 	 */
-	protected boolean hopOffVerticalHollowRim(final BlockPos topVerticalLogPos) {
+	protected boolean startSmoothVerticalRimExit(final BlockPos topVerticalLogPos) {
 		Level level = this.level();
 		BlockPos topAir = topVerticalLogPos.above();
-		// Prefer hopping toward parent if baby, otherwise pick any open unobstructed side
 		Animal parent = this.isBaby() ? this.findNearestAdultParent(16.0D) : null;
 		Direction bestSide = null;
 		double bestMetric = Double.MAX_VALUE;
 		for (Direction side : HORIZONTAL_DIRS) {
 			BlockPos out = topAir.relative(side);
 			if (!level.getBlockState(out).getCollisionShape(level, out).isEmpty()) {
-				continue;
-			}
-			double ox = out.getX() + 0.5D;
-			double oy = topAir.getY() + 0.08D;
-			double oz = out.getZ() + 0.5D;
-			AABB outBox = this.getBoundingBox().move(ox - this.getX(), oy - this.getY(), oz - this.getZ());
-			if (!level.noCollision(this, outBox)) {
 				continue;
 			}
 			double metric = parent != null
@@ -808,20 +871,130 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		if (bestSide == null) {
 			return false;
 		}
-		BlockPos out = topAir.relative(bestSide);
-		double ox = out.getX() + 0.5D;
-		double oy = topAir.getY() + 0.08D;
-		double oz = out.getZ() + 0.5D;
-		this.clearAllClimbingState();
-		this.setInsideHollowLog(false);
-		this.setPos(ox, oy, oz);
-		this.setDeltaMovement(bestSide.getStepX() * 0.16D, 0.12D, bestSide.getStepZ() * 0.16D);
-		this.setOnGround(false);
-		float yaw = bestSide.toYRot();
-		this.setYRot(yaw);
-		this.yBodyRot = yaw;
-		this.yHeadRot = yaw;
+		this.rimExitLogPos = topVerticalLogPos.immutable();
+		this.rimExitDir = bestSide;
+		this.rimExitStage = 1;
+		this.rimExitTicks = 0;
+		this.getNavigation().stop();
 		return true;
+	}
+
+	/**
+	 * Executes the smooth 2-stage exit from a vertical hollow log:
+	 * - Stage 1: smoothly rises past the 2px rim lip and glides continuously across the rim to the outer side (no teleport!).
+	 * - Stage 2: if the pillar drops off outside, attaches to the OUTER bark face and climbs smoothly head-first down to the ground!
+	 */
+	private void tickSmoothVerticalRimExit() {
+		if (this.rimExitLogPos == null || this.rimExitDir == null || !this.isAlive() || this.isInWater() || this.hurtTime > 0) {
+			this.finishSmoothVerticalRimExit();
+			return;
+		}
+		this.rimExitTicks++;
+		this.getNavigation().stop();
+		this.resetFallDistance();
+
+		if (this.rimExitStage == 1) {
+			double rimTopY = this.rimExitLogPos.getY() + 1.03D;
+			double clearDist = 0.50D + this.getBbWidth() * 0.54D;
+			double targetX = this.rimExitLogPos.getX() + 0.5D + this.rimExitDir.getStepX() * clearDist;
+			double targetZ = this.rimExitLogPos.getZ() + 0.5D + this.rimExitDir.getStepZ() * clearDist;
+
+			double dx = targetX - this.getX();
+			double dz = targetZ - this.getZ();
+			double horizDist = Math.hypot(dx, dz);
+
+			// Smoothly rotate toward exit direction
+			float desiredYaw = this.rimExitDir.toYRot();
+			float nextYaw = Mth.approachDegrees(this.getYRot(), desiredYaw, 20.0F);
+			this.setYRot(nextYaw);
+			this.yBodyRot = nextYaw;
+			this.yHeadRot = nextYaw;
+
+			// Sub-step A: climb gently over the 2px lip until feet clear rimTopY
+			if (this.getY() < rimTopY - 0.02D) {
+				this.setNoGravity(true);
+				this.setPerchedOnTrunk(true);
+				this.setClimbFace(this.rimExitDir);
+				this.setClimbDescending(false);
+				this.setWallHeading(0);
+				double vx = Mth.clamp((this.rimExitLogPos.getX() + 0.5D - this.getX()) * 0.30D, -0.06D, 0.06D);
+				double vz = Mth.clamp((this.rimExitLogPos.getZ() + 0.5D - this.getZ()) * 0.30D, -0.06D, 0.06D);
+				this.setDeltaMovement(vx, Math.min(0.13D, (rimTopY - this.getY()) * 0.55D + 0.05D), vz);
+				if (this.rimExitTicks > 24) {
+					this.finishSmoothVerticalRimExit();
+				}
+				return;
+			}
+
+			// Sub-step B: smoothly glide horizontally across the 2px wood rim onto the outside
+			this.setNoGravity(true);
+			this.setPerchedOnTrunk(true);
+			this.setClimbFace(null);
+			this.setInsideHollowLog(false);
+
+			if (horizDist <= 0.14D || this.rimExitTicks > 28) {
+				// Cleared the 2px rim! Check if there's an exterior vertical drop to climb head-first down the outer bark!
+				BlockPos outsidePos = this.rimExitLogPos.relative(this.rimExitDir);
+				boolean hasDropOutside = this.level().getBlockState(outsidePos).getCollisionShape(this.level(), outsidePos).isEmpty();
+				if (hasDropOutside) {
+					this.rimExitStage = 2;
+					this.rimExitTicks = 0;
+					this.setPerchedOnTrunk(false);
+					this.setNoGravity(false);
+					Direction outerFace = this.rimExitDir.getOpposite();
+					this.setClimbFace(outerFace);
+					this.setClimbDescending(true);
+					this.setWallHeading(0);
+					return;
+				}
+				this.finishSmoothVerticalRimExit();
+				return;
+			}
+
+			double step = Math.min(0.11D, Math.max(0.055D, horizDist * 0.35D));
+			double vx = (dx / Math.max(0.001D, horizDist)) * step;
+			double vz = (dz / Math.max(0.001D, horizDist)) * step;
+			double vy = Mth.clamp((rimTopY - this.getY()) * 0.40D, -0.04D, 0.06D);
+			this.setDeltaMovement(vx, vy, vz);
+			return;
+		}
+
+		// Stage 2: smooth head-first climb down the OUTSIDE bark of the vertical hollow log!
+		// Allow 10 ticks of smooth downward engagement past the top rim before checking outer bark contact!
+		Direction outerFace = this.rimExitDir.getOpposite();
+		boolean lostBark = this.rimExitTicks > 10 && !this.hasAdjacentClimbableSurface(outerFace);
+		if (this.onGround() || this.rimExitTicks > 90 || lostBark) {
+			this.finishSmoothVerticalRimExit();
+			return;
+		}
+		this.setPerchedOnTrunk(false);
+		this.setNoGravity(false);
+		this.setClimbFace(outerFace);
+		this.setClimbDescending(true);
+		this.setWallHeading(0);
+		float wallYaw = outerFace.toYRot();
+		this.setYRot(wallYaw);
+		this.yBodyRot = wallYaw;
+		this.yHeadRot = wallYaw;
+		double px = outerFace.getStepX() * 0.09D;
+		double pz = outerFace.getStepZ() * 0.09D;
+		if (outerFace.getAxis() == Direction.Axis.Z) {
+			px += Mth.clamp((this.rimExitLogPos.getX() + 0.5D - this.getX()) * 0.22D, -0.05D, 0.05D);
+		} else {
+			pz += Mth.clamp((this.rimExitLogPos.getZ() + 0.5D - this.getZ()) * 0.22D, -0.05D, 0.05D);
+		}
+		this.setDeltaMovement(px, -0.115D, pz);
+	}
+
+	private void finishSmoothVerticalRimExit() {
+		this.rimExitStage = 0;
+		this.rimExitTicks = 0;
+		this.rimExitLogPos = null;
+		this.rimExitDir = null;
+		this.clearAllClimbingState();
+		if (!(this.level().getBlockState(this.blockPosition()).getBlock() instanceof HollowLogBlock)) {
+			this.setInsideHollowLog(false);
+		}
 	}
 
 	private void guideOutOfHollowLog(final BlockPos logPos, final BlockState state) {
@@ -832,19 +1005,20 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		}
 		if (axis == Direction.Axis.Y) {
 			BlockPos topLog = exitPos.below();
-			// Once near the top opening of the vertical hollow log, hop cleanly OVER the 2px rim onto an open side!
-			if (this.getY() >= topLog.getY() + 0.86D) {
-				if (this.hopOffVerticalHollowRim(topLog)) {
+			// Once approaching the top opening of the vertical hollow log, transition smoothly over the 2px rim (ZERO teleport!)
+			if (this.getY() >= topLog.getY() + 0.78D) {
+				if (this.startSmoothVerticalRimExit(topLog)) {
 					return;
 				}
 			}
 			this.setClimbFace(Direction.NORTH);
 			this.setClimbDescending(false);
 			this.setPerchedOnTrunk(false);
+			this.setWallHeading(0);
 			this.resetFallDistance();
 			double vx = Mth.clamp((logPos.getX() + 0.5D - this.getX()) * 0.35D, -0.07D, 0.07D);
 			double vz = Mth.clamp((logPos.getZ() + 0.5D - this.getZ()) * 0.35D, -0.07D, 0.07D);
-			this.setDeltaMovement(vx, Math.max(0.15D, this.getTrunkClimbSpeed()), vz);
+			this.setDeltaMovement(vx, Math.max(0.14D, this.getTrunkClimbSpeed()), vz);
 			return;
 		}
 		this.clearAllClimbingState();
@@ -1158,6 +1332,18 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 					if (state.isAir()) {
 						continue;
 					}
+					if (this.hollowLogGoalActive
+						&& state.getBlock() instanceof HollowLogBlock
+						&& state.getValue(HollowLogBlock.AXIS) != Direction.Axis.Y) {
+						// Inner flat roof of a horizontal hollow log when actively climbing inside!
+						double innerRoof = cursor.getY() + HollowLogBlock.INNER_CEIL_OFFSET;
+						if (box.minY >= cursor.getY() + 0.04D
+							&& innerRoof >= box.maxY - 0.06D
+							&& innerRoof <= box.maxY + 0.38D
+							&& innerRoof < bestBottom) {
+							bestBottom = innerRoof;
+						}
+					}
 					if (this.isSolidOrLeavesCeiling(state, cursor)) {
 						double bottom = cursor.getY();
 						if (bottom >= box.maxY - 0.04D && bottom <= box.maxY + 0.28D && bottom < bestBottom) {
@@ -1215,11 +1401,15 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		AABB box = this.getBoundingBox();
 		Level level = this.level();
 
-		// Inside a HollowLogBlock: ONLY vertical hollow logs (AXIS == Y) allow inner wall climbing!
+		// Inside a HollowLogBlock:
+		// - Vertical hollow logs (AXIS == Y) always allow all 4 inner bark walls (N/S/E/W).
+		// - Horizontal hollow logs allow their 2 inner side walls ONLY while HollowLogHomeGoal is actively steering
+		//   horizontal sideways wall-crawling (never upright vertical climbing into the roof!).
 		BlockPos selfPos = this.blockPosition();
 		BlockState selfState = level.getBlockState(selfPos);
 		if (selfState.getBlock() instanceof HollowLogBlock) {
-			if (selfState.getValue(HollowLogBlock.AXIS) == Direction.Axis.Y && HollowLogBlock.hasOuterWallFace(selfState, dir)) {
+			boolean verticalLog = selfState.getValue(HollowLogBlock.AXIS) == Direction.Axis.Y;
+			if ((verticalLog || this.hollowLogGoalActive) && HollowLogBlock.hasOuterWallFace(selfState, dir)) {
 				double innerDist = switch (dir) {
 					case NORTH -> box.minZ - (selfPos.getZ() + HollowLogBlock.INNER_WALL_OFFSET);
 					case SOUTH -> (selfPos.getZ() + HollowLogBlock.INNER_CEIL_OFFSET) - box.maxZ;
@@ -1227,7 +1417,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 					case EAST -> (selfPos.getX() + HollowLogBlock.INNER_CEIL_OFFSET) - box.maxX;
 					default -> 99.0D;
 				};
-				if (innerDist <= WALL_CONTACT_PROBE + 0.04D) {
+				if (innerDist <= WALL_CONTACT_PROBE + 0.06D) {
 					return selfPos.immutable();
 				}
 			}
@@ -1304,16 +1494,22 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			} else {
 				this.climbWallYaw = Mth.rotLerp(0.35F, this.climbWallYaw, targetYaw);
 			}
-			double tangent = switch (face) {
-				case NORTH -> dx;
-				case SOUTH -> -dx;
-				case EAST -> dz;
-				case WEST -> -dz;
-				default -> 0.0D;
-			};
-			if (Math.abs(tangent) > 0.004D) {
-				double upComponent = Math.max(0.06D, Math.abs(dy));
-				targetRoll = Mth.clamp((float) (Math.atan2(tangent, upComponent) * Mth.RAD_TO_DEG * 0.55F), -26.0F, 26.0F);
+			byte wallHeading = this.getWallHeading();
+			if (wallHeading != 0) {
+				// Smoothly orient horizontally (+/-90 deg) along the wall plane when crawling sideways inside a hollow log!
+				targetRoll = wallHeading * 90.0F;
+			} else {
+				double tangent = switch (face) {
+					case NORTH -> dx;
+					case SOUTH -> -dx;
+					case EAST -> dz;
+					case WEST -> -dz;
+					default -> 0.0D;
+				};
+				if (Math.abs(tangent) > 0.004D) {
+					double upComponent = Math.max(0.06D, Math.abs(dy));
+					targetRoll = Mth.clamp((float) (Math.atan2(tangent, upComponent) * Mth.RAD_TO_DEG * 0.55F), -26.0F, 26.0F);
+				}
 			}
 		}
 		this.climbRollDeg += (targetRoll - this.climbRollDeg) * 0.25F;
@@ -1402,6 +1598,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			if (!this.mob.canStartClimbing()
 				|| this.mob.isInsideHollowLog()
 				|| this.mob.isHollowLogGoalActive()
+				|| this.mob.isSmoothRimExitActive()
 				|| this.mob.level().getBlockState(this.mob.blockPosition()).getBlock() instanceof HollowLogBlock
 				|| this.mob.isInWater()
 				|| this.mob.hurtTime > 0
@@ -2175,10 +2372,11 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 	}
 
 	/**
-	 * Clean, stuck-proof HollowLogBlock living goal (strictly 1 resident per hollow log block):
-	 * - Horizontal hollow logs: navigates to open entrance, aligns strictly to tunnel centerline,
-	 *   glides onto the 2px inner floor, rests & crawls along connected hollow log blocks, and exits cleanly.
-	 * - Vertical hollow logs: climbs outer bark (if needed), enters top opening, rests inside, climbs out top.
+	 * Smart, silky-smooth HollowLogBlock living & 4-face interior climbing goal for BOTH adults AND babies:
+	 * - Horizontal hollow logs: enters centered, freely crawls & climbs on ALL 4 inner faces (floor, left wall sideways,
+	 *   inner ceiling upside-down, right wall sideways) across connected hollow log blocks, then smoothly returns to floor and exits!
+	 * - Vertical hollow logs: climbs outer bark if needed, smoothly enters top shaft, explores ALL 4 inner bark walls (N/S/E/W)
+	 *   and multi-block shaft height, then smoothly crawls over the 2px rim and climbs head-first down the outer bark (ZERO teleports!).
 	 */
 	private static final class HollowLogHomeGoal extends Goal {
 		private enum Phase {
@@ -2189,6 +2387,13 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			EXIT_LOG
 		}
 
+		private enum InnerFace {
+			FLOOR,
+			WALL_NEG,
+			CEILING,
+			WALL_POS
+		}
+
 		private final AbstractClimbingCritterEntity mob;
 		private @Nullable BlockPos logPos;
 		private @Nullable BlockPos entrancePos;
@@ -2196,6 +2401,9 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		private @Nullable Direction verticalClimbDir;
 		private @Nullable BlockPos activeInteriorPos;
 		private Direction.Axis logAxis = Direction.Axis.X;
+		private InnerFace innerFace = InnerFace.FLOOR;
+		private int innerWallHeading = 1;
+		private Direction verticalInnerWall = Direction.NORTH;
 		private Phase phase = Phase.APPROACH_ENTRANCE;
 		private int phaseTicks;
 		private int restDuration;
@@ -2211,15 +2419,18 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 
 		@Override
 		public boolean canUse() {
-			if (!this.mob.canStartClimbing() || this.mob.isClimbing() || this.mob.isInWater() || this.mob.hurtTime > 0 || this.mob.isBaby()) {
+			if (!this.mob.canStartClimbing()
+				|| this.mob.isClimbing()
+				|| this.mob.isSmoothRimExitActive()
+				|| this.mob.isInWater()
+				|| this.mob.hurtTime > 0) {
 				return false;
 			}
 			if (this.cooldown > 0) {
 				this.cooldown--;
 				return false;
 			}
-			// Always throttle canUse() to avoid repeated scans/pathfinding
-			this.cooldown = this.mob.isBadWeather() ? 20 : (45 + this.mob.getRandom().nextInt(45));
+			this.cooldown = this.mob.isBadWeather() ? 20 : (40 + this.mob.getRandom().nextInt(40));
 
 			BlockPos home = this.mob.getHomeHollowLogPos();
 			if (home == null || !this.mob.isValidHollowLog(home) || this.mob.isHollowLogOccupiedByOther(home)) {
@@ -2227,6 +2438,13 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			}
 			if (!this.mob.isHollowLogSafeFromPredators(home) || home.distSqr(this.mob.blockPosition()) > 16 * 16) {
 				return false;
+			}
+			// Babies only enter hollow logs within their 4-block parent leash radius!
+			if (this.mob.isBaby()) {
+				Animal parent = this.mob.findNearestAdultParent(18.0D);
+				if (parent != null && Vec3.atCenterOf(home).distanceToSqr(parent.position()) > 4.2D * 4.2D) {
+					return false;
+				}
 			}
 
 			boolean urgentShelter = this.mob.isBadWeather() || !this.mob.level().isBrightOutside();
@@ -2308,7 +2526,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 
 		@Override
 		public boolean canContinueToUse() {
-			if (this.logPos == null || this.entrancePos == null) {
+			if (this.logPos == null || this.entrancePos == null || this.mob.isSmoothRimExitActive()) {
 				return false;
 			}
 			if (!this.mob.canStartClimbing() || this.mob.isInWater() || this.mob.hurtTime > 0) {
@@ -2324,7 +2542,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				case CLIMB_OUTSIDE_VERTICAL -> this.phaseTicks < 120 && this.stuckTicks < 16;
 				case ALIGN_AND_ENTER -> this.phaseTicks < 80 && this.stuckTicks < 18;
 				case LIVE_INSIDE -> this.phaseTicks < this.restDuration || (this.mob.usesHomeTreeSchedule() && this.mob.isBadWeather());
-				case EXIT_LOG -> this.phaseTicks < 70;
+				case EXIT_LOG -> this.phaseTicks < 90;
 			};
 		}
 
@@ -2334,11 +2552,14 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			this.phaseTicks = 0;
 			this.stuckTicks = 0;
 			this.interiorActionTicks = 0;
+			this.innerFace = InnerFace.FLOOR;
+			this.innerWallHeading = this.mob.getRandom().nextBoolean() ? 1 : -1;
+			this.verticalInnerWall = HORIZONTAL_DIRS[this.mob.getRandom().nextInt(HORIZONTAL_DIRS.length)];
 			this.activeInteriorPos = this.logPos;
 			this.lastProgressPos = this.mob.position();
 			this.restDuration = this.mob.isBadWeather()
-				? (180 + this.mob.getRandom().nextInt(140))
-				: (120 + this.mob.getRandom().nextInt(140));
+				? (200 + this.mob.getRandom().nextInt(140))
+				: (140 + this.mob.getRandom().nextInt(140));
 			this.mob.setHollowLogGoalActive(true);
 			this.mob.setInsideHollowLog(false);
 			this.navigateToApproach();
@@ -2416,24 +2637,38 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				return;
 			}
 			this.mob.getNavigation().stop();
-			double topY = this.entrancePos.getY() + 0.05D;
-			if (this.mob.getY() >= topY - 0.10D) {
+			double rimTopY = this.entrancePos.getY() + 0.04D;
+			// Smooth continuous glide over the 2px rim into the center of the vertical hollow log (ZERO teleport!)
+			if (this.mob.getY() >= rimTopY - 0.06D) {
 				double cx = this.entrancePos.getX() + 0.5D;
 				double cz = this.entrancePos.getZ() + 0.5D;
-				AABB overRim = this.mob.getBoundingBox().move(cx - this.mob.getX(), topY - this.mob.getY(), cz - this.mob.getZ());
-				if (this.mob.level().noCollision(this.mob, overRim)) {
-					this.mob.setPos(cx, topY, cz);
+				double dx = cx - this.mob.getX();
+				double dz = cz - this.mob.getZ();
+				double dist = Math.hypot(dx, dz);
+				this.mob.setNoGravity(true);
+				this.mob.setPerchedOnTrunk(true);
+				this.mob.setClimbFace(null);
+				if (dist <= 0.10D) {
+					this.mob.clearAllClimbingState();
+					this.phase = Phase.ALIGN_AND_ENTER;
+					this.phaseTicks = 0;
+					this.stuckTicks = 0;
+					this.lastProgressPos = this.mob.position();
+					return;
 				}
-				this.mob.clearAllClimbingState();
-				this.phase = Phase.ALIGN_AND_ENTER;
-				this.phaseTicks = 0;
-				this.stuckTicks = 0;
-				this.lastProgressPos = this.mob.position();
+				double step = Math.min(0.11D, Math.max(0.05D, dist * 0.38D));
+				this.mob.setDeltaMovement(
+					(dx / Math.max(0.001D, dist)) * step,
+					Mth.clamp((rimTopY - this.mob.getY()) * 0.40D, -0.04D, 0.06D),
+					(dz / Math.max(0.001D, dist)) * step
+				);
+				this.faceMotionSmooth(dx, dz);
 				return;
 			}
 
 			this.mob.setClimbFace(this.verticalClimbDir);
 			this.mob.setClimbDescending(false);
+			this.mob.setWallHeading(0);
 			this.mob.resetFallDistance();
 			float wallYaw = this.verticalClimbDir.toYRot();
 			this.mob.setYRot(wallYaw);
@@ -2476,10 +2711,9 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			if (this.logAxis == Direction.Axis.Y) {
 				double cx = this.logPos.getX() + 0.5D;
 				double cz = this.logPos.getZ() + 0.5D;
-				double targetY = this.logPos.getY() + 0.12D;
+				double targetY = this.logPos.getY() + 0.14D;
 				double latErr = Math.hypot(cx - this.mob.getX(), cz - this.mob.getZ());
 				if (latErr > 0.04D && this.mob.getY() >= this.entrancePos.getY() - 0.15D) {
-					// Strictly center within 0.04 blocks of shaft center before descending so hitbox never catches the 2px rim!
 					double vx = Mth.clamp((cx - this.mob.getX()) * 0.40D, -0.10D, 0.10D);
 					double vz = Mth.clamp((cz - this.mob.getZ()) * 0.40D, -0.10D, 0.10D);
 					this.mob.setDeltaMovement(vx, Math.max(0.0D, this.mob.getDeltaMovement().y), vz);
@@ -2487,8 +2721,9 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				}
 				this.mob.setInsideHollowLog(true);
 				if (this.mob.getY() <= targetY + 0.14D) {
-					this.mob.setClimbFace(Direction.NORTH);
+					this.mob.setClimbFace(this.verticalInnerWall);
 					this.mob.setClimbDescending(false);
+					this.mob.setWallHeading(0);
 					this.mob.setPerchedOnTrunk(true);
 					this.mob.setDeltaMovement(Vec3.ZERO);
 					this.phase = Phase.LIVE_INSIDE;
@@ -2497,8 +2732,9 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 					this.interiorActionTicks = 0;
 					return;
 				}
-				this.mob.setClimbFace(Direction.NORTH);
+				this.mob.setClimbFace(this.verticalInnerWall);
 				this.mob.setClimbDescending(true);
+				this.mob.setWallHeading(0);
 				this.mob.setPerchedOnTrunk(false);
 				this.mob.resetFallDistance();
 				double vx = Mth.clamp((cx - this.mob.getX()) * 0.35D, -0.06D, 0.06D);
@@ -2507,7 +2743,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				return;
 			}
 
-			// Horizontal hollow log: center laterally FIRST, then glide dead-center onto the 2px inner floor!
+			// Horizontal hollow log: center laterally FIRST, then glide smoothly onto the 2px inner floor!
 			double centerX = this.logPos.getX() + 0.5D;
 			double centerZ = this.logPos.getZ() + 0.5D;
 			double floorY = this.logPos.getY() + HollowLogBlock.INNER_WALL_OFFSET + 0.005D;
@@ -2519,7 +2755,6 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			double latErr = (this.logAxis == Direction.Axis.X) ? (centerZ - this.mob.getZ()) : (centerX - this.mob.getX());
 			double axisErr = (this.logAxis == Direction.Axis.X) ? (centerX - this.mob.getX()) : (centerZ - this.mob.getZ());
 
-			// Always face smoothly toward the hollow log center along the tunnel axis (never jitter 90 deg laterally!)
 			this.faceMotionSmooth(centerX - this.mob.getX(), centerZ - this.mob.getZ());
 
 			if (!inLogBlock && Math.abs(latErr) > 0.06D) {
@@ -2534,6 +2769,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				this.mob.setInsideHollowLog(true);
 				this.mob.setDeltaMovement(Vec3.ZERO);
 				this.activeInteriorPos = this.logPos;
+				this.innerFace = InnerFace.FLOOR;
 				this.phase = Phase.LIVE_INSIDE;
 				this.phaseTicks = 0;
 				this.stuckTicks = 0;
@@ -2572,46 +2808,183 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			}
 
 			if (this.logAxis == Direction.Axis.Y) {
-				this.mob.setClimbFace(Direction.NORTH);
-				this.mob.setClimbDescending(false);
-				this.mob.setPerchedOnTrunk(true);
-				this.mob.resetFallDistance();
-				this.mob.setDeltaMovement(this.mob.getDeltaMovement().scale(0.25D));
+				this.tickLiveInsideVertical();
 				return;
 			}
 
-			// Horizontal hollow log: cozy motionless resting & smooth centered crawling along connected hollow logs!
-			this.mob.clearAllClimbingState();
+			// Horizontal hollow log: freely climb & explore ALL 4 inner faces (FLOOR, WALL_NEG, CEILING, WALL_POS)
+			// AND crawl smoothly across connected hollow log blocks on any of those 4 faces!
 			BlockPos targetPos = this.activeInteriorPos != null ? this.activeInteriorPos : this.logPos;
-			if (this.interiorActionTicks >= 80) {
+			if (this.interiorActionTicks >= 55) {
 				this.interiorActionTicks = 0;
-				BlockPos neighbor = this.pickConnectedTunnelNeighbor(targetPos);
-				if (neighbor != null) {
-					this.activeInteriorPos = neighbor;
-					targetPos = neighbor;
+				int roll = this.mob.getRandom().nextInt(10);
+				if (roll < 5) {
+					// Smoothly transition to an ADJACENT inner face around the 4-sided tunnel!
+					this.innerFace = this.pickAdjacentInnerFace(this.innerFace);
+					this.innerWallHeading = this.mob.getRandom().nextBoolean() ? 1 : -1;
+				} else if (roll < 8) {
+					// Crawl along the tunnel to a connected hollow log block while staying on current inner face!
+					BlockPos neighbor = this.pickConnectedTunnelNeighbor(targetPos);
+					if (neighbor != null) {
+						this.activeInteriorPos = neighbor;
+						targetPos = neighbor;
+					}
 				}
 			}
 
-			double targetX = targetPos.getX() + 0.5D;
-			double targetZ = targetPos.getZ() + 0.5D;
-			double latErr = (this.logAxis == Direction.Axis.X) ? (targetZ - this.mob.getZ()) : (targetX - this.mob.getX());
-			double axisErr = (this.logAxis == Direction.Axis.X) ? (targetX - this.mob.getX()) : (targetZ - this.mob.getZ());
+			this.steerAlongHorizontalInnerFace(targetPos, this.innerFace);
+		}
 
-			// Once peacefully centered in the hollow log, sit completely still (zero micro-jitter / zero spinning!)
-			if (Math.abs(axisErr) <= 0.14D && Math.abs(latErr) <= 0.08D) {
-				this.mob.setDeltaMovement(0.0D, this.mob.getDeltaMovement().y * 0.35D, 0.0D);
+		private void tickLiveInsideVertical() {
+			BlockPos targetPos = this.activeInteriorPos != null ? this.activeInteriorPos : this.logPos;
+			if (targetPos == null) {
+				return;
+			}
+			// Periodically switch smoothly among all 4 inner bark walls (N/E/S/W) or climb up/down multi-block vertical log!
+			if (this.interiorActionTicks >= 55) {
+				this.interiorActionTicks = 0;
+				int roll = this.mob.getRandom().nextInt(10);
+				if (roll < 5) {
+					this.verticalInnerWall = this.mob.getRandom().nextBoolean()
+						? this.verticalInnerWall.getClockWise()
+						: this.verticalInnerWall.getCounterClockWise();
+				} else if (roll < 8) {
+					Direction upDown = this.mob.getRandom().nextBoolean() ? Direction.UP : Direction.DOWN;
+					BlockPos next = targetPos.relative(upDown);
+					BlockState st = this.mob.level().getBlockState(next);
+					if (this.logPos != null
+						&& next.distSqr(this.logPos) <= 9.0D
+						&& st.getBlock() instanceof HollowLogBlock
+						&& st.getValue(HollowLogBlock.AXIS) == Direction.Axis.Y
+						&& !st.getValue(HollowLogBlock.WATERLOGGED)) {
+						this.activeInteriorPos = next.immutable();
+						targetPos = this.activeInteriorPos;
+					}
+				}
+			}
+
+			double halfW = this.mob.getBbWidth() * 0.5D;
+			double tx = switch (this.verticalInnerWall) {
+				case WEST -> targetPos.getX() + HollowLogBlock.INNER_WALL_OFFSET + halfW;
+				case EAST -> targetPos.getX() + HollowLogBlock.INNER_CEIL_OFFSET - halfW;
+				default -> targetPos.getX() + 0.5D;
+			};
+			double tz = switch (this.verticalInnerWall) {
+				case NORTH -> targetPos.getZ() + HollowLogBlock.INNER_WALL_OFFSET + halfW;
+				case SOUTH -> targetPos.getZ() + HollowLogBlock.INNER_CEIL_OFFSET - halfW;
+				default -> targetPos.getZ() + 0.5D;
+			};
+			double ty = targetPos.getY() + 0.25D;
+
+			double dx = tx - this.mob.getX();
+			double dy = ty - this.mob.getY();
+			double dz = tz - this.mob.getZ();
+
+			this.mob.setClimbFace(this.verticalInnerWall);
+			this.mob.setClimbDescending(dy < -0.10D);
+			this.mob.setWallHeading(0);
+			this.mob.setPerchedOnTrunk(true);
+			this.mob.resetFallDistance();
+			float wallYaw = this.verticalInnerWall.toYRot();
+			this.mob.setYRot(Mth.approachDegrees(this.mob.getYRot(), wallYaw, 20.0F));
+			this.mob.yBodyRot = this.mob.getYRot();
+			this.mob.yHeadRot = this.mob.getYRot();
+
+			if (dx * dx + dy * dy + dz * dz <= 0.01D) {
+				this.mob.setDeltaMovement(Vec3.ZERO);
+			} else {
+				this.mob.setDeltaMovement(
+					Mth.clamp(dx * 0.30D, -0.07D, 0.07D),
+					Mth.clamp(dy * 0.30D, -0.09D, 0.09D),
+					Mth.clamp(dz * 0.30D, -0.07D, 0.07D)
+				);
+			}
+		}
+
+		private InnerFace pickAdjacentInnerFace(final InnerFace current) {
+			boolean cw = this.mob.getRandom().nextBoolean();
+			return switch (current) {
+				case FLOOR -> cw ? InnerFace.WALL_NEG : InnerFace.WALL_POS;
+				case WALL_NEG -> cw ? InnerFace.CEILING : InnerFace.FLOOR;
+				case CEILING -> cw ? InnerFace.WALL_POS : InnerFace.WALL_NEG;
+				case WALL_POS -> cw ? InnerFace.FLOOR : InnerFace.CEILING;
+			};
+		}
+
+		private void steerAlongHorizontalInnerFace(final BlockPos targetPos, final InnerFace face) {
+			double halfW = this.mob.getBbWidth() * 0.5D;
+			double bbH = this.mob.getBbHeight();
+
+			double targetAxis = (this.logAxis == Direction.Axis.X) ? (targetPos.getX() + 0.5D) : (targetPos.getZ() + 0.5D);
+			double targetLatBase = (this.logAxis == Direction.Axis.X) ? targetPos.getZ() : targetPos.getX();
+			double targetLat = switch (face) {
+				case FLOOR, CEILING -> targetLatBase + 0.5D;
+				case WALL_NEG -> targetLatBase + HollowLogBlock.INNER_WALL_OFFSET + halfW;
+				case WALL_POS -> targetLatBase + HollowLogBlock.INNER_CEIL_OFFSET - halfW;
+			};
+			double targetY = switch (face) {
+				case FLOOR -> targetPos.getY() + HollowLogBlock.INNER_WALL_OFFSET + 0.005D;
+				case CEILING -> targetPos.getY() + HollowLogBlock.INNER_CEIL_OFFSET - bbH - 0.005D;
+				case WALL_NEG, WALL_POS -> targetPos.getY() + 0.50D - bbH * 0.5D;
+			};
+
+			double curAxis = (this.logAxis == Direction.Axis.X) ? this.mob.getX() : this.mob.getZ();
+			double curLat = (this.logAxis == Direction.Axis.X) ? this.mob.getZ() : this.mob.getX();
+			double axisErr = targetAxis - curAxis;
+			double latErr = targetLat - curLat;
+			double yErr = targetY - this.mob.getY();
+
+			Direction climbFace = switch (face) {
+				case FLOOR -> null;
+				case CEILING -> Direction.UP;
+				case WALL_NEG -> (this.logAxis == Direction.Axis.X) ? Direction.NORTH : Direction.WEST;
+				case WALL_POS -> (this.logAxis == Direction.Axis.X) ? Direction.SOUTH : Direction.EAST;
+			};
+
+			if (climbFace == null) {
+				this.mob.clearAllClimbingState();
+			} else if (climbFace == Direction.UP) {
+				this.mob.setClimbFace(Direction.UP);
+				this.mob.setClimbDescending(false);
+				this.mob.setWallHeading(0);
+				this.mob.setPerchedOnTrunk(true);
+				this.mob.resetFallDistance();
+			} else {
+				this.mob.setClimbFace(climbFace);
+				this.mob.setClimbDescending(false);
+				// Compute exact sideways +/-90 deg heading along the inner wall matching travel direction!
+				if (Math.abs(axisErr) > 0.14D) {
+					double sign = Math.signum(axisErr);
+					// Tangent +1 direction for each face: NORTH -> +X, SOUTH -> -X, EAST -> +Z, WEST -> -Z
+					this.innerWallHeading = switch (climbFace) {
+						case NORTH, EAST -> sign >= 0.0D ? 1 : -1;
+						case SOUTH, WEST -> sign >= 0.0D ? -1 : 1;
+						default -> 1;
+					};
+				}
+				this.mob.setWallHeading(this.innerWallHeading);
+				this.mob.setPerchedOnTrunk(true);
+				this.mob.resetFallDistance();
+			}
+
+			// Rest completely still once smoothly aligned (zero micro-jitter / zero spinning!)
+			if (Math.abs(axisErr) <= 0.12D && Math.abs(latErr) <= 0.04D && (face == InnerFace.FLOOR || Math.abs(yErr) <= 0.04D)) {
+				this.mob.setDeltaMovement(0.0D, face == InnerFace.FLOOR ? this.mob.getDeltaMovement().y * 0.35D : 0.0D, 0.0D);
 				return;
 			}
 
-			double forward = Math.abs(axisErr) > 0.14D
-				? Math.signum(axisErr) * Math.min(0.08D, Math.abs(axisErr) * 0.28D)
+			double forward = Math.abs(axisErr) > 0.12D
+				? Math.signum(axisErr) * Math.min(0.085D, Math.abs(axisErr) * 0.28D)
 				: 0.0D;
-			double lateralCorr = Math.abs(latErr) > 0.05D ? Mth.clamp(latErr * 0.40D, -0.06D, 0.06D) : 0.0D;
-			double vx = (this.logAxis == Direction.Axis.X) ? forward : lateralCorr;
-			double vz = (this.logAxis == Direction.Axis.X) ? lateralCorr : forward;
-			this.mob.setDeltaMovement(vx, this.mob.getDeltaMovement().y * 0.35D, vz);
-			if (Math.abs(forward) > 0.02D) {
-				// Face strictly along the tunnel travel direction (never turn 90 deg sideways!)
+			double latMove = Mth.clamp(latErr * 0.36D, -0.075D, 0.075D);
+			double vx = (this.logAxis == Direction.Axis.X) ? forward : latMove;
+			double vz = (this.logAxis == Direction.Axis.X) ? latMove : forward;
+			double vy = (face == InnerFace.FLOOR)
+				? this.mob.getDeltaMovement().y * 0.35D
+				: Mth.clamp(yErr * 0.34D, -0.075D, 0.075D);
+
+			this.mob.setDeltaMovement(vx, vy, vz);
+			if (Math.abs(forward) > 0.02D && (face == InnerFace.FLOOR || face == InnerFace.CEILING)) {
 				this.faceMotionSmooth(this.logAxis == Direction.Axis.X ? forward : 0.0D, this.logAxis == Direction.Axis.Z ? forward : 0.0D);
 			}
 		}
@@ -2639,7 +3012,13 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		}
 
 		private void beginExit() {
-			this.mob.clearAllClimbingState();
+			this.innerFace = InnerFace.FLOOR;
+			this.mob.setWallHeading(0);
+			this.mob.setPerchedOnTrunk(false);
+			this.mob.setNoGravity(false);
+			if (this.logAxis != Direction.Axis.Y) {
+				this.mob.setClimbFace(null);
+			}
 			BlockPos curLog = this.activeInteriorPos != null ? this.activeInteriorPos : this.logPos;
 			if (curLog != null) {
 				BlockPos nearestExit = this.mob.findNearestOpenHollowExit(curLog, this.mob.position(), false);
@@ -2670,21 +3049,25 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 
 			if (this.logAxis == Direction.Axis.Y) {
 				BlockPos topLog = this.entrancePos.below();
-				if (this.mob.getY() >= topLog.getY() + 0.86D) {
-					this.mob.hopOffVerticalHollowRim(topLog);
+				if (this.mob.getY() >= topLog.getY() + 0.78D) {
+					// Smooth non-jerky crawl over the 2px rim & head-first descent down outer bark!
+					this.mob.startSmoothVerticalRimExit(topLog);
 					this.logPos = null;
 					return;
 				}
-				this.mob.setClimbFace(Direction.NORTH);
+				this.mob.setClimbFace(this.verticalInnerWall);
 				this.mob.setClimbDescending(false);
+				this.mob.setWallHeading(0);
 				this.mob.setPerchedOnTrunk(false);
 				this.mob.resetFallDistance();
 				double vx = Mth.clamp((this.logPos.getX() + 0.5D - this.mob.getX()) * 0.35D, -0.07D, 0.07D);
 				double vz = Mth.clamp((this.logPos.getZ() + 0.5D - this.mob.getZ()) * 0.35D, -0.07D, 0.07D);
-				this.mob.setDeltaMovement(vx, Math.max(0.15D, this.mob.getTrunkClimbSpeed()), vz);
+				this.mob.setDeltaMovement(vx, Math.max(0.14D, this.mob.getTrunkClimbSpeed()), vz);
 				return;
 			}
 
+			// Horizontal exit: settle smoothly onto inner floor first, then walk dead-center straight out!
+			this.mob.clearAllClimbingState();
 			double exitX = this.entrancePos.getX() + 0.5D;
 			double exitZ = this.entrancePos.getZ() + 0.5D;
 			double latErr = (this.logAxis == Direction.Axis.X) ? (exitZ - this.mob.getZ()) : (exitX - this.mob.getX());
@@ -2692,17 +3075,6 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 
 			boolean outOfLog = !(this.mob.level().getBlockState(this.mob.blockPosition()).getBlock() instanceof HollowLogBlock);
 			if (outOfLog && Math.abs(axisErr) <= 0.32D) {
-				this.mob.setInsideHollowLog(false);
-				this.logPos = null;
-				return;
-			}
-
-			if (this.stuckTicks >= 16) {
-				double ey = this.entrancePos.getY() + 0.05D;
-				AABB exitBox = this.mob.getBoundingBox().move(exitX - this.mob.getX(), ey - this.mob.getY(), exitZ - this.mob.getZ());
-				if (this.mob.level().noCollision(this.mob, exitBox)) {
-					this.mob.setPos(exitX, ey, exitZ);
-				}
 				this.mob.setInsideHollowLog(false);
 				this.logPos = null;
 				return;
@@ -2734,7 +3106,9 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				this.mob.markHollowLogTemporarilyUnreachable(this.logPos, 240L);
 			}
 			this.mob.setHollowLogGoalActive(false);
-			this.mob.clearAllClimbingState();
+			if (!this.mob.isSmoothRimExitActive()) {
+				this.mob.clearAllClimbingState();
+			}
 			if (!(this.mob.level().getBlockState(this.mob.blockPosition()).getBlock() instanceof HollowLogBlock)) {
 				this.mob.setInsideHollowLog(false);
 			}

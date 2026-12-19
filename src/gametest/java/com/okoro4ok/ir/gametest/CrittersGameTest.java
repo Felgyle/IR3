@@ -357,9 +357,26 @@ public final class CrittersGameTest {
 		babyRoly.setBaby(true);
 
 		BlockPos absCol = helper.absolutePos(new BlockPos(2, 2, 2));
+		com.okoro4ok.ir.world.entity.AbstractClimbingCritterEntity[] mobs = { adultGecko, babyGecko, babySpider, babyRoly };
+		Vec3[] prevPos = { adultGecko.position(), babyGecko.position(), babySpider.position(), babyRoly.position() };
+
+		// Assert ZERO jerky single-tick teleportation (> 0.55 blocks horizontal or > 0.65 total) while escaping over the rim!
+		helper.onEachTick(() -> {
+			for (int i = 0; i < mobs.length; i++) {
+				Vec3 cur = mobs[i].position();
+				Vec3 delta = cur.subtract(prevPos[i]);
+				double horiz = Math.hypot(delta.x, delta.z);
+				if (horiz > 0.50D || Math.abs(delta.y) > 0.65D) {
+					helper.fail("Jerky jump on " + mobs[i].getClass().getSimpleName()
+						+ " (baby=" + mobs[i].isBaby() + "): delta=" + delta
+						+ " from=" + prevPos[i] + " to=" + cur
+						+ " climbing=" + mobs[i].isClimbing() + " rimExit=" + mobs[i].isSmoothRimExitActive());
+				}
+				prevPos[i] = cur;
+			}
+		});
 
 		helper.succeedWhen(() -> {
-			com.okoro4ok.ir.world.entity.AbstractClimbingCritterEntity[] mobs = { adultGecko, babyGecko, babySpider, babyRoly };
 			for (var m : mobs) {
 				boolean stillInOrOnPillar = m.blockPosition().getX() == absCol.getX()
 					&& m.blockPosition().getZ() == absCol.getZ();
@@ -367,6 +384,47 @@ public final class CrittersGameTest {
 					helper.fail("Critter " + m.getClass().getSimpleName() + " (baby=" + m.isBaby()
 						+ ") is still trapped in/on vertical hollow log pillar at " + m.position());
 				}
+			}
+		});
+	}
+
+	@GameTest(maxTicks = 280)
+	public void babiesAndAdultsExploreAllInnerFacesOfHorizontalHollowLog(final GameTestHelper helper) {
+		for (int x = 0; x <= 4; x++) {
+			for (int z = 0; z <= 4; z++) {
+				helper.setBlock(new BlockPos(x, 1, z), Blocks.GRASS_BLOCK);
+			}
+		}
+		// 2-block horizontal hollow log along Z axis
+		helper.setBlock(new BlockPos(2, 2, 1), ModBlocks.HOLLOW_OAK_LOG.defaultBlockState().setValue(HollowLogBlock.AXIS, Direction.Axis.Z));
+		helper.setBlock(new BlockPos(2, 2, 2), ModBlocks.HOLLOW_OAK_LOG.defaultBlockState().setValue(HollowLogBlock.AXIS, Direction.Axis.Z));
+
+		GeckoEntity parentGecko = helper.spawn(ModEntities.GECKO, new BlockPos(2, 2, 3));
+		parentGecko.setHomeHollowLogPos(helper.absolutePos(new BlockPos(2, 2, 2)));
+		GeckoEntity babyGecko = helper.spawn(ModEntities.GECKO, new BlockPos(2, 2, 3));
+		babyGecko.setBaby(true);
+		babyGecko.setHomeHollowLogPos(helper.absolutePos(new BlockPos(2, 2, 2)));
+
+		JumpingSpiderEntity spider = helper.spawn(ModEntities.JUMPING_SPIDER, new BlockPos(2, 2, 0));
+		spider.setHomeHollowLogPos(helper.absolutePos(new BlockPos(2, 2, 1)));
+
+		boolean[] babyEntered = { false };
+		boolean[] climbedInnerSideOrCeil = { false };
+
+		helper.onEachTick(() -> {
+			if (babyGecko.isInsideHollowLog()) {
+				babyEntered[0] = true;
+			}
+			if ((babyGecko.isInsideHollowLog() && (babyGecko.getWallHeading() != 0 || babyGecko.isClimbingCeiling()))
+				|| (spider.isInsideHollowLog() && (spider.getWallHeading() != 0 || spider.isClimbingCeiling()))) {
+				climbedInnerSideOrCeil[0] = true;
+			}
+		});
+
+		helper.succeedWhen(() -> {
+			if (!babyEntered[0] || !climbedInnerSideOrCeil[0]) {
+				helper.fail("Expected baby gecko to enter hollow log and critters to climb inner side walls/ceiling"
+					+ " (babyEntered=" + babyEntered[0] + ", innerWallOrCeil=" + climbedInnerSideOrCeil[0] + ")");
 			}
 		});
 	}
