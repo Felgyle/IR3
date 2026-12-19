@@ -59,6 +59,8 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 	private @Nullable BlockPos homeHollowLogPos;
 	private @Nullable BlockPos avoidedHollowLogPos;
 	private long avoidedHollowLogUntil;
+	private @Nullable BlockPos unreachableHollowLogPos;
+	private long unreachableHollowLogUntil;
 	private int hollowLogScanCooldown;
 	private int groundOutingTicksRemaining;
 	private int ticksUntilNextOuting = 360;
@@ -67,6 +69,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 	// Server-side flag when gravity is suspended (perched on vertical surface or crawling upside-down on ceiling)
 	private boolean perchedOnTrunk;
 	private boolean goalClimbingActive;
+	private boolean hollowLogGoalActive;
 	private int passiveClimbTicks;
 
 	// Client-side smoothed trunk & ceiling climbing animation state
@@ -158,9 +161,9 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 	@Override
 	protected void registerGoals() {
 		super.registerGoals();
-		// Priority 3: prefer settling in an owned hollow log if available, otherwise climb home tree / surfaces
+		// Priority 3: hollow log shelter/interior living; Priority 4: tree/bark/exterior climbing (no equal-priority fighting!)
 		this.goalSelector.addGoal(3, new HollowLogHomeGoal(this));
-		this.goalSelector.addGoal(3, new HomeTreeClimbAndShelterGoal(this));
+		this.goalSelector.addGoal(4, new HomeTreeClimbAndShelterGoal(this));
 	}
 
 	public @Nullable BlockPos getHomeTreePos() {
@@ -189,8 +192,24 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		}
 	}
 
+	public boolean isHollowLogGoalActive() {
+		return this.hollowLogGoalActive;
+	}
+
+	protected void setHollowLogGoalActive(final boolean active) {
+		this.hollowLogGoalActive = active;
+		if (active) {
+			this.passiveClimbTicks = 0;
+		}
+	}
+
+	public void markHollowLogTemporarilyUnreachable(final BlockPos pos, final long durationTicks) {
+		this.unreachableHollowLogPos = pos.immutable();
+		this.unreachableHollowLogUntil = this.level().getGameTime() + durationTicks;
+	}
+
 	/**
-	 * True if this block is a valid horizontal or vertical HollowLogBlock that can house 1 critter.
+	 * True if this block is a valid dry (non-waterlogged) horizontal or vertical HollowLogBlock.
 	 */
 	public boolean isValidHollowLog(final @Nullable BlockPos pos) {
 		if (pos == null) {
@@ -200,7 +219,8 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		if (!level.isLoaded(pos)) {
 			return true;
 		}
-		return level.getBlockState(pos).getBlock() instanceof HollowLogBlock;
+		BlockState state = level.getBlockState(pos);
+		return state.getBlock() instanceof HollowLogBlock && !state.getValue(HollowLogBlock.WATERLOGGED);
 	}
 
 	/**
@@ -238,38 +258,83 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		this.setPerchedOnTrunk(false);
 		this.setNoGravity(false);
 		if (wasInside && oldHome != null) {
-			// Pop cleanly out through an open end of the hollow log away from the predator!
+			// Pop cleanly out through an open end of the connected hollow log tunnel away from the predator!
 			BlockState state = this.level().getBlockState(oldHome);
 			if (state.getBlock() instanceof HollowLogBlock) {
-				Direction.Axis axis = state.getValue(HollowLogBlock.AXIS);
-				Direction[] ends = switch (axis) {
-					case X -> new Direction[]{ Direction.EAST, Direction.WEST };
-					case Z -> new Direction[]{ Direction.SOUTH, Direction.NORTH };
-					case Y -> new Direction[]{ Direction.UP, Direction.NORTH };
-				};
-				Direction bestEnd = ends[0];
-				double bestDist = -1.0D;
-				for (Direction d : ends) {
-					BlockPos exit = oldHome.relative(d);
-					if (this.level().getBlockState(exit).getCollisionShape(this.level(), exit).isEmpty()) {
-						double dist = threatPos != null
-							? Vec3.atCenterOf(exit).distanceToSqr(threatPos)
-							: 1.0D;
-						if (dist > bestDist) {
-							bestDist = dist;
-							bestEnd = d;
-						}
+				BlockPos exitPos = this.findNearestOpenHollowExit(oldHome, threatPos, true);
+				if (exitPos != null) {
+					this.setPos(exitPos.getX() + 0.5D, exitPos.getY() + 0.05D, exitPos.getZ() + 0.5D);
+					if (threatPos != null) {
+						Vec3 away = this.position().subtract(threatPos);
+						double len = Math.max(0.001D, Math.hypot(away.x, away.z));
+						this.setDeltaMovement((away.x / len) * 0.36D, 0.20D, (away.z / len) * 0.36D);
 					}
-				}
-				BlockPos exitPos = oldHome.relative(bestEnd);
-				this.setPos(exitPos.getX() + 0.5D, exitPos.getY() + 0.05D, exitPos.getZ() + 0.5D);
-				if (threatPos != null) {
-					Vec3 away = this.position().subtract(threatPos);
-					double len = Math.max(0.001D, Math.hypot(away.x, away.z));
-					this.setDeltaMovement((away.x / len) * 0.36D, 0.20D, (away.z / len) * 0.36D);
 				}
 			}
 		}
+	}
+
+	/**
+	 * Walks along connected same-axis dry HollowLogBlocks to find the best open air exit block.
+	 * When {@code preferAwayFromRef} is true, chooses the exit farthest from {@code refPos};
+	 * otherwise chooses the exit closest to {@code refPos}.
+	 */
+	protected @Nullable BlockPos findNearestOpenHollowExit(
+		final BlockPos logPos,
+		final @Nullable Vec3 refPos,
+		final boolean preferAwayFromRef
+	) {
+		Level level = this.level();
+		BlockState state = level.getBlockState(logPos);
+		if (!(state.getBlock() instanceof HollowLogBlock)) {
+			return null;
+		}
+		Direction.Axis axis = state.getValue(HollowLogBlock.AXIS);
+		Direction[] ends = switch (axis) {
+			case X -> new Direction[]{ Direction.EAST, Direction.WEST };
+			case Z -> new Direction[]{ Direction.SOUTH, Direction.NORTH };
+			case Y -> new Direction[]{ Direction.UP };
+		};
+		BlockPos best = null;
+		double bestMetric = preferAwayFromRef ? -1.0D : Double.MAX_VALUE;
+		for (Direction d : ends) {
+			BlockPos probe = logPos.relative(d);
+			boolean blockedByWater = false;
+			for (int step = 0; step < 6; step++) {
+				BlockState pState = level.getBlockState(probe);
+				if (pState.getBlock() instanceof HollowLogBlock && pState.getValue(HollowLogBlock.AXIS) == axis) {
+					if (pState.getValue(HollowLogBlock.WATERLOGGED)) {
+						blockedByWater = true;
+						break;
+					}
+					probe = probe.relative(d);
+				} else {
+					break;
+				}
+			}
+			if (blockedByWater) {
+				continue;
+			}
+			if (!level.getBlockState(probe).getCollisionShape(level, probe).isEmpty()) {
+				continue;
+			}
+			// For horizontal logs, require solid standable ground at exit (or 1 block down) so critters don't walk off cliffs!
+			if (axis != Direction.Axis.Y) {
+				boolean hasFloor = !level.getBlockState(probe.below()).getCollisionShape(level, probe.below()).isEmpty()
+					|| !level.getBlockState(probe.below(2)).getCollisionShape(level, probe.below(2)).isEmpty();
+				if (!hasFloor) {
+					continue;
+				}
+			}
+			double metric = refPos != null
+				? Vec3.atCenterOf(probe).distanceToSqr(refPos)
+				: this.blockPosition().distSqr(probe);
+			if ((preferAwayFromRef && metric > bestMetric) || (!preferAwayFromRef && metric < bestMetric)) {
+				bestMetric = metric;
+				best = probe.immutable();
+			}
+		}
+		return best;
 	}
 
 	protected @Nullable BlockPos findNearestFreeHollowLog(final int radius) {
@@ -285,11 +350,14 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				for (int dy = -4; dy <= 4; dy++) {
 					cursor.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
 					BlockState state = level.getBlockState(cursor);
-					if (!(state.getBlock() instanceof HollowLogBlock)) {
+					if (!(state.getBlock() instanceof HollowLogBlock) || state.getValue(HollowLogBlock.WATERLOGGED)) {
 						continue;
 					}
 					BlockPos candidate = cursor.immutable();
 					if (this.avoidedHollowLogPos != null && now < this.avoidedHollowLogUntil && candidate.distSqr(this.avoidedHollowLogPos) <= 25.0D) {
+						continue;
+					}
+					if (this.unreachableHollowLogPos != null && now < this.unreachableHollowLogUntil && candidate.distSqr(this.unreachableHollowLogPos) <= 9.0D) {
 						continue;
 					}
 					if (this.isHollowLogOccupiedByOther(candidate)) {
@@ -313,40 +381,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 	}
 
 	protected @Nullable BlockPos findHollowLogEntrance(final BlockPos logPos) {
-		Level level = this.level();
-		BlockState state = level.getBlockState(logPos);
-		if (!(state.getBlock() instanceof HollowLogBlock)) {
-			return null;
-		}
-		Direction.Axis axis = state.getValue(HollowLogBlock.AXIS);
-		Direction[] ends = switch (axis) {
-			case X -> new Direction[]{ Direction.EAST, Direction.WEST };
-			case Z -> new Direction[]{ Direction.SOUTH, Direction.NORTH };
-			case Y -> new Direction[]{ Direction.UP };
-		};
-		BlockPos best = null;
-		double bestDist = Double.MAX_VALUE;
-		for (Direction d : ends) {
-			// Walk along connected hollow logs in direction d up to 4 blocks to find the open entrance
-			BlockPos probe = logPos.relative(d);
-			for (int step = 0; step < 4; step++) {
-				BlockState pState = level.getBlockState(probe);
-				if (pState.getBlock() instanceof HollowLogBlock && pState.getValue(HollowLogBlock.AXIS) == axis) {
-					probe = probe.relative(d);
-				} else {
-					break;
-				}
-			}
-			if (level.getBlockState(probe).getCollisionShape(level, probe).isEmpty()
-				&& !level.getBlockState(probe.below()).getCollisionShape(level, probe.below()).isEmpty()) {
-				double dist = this.blockPosition().distSqr(probe);
-				if (dist < bestDist) {
-					bestDist = dist;
-					best = probe.immutable();
-				}
-			}
-		}
-		return best;
+		return this.findNearestOpenHollowExit(logPos, this.position(), false);
 	}
 
 	public boolean isBadWeather() {
@@ -551,6 +586,71 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				}
 			}
 		}
+
+		// Stranded-inside-hollow-log safety net: GroundPathNavigation treats HollowLogBlock as BLOCKED,
+		// so if a critter ever ends up inside a hollow log while HollowLogHomeGoal is NOT running
+		// (e.g. after panic, combat, reload, or being pushed in), smoothly guide it dead-center out the open end!
+		if (!this.hollowLogGoalActive && !this.goalClimbingActive && this.isAlive() && !this.isInWater()) {
+			BlockPos curBlock = this.blockPosition();
+			BlockState curState = this.level().getBlockState(curBlock);
+			if (curState.getBlock() instanceof HollowLogBlock) {
+				this.setInsideHollowLog(true);
+				this.guideOutOfHollowLog(curBlock, curState);
+			} else if (this.isInsideHollowLog()) {
+				this.setInsideHollowLog(false);
+			}
+		}
+	}
+
+	/**
+	 * Smoothly guides a critter out of a hollow log tunnel when no hollow-log goal is steering it,
+	 * keeping it centered on the tunnel axis (or climbing up the inner bark wall for vertical logs)
+	 * so it NEVER gets trapped inside a HollowLogBlock.
+	 */
+	private void guideOutOfHollowLog(final BlockPos logPos, final BlockState state) {
+		Direction.Axis axis = state.getValue(HollowLogBlock.AXIS);
+		BlockPos exitPos = this.findNearestOpenHollowExit(logPos, this.position(), false);
+		if (exitPos == null) {
+			return;
+		}
+		if (axis == Direction.Axis.Y) {
+			// Climb cleanly up the inner north bark wall out through the top opening!
+			this.setClimbFace(Direction.NORTH);
+			this.setClimbDescending(false);
+			this.setPerchedOnTrunk(false);
+			this.resetFallDistance();
+			double cx = logPos.getX() + 0.5D;
+			double cz = logPos.getZ() + 0.5D;
+			double vx = Mth.clamp((cx - this.getX()) * 0.30D, -0.08D, 0.08D);
+			double vz = Mth.clamp((cz - this.getZ()) * 0.30D, -0.08D, 0.08D);
+			this.setDeltaMovement(vx, Math.max(0.14D, this.getTrunkClimbSpeed()), vz);
+			return;
+		}
+		this.setClimbFace(null);
+		this.setPerchedOnTrunk(false);
+		this.setNoGravity(false);
+		double tx = exitPos.getX() + 0.5D;
+		double tz = exitPos.getZ() + 0.5D;
+		double vx;
+		double vz;
+		if (axis == Direction.Axis.X) {
+			double dirX = Math.signum(tx - this.getX());
+			vx = (dirX == 0.0D ? 1.0D : dirX) * 0.14D;
+			vz = Mth.clamp((logPos.getZ() + 0.5D - this.getZ()) * 0.38D, -0.08D, 0.08D);
+		} else {
+			double dirZ = Math.signum(tz - this.getZ());
+			vz = (dirZ == 0.0D ? 1.0D : dirZ) * 0.14D;
+			vx = Mth.clamp((logPos.getX() + 0.5D - this.getX()) * 0.38D, -0.08D, 0.08D);
+		}
+		double vy = this.getDeltaMovement().y;
+		if (this.getY() < logPos.getY() + HollowLogBlock.INNER_WALL_OFFSET) {
+			vy = Math.max(vy, 0.08D);
+		}
+		this.setDeltaMovement(vx, vy, vz);
+		float yaw = (float) (Mth.atan2(vz, vx) * Mth.RAD_TO_DEG) - 90.0F;
+		this.setYRot(yaw);
+		this.yBodyRot = yaw;
+		this.yHeadRot = yaw;
 	}
 
 	/**
@@ -692,13 +792,24 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 	}
 
 	/**
-	 * Surface climbing priority (ONLY full solid blocks — never trapdoors, slabs, stairs, fences, or thin partial blocks!):
-	 * 3 = Tree bark / wooden logs (#minecraft:logs) — strongest preference
+	 * Surface climbing priority (full solid blocks AND the 4 solid 16x16 bark walls of HollowLogBlock —
+	 * never trapdoors, slabs, stairs, fences, or open ends of hollow logs!):
+	 * 3 = Tree bark / wooden logs (#minecraft:logs) & solid bark walls of HollowLogBlock
 	 * 2 = Any foliage (#minecraft:leaves) or wood planks (#minecraft:planks)
 	 * 1 = Any other full solid collidable block face
-	 * 0 = Non-full / partial block (trapdoors, slabs, stairs, fences, doors) or air / liquid
+	 * 0 = Non-full / partial block, open tunnel end of a HollowLogBlock, or air / liquid
 	 */
 	protected int getSurfacePriority(final BlockState state, final BlockPos pos) {
+		return this.getSurfacePriority(state, pos, null);
+	}
+
+	protected int getSurfacePriority(final BlockState state, final BlockPos pos, final @Nullable Direction approachDir) {
+		if (state.getBlock() instanceof HollowLogBlock) {
+			if (approachDir == null || HollowLogBlock.hasOuterWallFace(state, approachDir)) {
+				return 3;
+			}
+			return 0;
+		}
 		if (!state.isCollisionShapeFullBlock(this.level(), pos)) {
 			return 0;
 		}
@@ -712,7 +823,11 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 	}
 
 	protected boolean isClimbableSurface(final BlockPos pos) {
-		return this.getSurfacePriority(this.level().getBlockState(pos), pos) > 0;
+		return this.getSurfacePriority(this.level().getBlockState(pos), pos, null) > 0;
+	}
+
+	protected boolean isClimbableSurface(final BlockPos pos, final @Nullable Direction approachDir) {
+		return this.getSurfacePriority(this.level().getBlockState(pos), pos, approachDir) > 0;
 	}
 
 	private @Nullable BlockPos findNearestHomeAnchor(final int radius) {
@@ -773,6 +888,15 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			return;
 		}
 
+		// When HollowLogHomeGoal is actively steering (entering, inner-ceiling clinging, vertical shaft climbing, exiting),
+		// let it manage climbFace / gravity cleanly without fighting it!
+		if (this.hollowLogGoalActive) {
+			if (current != null) {
+				this.resetFallDistance();
+			}
+			return;
+		}
+
 		if (this.goalClimbingActive) {
 			if (current == Direction.UP) {
 				if (this.hasCeilingAbove()) {
@@ -802,19 +926,31 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		this.setNoGravity(false);
 		this.setClimbDescending(false);
 
+		boolean currentlyInHollowLog = this.isInsideHollowLog()
+			|| this.level().getBlockState(this.blockPosition()).getBlock() instanceof HollowLogBlock;
+		if (currentlyInHollowLog) {
+			this.passiveClimbTicks = 0;
+			// Leave climb face untouched only if guideOutOfHollowLog is actively climbing out of a vertical hollow log
+			BlockState curState = this.level().getBlockState(this.blockPosition());
+			if (!(curState.getBlock() instanceof HollowLogBlock && curState.getValue(HollowLogBlock.AXIS) == Direction.Axis.Y)) {
+				this.setClimbFace(null);
+			}
+			return;
+		}
+
 		boolean activelyPushing = this.getNavigation().isInProgress()
 			|| this.moveControl.hasWanted()
-			|| this.getDeltaMovement().horizontalDistanceSqr() > 0.0015D;
+			|| this.getDeltaMovement().horizontalDistanceSqr() > 0.0025D;
 		if (this.horizontalCollision
 			&& activelyPushing
-			&& !this.isInsideHollowLog()
+			&& !this.isNearHollowLogOpenEnd()
 			&& (this.onGround() || this.passiveClimbTicks > 0)
-			&& this.passiveClimbTicks < 40) {
+			&& this.passiveClimbTicks < 18) {
 			Direction detected = this.detectBestClimbableFace();
 			if (detected != null) {
 				BlockPos adj = this.findAdjacentClimbablePos(detected);
-				// Only passively climb real 2+ block tall vertical walls, NEVER 1-block leaf canopy ledges!
-				if (adj != null && this.isClimbableSurface(adj.above())) {
+				// Only passively climb real 2+ block tall solid vertical walls, NEVER 1-block ledges or hollow log openings!
+				if (adj != null && this.isClimbableSurface(adj.above(), detected)) {
 					this.passiveClimbTicks++;
 					this.setClimbFace(detected);
 					this.resetFallDistance();
@@ -830,6 +966,22 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		if (this.onGround()) {
 			this.resolveBlockEdgeHanging();
 		}
+	}
+
+	/**
+	 * True if the mob is standing right outside an open end of a horizontal HollowLogBlock
+	 * so passive wall-climbing doesn't accidentally yank it upward when approaching the tunnel opening.
+	 */
+	private boolean isNearHollowLogOpenEnd() {
+		Level level = this.level();
+		BlockPos pos = this.blockPosition();
+		for (Direction dir : HORIZONTAL_DIRS) {
+			BlockState adj = level.getBlockState(pos.relative(dir));
+			if (HollowLogBlock.isOpenEnd(adj, dir)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -902,45 +1054,23 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 	}
 
 	/**
-	 * Checks whether any solid collidable block (tree branch, leaves canopy, planks, stone, glass, etc.)
-	 * sits directly above the gecko so it can cling and walk upside-down on ceilings.
+	 * Checks whether any solid collidable ceiling sits directly above the critter —
+	 * including full blocks, the outer underside of horizontal HollowLogBlocks, AND the inner roof
+	 * when crawling inside a horizontal HollowLogBlock!
 	 */
 	protected boolean hasCeilingAbove() {
-		AABB box = this.getBoundingBox();
-		double shrink = 0.08D;
-		double minY = box.maxY + 0.005D;
-		double maxY = box.maxY + 0.28D;
-		Level level = this.level();
-		int x0 = Mth.floor(box.minX + shrink);
-		int x1 = Mth.floor(box.maxX - shrink);
-		int y0 = Mth.floor(minY);
-		int y1 = Mth.floor(maxY);
-		int z0 = Mth.floor(box.minZ + shrink);
-		int z1 = Mth.floor(box.maxZ - shrink);
-		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-		for (int x = x0; x <= x1; x++) {
-			for (int y = y0; y <= y1; y++) {
-				for (int z = z0; z <= z1; z++) {
-					cursor.set(x, y, z);
-					BlockState state = level.getBlockState(cursor);
-					if (state.isCollisionShapeFullBlock(level, cursor)) {
-						return true;
-					}
-				}
-			}
-		}
-		return false;
+		return !Double.isNaN(this.findCeilingBottomY());
 	}
 
 	/**
-	 * Finds the exact world Y of the lowest full-block underside directly above the critter's bounding box,
-	 * or {@link Double#NaN} if no full ceiling block is overhead.
+	 * Finds the exact world Y of the lowest climbable ceiling underside directly above the critter's bounding box,
+	 * or {@link Double#NaN} if no climbable ceiling is overhead.
 	 */
 	protected double findCeilingBottomY() {
 		AABB box = this.getBoundingBox();
 		double shrink = 0.08D;
-		double minY = box.maxY - 0.03D;
-		double maxY = box.maxY + 0.30D;
+		double minY = box.maxY - 0.06D;
+		double maxY = box.maxY + 0.34D;
 		Level level = this.level();
 		int x0 = Mth.floor(box.minX + shrink);
 		int x1 = Mth.floor(box.maxX - shrink);
@@ -955,7 +1085,21 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				for (int z = z0; z <= z1; z++) {
 					cursor.set(x, y, z);
 					BlockState state = level.getBlockState(cursor);
-					if (state.isCollisionShapeFullBlock(level, cursor)) {
+					if (state.getBlock() instanceof HollowLogBlock && state.getValue(HollowLogBlock.AXIS) != Direction.Axis.Y) {
+						// Case 1: mob is OUTSIDE below a horizontal hollow log -> outer flat underside at cursor.getY()
+						double outerBottom = cursor.getY();
+						if (outerBottom >= box.maxY - 0.06D && outerBottom <= box.maxY + 0.32D && outerBottom < bestBottom) {
+							bestBottom = outerBottom;
+						}
+						// Case 2: mob is INSIDE a horizontal hollow log -> inner flat roof at cursor.getY() + INNER_CEIL_OFFSET
+						double innerRoof = cursor.getY() + HollowLogBlock.INNER_CEIL_OFFSET;
+						if (box.minY >= cursor.getY() + 0.04D
+							&& innerRoof >= box.maxY - 0.06D
+							&& innerRoof <= box.maxY + 0.38D
+							&& innerRoof < bestBottom) {
+							bestBottom = innerRoof;
+						}
+					} else if (state.isCollisionShapeFullBlock(level, cursor)) {
 						double bottom = cursor.getY();
 						if (bottom >= box.maxY - 0.06D && bottom <= box.maxY + 0.32D && bottom < bestBottom) {
 							bestBottom = bottom;
@@ -968,8 +1112,8 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 	}
 
 	/**
-	 * Verifies that a full solid ceiling block covers a centered probe footprint at {@code (centerX, probeY, centerZ)}
-	 * before stepping outward, so the critter never walks off a block edge or onto a partial block.
+	 * Verifies that a full solid ceiling (or horizontal HollowLogBlock outer/inner ceiling) covers a centered probe
+	 * footprint at {@code (centerX, probeY, centerZ)} before stepping outward.
 	 */
 	protected boolean hasCeilingAt(final double centerX, final double probeY, final double centerZ) {
 		double r = 0.14D;
@@ -989,6 +1133,9 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 					if (state.isCollisionShapeFullBlock(level, cursor)) {
 						return true;
 					}
+					if (state.getBlock() instanceof HollowLogBlock && state.getValue(HollowLogBlock.AXIS) != Direction.Axis.Y) {
+						return true;
+					}
 				}
 			}
 		}
@@ -1006,7 +1153,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		for (Direction dir : HORIZONTAL_DIRS) {
 			BlockPos adj = this.findAdjacentClimbablePos(dir);
 			if (adj != null) {
-				int prio = this.getSurfacePriority(this.level().getBlockState(adj), adj);
+				int prio = this.getSurfacePriority(this.level().getBlockState(adj), adj, dir);
 				double dot = dir.getStepX() * prefX + dir.getStepZ() * prefZ;
 				double score = prio * 1.5D + dot;
 				if (score > bestScore) {
@@ -1020,7 +1167,8 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 
 	protected boolean hasAdjacentLog(final Direction dir) {
 		BlockPos pos = this.findAdjacentClimbablePos(dir);
-		return pos != null && this.level().getBlockState(pos).is(BlockTags.LOGS);
+		return pos != null && (this.level().getBlockState(pos).is(BlockTags.LOGS)
+			|| this.level().getBlockState(pos).getBlock() instanceof HollowLogBlock);
 	}
 
 	protected boolean hasAdjacentClimbableSurface(final Direction dir) {
@@ -1028,11 +1176,29 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 	}
 
 	/**
-	 * Probes directly flush against the gecko's side for any climbable vertical surface
-	 * (preferring tree bark/wood > leaves > other solid block faces).
+	 * Probes directly flush against the critter's side for any climbable vertical surface —
+	 * including BOTH the solid outer bark walls AND the inner bark walls of HollowLogBlocks!
 	 */
 	protected @Nullable BlockPos findAdjacentClimbablePos(final Direction dir) {
 		AABB box = this.getBoundingBox();
+		Level level = this.level();
+
+		// Check if currently inside a HollowLogBlock touching one of its inner bark walls
+		BlockPos selfPos = this.blockPosition();
+		BlockState selfState = level.getBlockState(selfPos);
+		if (HollowLogBlock.hasOuterWallFace(selfState, dir)) {
+			double innerDist = switch (dir) {
+				case NORTH -> box.minZ - (selfPos.getZ() + HollowLogBlock.INNER_WALL_OFFSET);
+				case SOUTH -> (selfPos.getZ() + HollowLogBlock.INNER_CEIL_OFFSET) - box.maxZ;
+				case WEST -> box.minX - (selfPos.getX() + HollowLogBlock.INNER_WALL_OFFSET);
+				case EAST -> (selfPos.getX() + HollowLogBlock.INNER_CEIL_OFFSET) - box.maxX;
+				default -> 99.0D;
+			};
+			if (innerDist <= 0.18D) {
+				return selfPos.immutable();
+			}
+		}
+
 		double probe = 0.15D;
 		// Require the central torso core to touch the vertical face — never cling/perch off a tiny corner!
 		double shrink = Math.min(0.20D, this.getBbWidth() * 0.28D);
@@ -1050,7 +1216,6 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			return null;
 		}
 
-		Level level = this.level();
 		int x0 = Mth.floor(surfaceProbe.minX);
 		int y0 = Mth.floor(surfaceProbe.minY);
 		int z0 = Mth.floor(surfaceProbe.minZ);
@@ -1064,7 +1229,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			for (int x = x0; x <= x1; x++) {
 				for (int z = z0; z <= z1; z++) {
 					cursor.set(x, y, z);
-					int prio = this.getSurfacePriority(level.getBlockState(cursor), cursor);
+					int prio = this.getSurfacePriority(level.getBlockState(cursor), cursor, dir);
 					if (prio > bestPrio) {
 						bestPrio = prio;
 						best = cursor.immutable();
@@ -1193,6 +1358,8 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		private int cooldown;
 		private Vec3 lastProgressPos = Vec3.ZERO;
 		private int stuckTicks;
+		private @Nullable BlockPos lastFailedAnchor;
+		private long failedAnchorUntil;
 
 		private HomeTreeClimbAndShelterGoal(final AbstractClimbingCritterEntity mob) {
 			this.mob = mob;
@@ -1201,7 +1368,13 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 
 		@Override
 		public boolean canUse() {
-			if (!this.mob.canStartClimbing() || this.mob.isInsideHollowLog() || this.mob.isInWater() || this.mob.hurtTime > 0 || !this.mob.onGround()) {
+			if (!this.mob.canStartClimbing()
+				|| this.mob.isInsideHollowLog()
+				|| this.mob.isHollowLogGoalActive()
+				|| this.mob.level().getBlockState(this.mob.blockPosition()).getBlock() instanceof HollowLogBlock
+				|| this.mob.isInWater()
+				|| this.mob.hurtTime > 0
+				|| !this.mob.onGround()) {
 				return false;
 			}
 			// If this critter owns a nearby reachable hollow log and wants to shelter, let HollowLogHomeGoal handle it!
@@ -1304,9 +1477,9 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				}
 			}
 
-			if (horizDistSq <= 0.85D
+			if (horizDistSq <= 0.52D
 				|| this.mob.hasAdjacentClimbableSurface(this.climbDir)
-				|| (this.mob.getNavigation().isDone() && horizDistSq <= 1.85D)) {
+				|| (this.mob.getNavigation().isDone() && horizDistSq <= 1.25D)) {
 				this.mob.getNavigation().stop();
 				this.mob.setGoalClimbingActive(true);
 				this.phase = Phase.CLIMB_UP;
@@ -1354,19 +1527,41 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				return;
 			}
 
-			// If we climbed past the top of a free-standing column with no overhang above, step back onto it cleanly!
-			if (!onSurface && !this.mob.onGround() && this.phaseTicks > 8 && this.mob.getY() > this.standBase.getY() + 0.8D) {
-				double stepBackY = this.mob.getY() - 0.14D;
-				AABB shifted = this.mob.getBoundingBox().move(0.0D, stepBackY - this.mob.getY(), 0.0D);
-				if (this.mob.level().noCollision(this.mob, shifted)) {
-					this.mob.setPos(this.mob.getX(), stepBackY, this.mob.getZ());
-					if (this.mob.hasAdjacentClimbableSurface(this.climbDir)) {
-						if (this.mob.shouldStayOnTree()) {
-							this.enterPerch();
-						} else {
-							this.enterClimbDown();
-						}
+			// If we climbed past the top of a wall or hollow log with open air above it, smoothly crest onto the top!
+			if (!onSurface && !this.mob.onGround() && this.phaseTicks > 6 && this.activeSurfacePos != null) {
+				BlockPos topSpace = this.activeSurfacePos.above();
+				BlockState surfaceState = this.mob.level().getBlockState(this.activeSurfacePos);
+				boolean topOpen = this.mob.level().getBlockState(topSpace).getCollisionShape(this.mob.level(), topSpace).isEmpty();
+				boolean flatTop = surfaceState.isCollisionShapeFullBlock(this.mob.level(), this.activeSurfacePos)
+					|| (surfaceState.getBlock() instanceof HollowLogBlock && surfaceState.getValue(HollowLogBlock.AXIS) != Direction.Axis.Y);
+				if (topOpen && flatTop && this.mob.getY() >= this.activeSurfacePos.getY() + 0.55D) {
+					double destX = this.activeSurfacePos.getX() + 0.5D;
+					double destY = this.activeSurfacePos.getY() + 1.02D;
+					double destZ = this.activeSurfacePos.getZ() + 0.5D;
+					AABB crestBox = this.mob.getBoundingBox().move(destX - this.mob.getX(), destY - this.mob.getY(), destZ - this.mob.getZ());
+					if (this.mob.level().noCollision(this.mob, crestBox)) {
+						this.mob.setPos(destX, destY, destZ);
+						this.mob.setDeltaMovement(this.climbDir.getStepX() * 0.08D, 0.0D, this.climbDir.getStepZ() * 0.08D);
+						this.mob.setClimbFace(null);
+						this.mob.setPerchedOnTrunk(false);
+						// Finished climbing onto the top of the hollow log / ledge cleanly!
+						this.trunkBase = null;
 						return;
+					}
+				}
+				if (this.mob.getY() > this.standBase.getY() + 0.8D) {
+					double stepBackY = this.mob.getY() - 0.14D;
+					AABB shifted = this.mob.getBoundingBox().move(0.0D, stepBackY - this.mob.getY(), 0.0D);
+					if (this.mob.level().noCollision(this.mob, shifted)) {
+						this.mob.setPos(this.mob.getX(), stepBackY, this.mob.getZ());
+						if (this.mob.hasAdjacentClimbableSurface(this.climbDir)) {
+							if (this.mob.shouldStayOnTree()) {
+								this.enterPerch();
+							} else {
+								this.enterClimbDown();
+							}
+							return;
+						}
 					}
 				}
 			}
@@ -1738,6 +1933,10 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 
 		@Override
 		public void stop() {
+			if (this.stuckTicks >= 18 && this.trunkBase != null) {
+				this.lastFailedAnchor = this.trunkBase.immutable();
+				this.failedAnchorUntil = this.mob.level().getGameTime() + 140L;
+			}
 			this.mob.setGoalClimbingActive(false);
 			this.mob.setPerchedOnTrunk(false);
 			this.mob.setClimbDescending(false);
@@ -1751,8 +1950,8 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			this.ceilingBottomY = Double.NaN;
 			this.stuckTicks = 0;
 			this.cooldown = (this.mob.usesHomeTreeSchedule() && this.mob.isBadWeather())
-				? 5
-				: (this.mob.usesHomeTreeSchedule() ? (16 + this.mob.getRandom().nextInt(24)) : (45 + this.mob.getRandom().nextInt(65)));
+				? 8
+				: (this.mob.usesHomeTreeSchedule() ? (18 + this.mob.getRandom().nextInt(24)) : (45 + this.mob.getRandom().nextInt(65)));
 		}
 
 		private boolean selectClimbTarget() {
@@ -1823,14 +2022,25 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		}
 
 		private boolean tryBuildApproachForAnchor(final BlockPos anchor) {
+			if (this.lastFailedAnchor != null
+				&& this.mob.level().getGameTime() < this.failedAnchorUntil
+				&& anchor.distSqr(this.lastFailedAnchor) <= 2.25D) {
+				return false;
+			}
 			Level level = this.mob.level();
 			BlockPos origin = this.mob.blockPosition();
+			BlockState anchorState = level.getBlockState(anchor);
+			boolean isHollowLog = anchorState.getBlock() instanceof HollowLogBlock;
 			BlockPos bestStand = null;
 			Direction bestDir = null;
 			int bestClimbHeight = 0;
 			double bestScore = Double.MAX_VALUE;
 
 			for (Direction side : HORIZONTAL_DIRS) {
+				Direction intoWall = side.getOpposite();
+				if (!this.mob.isClimbableSurface(anchor, intoWall)) {
+					continue;
+				}
 				BlockPos stand = anchor.relative(side);
 				BlockPos floor = stand.below();
 				if (level.getBlockState(floor).getCollisionShape(level, floor).isEmpty()) {
@@ -1844,14 +2054,15 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				for (int h = 0; h < 24; h++) {
 					BlockPos wallAtH = anchor.above(h);
 					BlockPos airAtH = stand.above(h);
-					if (this.mob.isClimbableSurface(wallAtH)
+					if (this.mob.isClimbableSurface(wallAtH, intoWall)
 						&& level.getBlockState(airAtH).getCollisionShape(level, airAtH).isEmpty()) {
 						climbableHeight = h + 1;
 					} else {
 						break;
 					}
 				}
-				if (climbableHeight < 2) {
+				int minRequired = isHollowLog ? 1 : 2;
+				if (climbableHeight < minRequired) {
 					continue;
 				}
 				// Verify path reachability so critters on canopies or behind obstacles never stall trying to reach an impossible side!
@@ -1867,7 +2078,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				if (score < bestScore) {
 					bestScore = score;
 					bestStand = stand;
-					bestDir = side.getOpposite();
+					bestDir = intoWall;
 					bestClimbHeight = climbableHeight;
 				}
 			}
@@ -1878,8 +2089,8 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			this.trunkBase = anchor.immutable();
 			this.standBase = bestStand.immutable();
 			this.climbDir = bestDir;
-			int maxClimb = Math.min(bestClimbHeight - 1, 20);
-			int minClimb = Math.min(2, maxClimb);
+			int maxClimb = Math.max(1, Math.min(bestClimbHeight - (isHollowLog && bestClimbHeight == 1 ? 0 : 1), 20));
+			int minClimb = Math.min(isHollowLog ? 1 : 2, maxClimb);
 			int chosenH = this.mob.isBadWeather()
 				? maxClimb
 				: (minClimb + this.mob.getRandom().nextInt(Math.max(1, maxClimb - minClimb + 1)));
@@ -1889,24 +2100,40 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 	}
 
 	/**
-	 * Allows geckos, jumping spiders, and roly-polys to claim and live inside HollowLogBlocks
-	 * (strictly 1 resident per hollow log block) as their home & bad-weather shelter!
+	 * Smooth, stuck-proof HollowLogBlock living & climbing goal for geckos, jumping spiders, and roly-polys:
+	 * - Enforces strictly 1 inhabitant per hollow log block.
+	 * - For horizontal hollow logs: navigates to an open entrance, aligns strictly to the tunnel centerline
+	 *   before stepping over the inner floor lip, crawls cleanly across connected hollow log blocks,
+	 *   can cling & crawl upside-down along the inner roof of the hollow log, and exits cleanly out either open end!
+	 * - For vertical hollow logs: climbs up the outer bark (or approaches top), climbs head-first down the inner
+	 *   bark wall into the shaft, rests/clings inside, and climbs cleanly up the inner bark wall out through the top!
+	 * - Built-in stuck detection in every single phase ensures critters NEVER stall or freeze around hollow logs.
 	 */
 	private static final class HollowLogHomeGoal extends Goal {
 		private enum Phase {
 			APPROACH_ENTRANCE,
-			ENTER_LOG,
-			REST_INSIDE,
+			CLIMB_OUTSIDE_VERTICAL,
+			ALIGN_AND_ENTER,
+			LIVE_INSIDE,
 			EXIT_LOG
 		}
 
 		private final AbstractClimbingCritterEntity mob;
 		private @Nullable BlockPos logPos;
 		private @Nullable BlockPos entrancePos;
+		private @Nullable BlockPos climbApproachPos;
+		private @Nullable Direction verticalClimbDir;
+		private @Nullable BlockPos activeInteriorPos;
+		private Direction.Axis logAxis = Direction.Axis.X;
 		private Phase phase = Phase.APPROACH_ENTRANCE;
 		private int phaseTicks;
 		private int restDuration;
+		private int interiorActionTicks;
+		private boolean clingingInnerCeiling;
+		private boolean crawlingTunnel;
 		private int cooldown;
+		private Vec3 lastProgressPos = Vec3.ZERO;
+		private int stuckTicks;
 
 		private HollowLogHomeGoal(final AbstractClimbingCritterEntity mob) {
 			this.mob = mob;
@@ -1928,7 +2155,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			if (home == null || !this.mob.isHollowLogSafeFromPredators(home)) {
 				return false;
 			}
-			if (home.distSqr(this.mob.blockPosition()) > 22 * 22) {
+			if (home.distSqr(this.mob.blockPosition()) > 20 * 20) {
 				return false;
 			}
 
@@ -1941,22 +2168,86 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 					this.cooldown--;
 					return false;
 				}
-				if (this.mob.getRandom().nextInt(25) != 0) {
+				if (this.mob.getRandom().nextInt(16) != 0) {
 					return false;
 				}
 			}
 
+			BlockState logState = this.mob.level().getBlockState(home);
+			if (!(logState.getBlock() instanceof HollowLogBlock)) {
+				return false;
+			}
+			Direction.Axis axis = logState.getValue(HollowLogBlock.AXIS);
 			BlockPos entrance = this.mob.findHollowLogEntrance(home);
 			if (entrance == null) {
 				return false;
 			}
-			Path path = this.mob.getNavigation().createPath(entrance, 0);
-			if (entrance.distSqr(this.mob.blockPosition()) > 2.5D && (path == null || !path.canReach())) {
-				return false;
+
+			this.climbApproachPos = null;
+			this.verticalClimbDir = null;
+
+			if (axis == Direction.Axis.Y) {
+				// For vertical hollow logs, either pathfind directly to top opening (if at same height)
+				// or climb up an accessible outside bark face of the vertical column!
+				boolean topDirectlyReachable = entrance.distSqr(this.mob.blockPosition()) <= 2.25D;
+				if (!topDirectlyReachable) {
+					Path topPath = this.mob.getNavigation().createPath(entrance, 0);
+					topDirectlyReachable = topPath != null && topPath.canReach();
+				}
+				if (!topDirectlyReachable) {
+					if (!this.findVerticalExteriorApproach(home)) {
+						return false;
+					}
+				}
+			} else {
+				boolean directlyNear = entrance.distSqr(this.mob.blockPosition()) <= 2.25D
+					&& Math.abs(entrance.getY() - this.mob.blockPosition().getY()) <= 1;
+				if (!directlyNear) {
+					Path path = this.mob.getNavigation().createPath(entrance, 0);
+					if (path == null || !path.canReach()) {
+						return false;
+					}
+				}
 			}
+
 			this.logPos = home.immutable();
 			this.entrancePos = entrance.immutable();
+			this.logAxis = axis;
 			return true;
+		}
+
+		private boolean findVerticalExteriorApproach(final BlockPos targetLog) {
+			Level level = this.mob.level();
+			BlockPos base = targetLog;
+			for (int i = 0; i < 6; i++) {
+				BlockPos below = base.below();
+				BlockState bs = level.getBlockState(below);
+				if (bs.getBlock() instanceof HollowLogBlock && bs.getValue(HollowLogBlock.AXIS) == Direction.Axis.Y) {
+					base = below;
+				} else {
+					break;
+				}
+			}
+			for (Direction side : HORIZONTAL_DIRS) {
+				BlockPos stand = base.relative(side);
+				if (level.getBlockState(stand.below()).getCollisionShape(level, stand.below()).isEmpty()) {
+					continue;
+				}
+				if (!level.getBlockState(stand).getCollisionShape(level, stand).isEmpty()) {
+					continue;
+				}
+				boolean reachable = stand.distSqr(this.mob.blockPosition()) <= 2.25D;
+				if (!reachable) {
+					Path p = this.mob.getNavigation().createPath(stand, 0);
+					reachable = p != null && p.canReach();
+				}
+				if (reachable) {
+					this.climbApproachPos = stand.immutable();
+					this.verticalClimbDir = side.getOpposite();
+					return true;
+				}
+			}
+			return false;
 		}
 
 		@Override
@@ -1973,10 +2264,11 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				return false;
 			}
 			return switch (this.phase) {
-				case APPROACH_ENTRANCE -> this.phaseTicks < 240;
-				case ENTER_LOG -> this.phaseTicks < 60;
-				case REST_INSIDE -> this.phaseTicks < this.restDuration || (this.mob.usesHomeTreeSchedule() && this.mob.isBadWeather());
-				case EXIT_LOG -> this.phaseTicks < 45;
+				case APPROACH_ENTRANCE -> this.phaseTicks < 220 && this.stuckTicks < 32;
+				case CLIMB_OUTSIDE_VERTICAL -> this.phaseTicks < 160 && this.stuckTicks < 24;
+				case ALIGN_AND_ENTER -> this.phaseTicks < 110 && this.stuckTicks < 26;
+				case LIVE_INSIDE -> this.phaseTicks < this.restDuration || (this.mob.usesHomeTreeSchedule() && this.mob.isBadWeather());
+				case EXIT_LOG -> this.phaseTicks < 90;
 			};
 		}
 
@@ -1984,18 +2276,25 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		public void start() {
 			this.phase = Phase.APPROACH_ENTRANCE;
 			this.phaseTicks = 0;
+			this.stuckTicks = 0;
+			this.interiorActionTicks = 0;
+			this.clingingInnerCeiling = false;
+			this.crawlingTunnel = false;
+			this.activeInteriorPos = this.logPos;
+			this.lastProgressPos = this.mob.position();
 			this.restDuration = this.mob.isBadWeather()
-				? (160 + this.mob.getRandom().nextInt(140))
-				: (100 + this.mob.getRandom().nextInt(120));
+				? (180 + this.mob.getRandom().nextInt(140))
+				: (120 + this.mob.getRandom().nextInt(140));
+			this.mob.setHollowLogGoalActive(true);
 			this.mob.setInsideHollowLog(false);
-			if (this.entrancePos != null) {
-				double speed = this.mob.isBadWeather() ? 1.32D : 1.12D;
-				this.mob.getNavigation().moveTo(
-					this.entrancePos.getX() + 0.5D,
-					this.entrancePos.getY(),
-					this.entrancePos.getZ() + 0.5D,
-					speed
-				);
+			this.navigateToApproach();
+		}
+
+		private void navigateToApproach() {
+			BlockPos dest = this.climbApproachPos != null ? this.climbApproachPos : this.entrancePos;
+			if (dest != null) {
+				double speed = this.mob.isBadWeather() ? 1.32D : 1.15D;
+				this.mob.getNavigation().moveTo(dest.getX() + 0.5D, dest.getY(), dest.getZ() + 0.5D, speed);
 			}
 		}
 
@@ -2006,72 +2305,459 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			}
 			this.phaseTicks++;
 			switch (this.phase) {
-				case APPROACH_ENTRANCE -> {
-					Vec3 target = new Vec3(this.entrancePos.getX() + 0.5D, this.entrancePos.getY(), this.entrancePos.getZ() + 0.5D);
-					if (this.mob.position().distanceToSqr(target) <= 0.85D) {
-						this.mob.getNavigation().stop();
-						this.phase = Phase.ENTER_LOG;
-						this.phaseTicks = 0;
-					} else if (this.phaseTicks % 20 == 0 || this.mob.getNavigation().isDone()) {
-						double speed = this.mob.isBadWeather() ? 1.32D : 1.12D;
-						this.mob.getNavigation().moveTo(target.x, target.y, target.z, speed);
-					}
-				}
-				case ENTER_LOG -> {
-					Vec3 center = new Vec3(this.logPos.getX() + 0.5D, this.logPos.getY() + 0.14D, this.logPos.getZ() + 0.5D);
-					Vec3 delta = center.subtract(this.mob.position());
-					double dist = delta.length();
-					if (dist <= 0.25D) {
-						this.mob.setPos(center.x, center.y, center.z);
-						this.mob.setDeltaMovement(Vec3.ZERO);
-						this.mob.setInsideHollowLog(true);
-						this.phase = Phase.REST_INSIDE;
-						this.phaseTicks = 0;
-					} else {
-						Vec3 step = delta.scale(0.14D / Math.max(0.001D, dist));
-						this.mob.setDeltaMovement(step.x, Math.max(0.0D, step.y), step.z);
-						float yaw = (float) (Mth.atan2(delta.z, delta.x) * Mth.RAD_TO_DEG) - 90.0F;
-						this.mob.setYRot(yaw);
-						this.mob.yBodyRot = yaw;
-						this.mob.yHeadRot = yaw;
-					}
-				}
-				case REST_INSIDE -> {
-					this.mob.getNavigation().stop();
-					this.mob.setInsideHollowLog(true);
-					Vec3 center = new Vec3(this.logPos.getX() + 0.5D, this.logPos.getY() + 0.14D, this.logPos.getZ() + 0.5D);
-					Vec3 pull = center.subtract(this.mob.position()).scale(0.25D);
-					this.mob.setDeltaMovement(pull.x, this.mob.getDeltaMovement().y * 0.2D, pull.z);
+				case APPROACH_ENTRANCE -> this.tickApproach();
+				case CLIMB_OUTSIDE_VERTICAL -> this.tickClimbOutsideVertical();
+				case ALIGN_AND_ENTER -> this.tickAlignAndEnter();
+				case LIVE_INSIDE -> this.tickLiveInside();
+				case EXIT_LOG -> this.tickExitLog();
+			}
+		}
 
-					boolean shouldLeave = this.phaseTicks >= this.restDuration
-						&& !(this.mob.usesHomeTreeSchedule() && this.mob.isBadWeather());
-					if (this.mob.isOnGroundOuting() || shouldLeave) {
-						this.phase = Phase.EXIT_LOG;
-						this.phaseTicks = 0;
+		private void tickApproach() {
+			BlockPos dest = this.climbApproachPos != null ? this.climbApproachPos : this.entrancePos;
+			if (dest == null) {
+				return;
+			}
+			double tx = dest.getX() + 0.5D;
+			double ty = dest.getY();
+			double tz = dest.getZ() + 0.5D;
+			double horizDistSq = (tx - this.mob.getX()) * (tx - this.mob.getX()) + (tz - this.mob.getZ()) * (tz - this.mob.getZ());
+			double dy = Math.abs(ty - this.mob.getY());
+
+			if (this.phaseTicks % 10 == 0) {
+				if (this.mob.position().distanceToSqr(this.lastProgressPos) < 0.04D) {
+					this.stuckTicks += 10;
+				} else {
+					this.stuckTicks = 0;
+					this.lastProgressPos = this.mob.position();
+				}
+			}
+
+			if (horizDistSq <= 0.52D && dy <= 0.85D) {
+				this.mob.getNavigation().stop();
+				this.phaseTicks = 0;
+				this.stuckTicks = 0;
+				this.lastProgressPos = this.mob.position();
+				if (this.climbApproachPos != null && this.verticalClimbDir != null) {
+					this.phase = Phase.CLIMB_OUTSIDE_VERTICAL;
+				} else {
+					this.phase = Phase.ALIGN_AND_ENTER;
+				}
+				return;
+			}
+
+			if (this.phaseTicks % 18 == 0 || this.mob.getNavigation().isDone()) {
+				this.navigateToApproach();
+				if (this.mob.getNavigation().isDone() && horizDistSq > 0.70D) {
+					this.stuckTicks += 10;
+				}
+			}
+		}
+
+		private void tickClimbOutsideVertical() {
+			if (this.verticalClimbDir == null || this.entrancePos == null || this.logPos == null) {
+				this.stuckTicks = 99;
+				return;
+			}
+			this.mob.getNavigation().stop();
+			double topY = this.entrancePos.getY() + 0.05D;
+			if (this.mob.getY() >= topY - 0.12D) {
+				// Reached top rim of vertical hollow log — step cleanly over the rim toward the center!
+				double cx = this.entrancePos.getX() + 0.5D;
+				double cz = this.entrancePos.getZ() + 0.5D;
+				AABB overRim = this.mob.getBoundingBox().move(cx - this.mob.getX(), topY - this.mob.getY(), cz - this.mob.getZ());
+				if (this.mob.level().noCollision(this.mob, overRim)) {
+					this.mob.setPos(cx, topY, cz);
+				}
+				this.mob.setClimbFace(null);
+				this.mob.setPerchedOnTrunk(false);
+				this.phase = Phase.ALIGN_AND_ENTER;
+				this.phaseTicks = 0;
+				this.stuckTicks = 0;
+				this.lastProgressPos = this.mob.position();
+				return;
+			}
+
+			this.mob.setClimbFace(this.verticalClimbDir);
+			this.mob.setClimbDescending(false);
+			this.mob.resetFallDistance();
+			float wallYaw = this.verticalClimbDir.toYRot();
+			this.mob.setYRot(wallYaw);
+			this.mob.yBodyRot = wallYaw;
+			this.mob.yHeadRot = wallYaw;
+			double px = this.verticalClimbDir.getStepX() * 0.10D;
+			double pz = this.verticalClimbDir.getStepZ() * 0.10D;
+			if (this.verticalClimbDir.getAxis() == Direction.Axis.Z) {
+				px += Mth.clamp((this.logPos.getX() + 0.5D - this.mob.getX()) * 0.25D, -0.06D, 0.06D);
+			} else {
+				pz += Mth.clamp((this.logPos.getZ() + 0.5D - this.mob.getZ()) * 0.25D, -0.06D, 0.06D);
+			}
+			this.mob.setDeltaMovement(px, this.mob.getTrunkClimbSpeed(), pz);
+
+			if (this.phaseTicks % 10 == 0) {
+				if (Math.abs(this.mob.getY() - this.lastProgressPos.y) < 0.08D) {
+					this.stuckTicks += 10;
+				} else {
+					this.stuckTicks = 0;
+					this.lastProgressPos = this.mob.position();
+				}
+			}
+		}
+
+		private void tickAlignAndEnter() {
+			if (this.logPos == null || this.entrancePos == null) {
+				return;
+			}
+			this.mob.getNavigation().stop();
+
+			if (this.phaseTicks % 10 == 0) {
+				if (this.mob.position().distanceToSqr(this.lastProgressPos) < 0.015D) {
+					this.stuckTicks += 10;
+				} else {
+					this.stuckTicks = 0;
+					this.lastProgressPos = this.mob.position();
+				}
+			}
+
+			if (this.logAxis == Direction.Axis.Y) {
+				// Vertical hollow log: align dead-center over shaft, then climb head-first down inner bark wall!
+				double cx = this.logPos.getX() + 0.5D;
+				double cz = this.logPos.getZ() + 0.5D;
+				double targetY = this.logPos.getY() + 0.12D;
+				double latErr = Math.hypot(cx - this.mob.getX(), cz - this.mob.getZ());
+				if (latErr > 0.07D && this.mob.getY() >= this.entrancePos.getY() - 0.15D) {
+					double vx = Mth.clamp((cx - this.mob.getX()) * 0.35D, -0.10D, 0.10D);
+					double vz = Mth.clamp((cz - this.mob.getZ()) * 0.35D, -0.10D, 0.10D);
+					this.mob.setDeltaMovement(vx, Math.max(0.0D, this.mob.getDeltaMovement().y), vz);
+					return;
+				}
+				this.mob.setInsideHollowLog(true);
+				if (this.mob.getY() <= targetY + 0.15D) {
+					this.mob.setClimbFace(Direction.NORTH);
+					this.mob.setClimbDescending(false);
+					this.mob.setPerchedOnTrunk(true);
+					this.mob.setDeltaMovement(Vec3.ZERO);
+					this.phase = Phase.LIVE_INSIDE;
+					this.phaseTicks = 0;
+					this.stuckTicks = 0;
+					this.interiorActionTicks = 0;
+					return;
+				}
+				this.mob.setClimbFace(Direction.NORTH);
+				this.mob.setClimbDescending(true);
+				this.mob.setPerchedOnTrunk(false);
+				this.mob.resetFallDistance();
+				double vx = Mth.clamp((cx - this.mob.getX()) * 0.35D, -0.06D, 0.06D);
+				double vz = Mth.clamp((cz - this.mob.getZ()) * 0.35D, -0.06D, 0.06D);
+				this.mob.setDeltaMovement(vx, -0.11D, vz);
+				return;
+			}
+
+			// Horizontal hollow log (X or Z):
+			// Step 1: Strictly align laterally onto the tunnel centerline BEFORE crossing into the hollow log!
+			double centerX = this.logPos.getX() + 0.5D;
+			double centerZ = this.logPos.getZ() + 0.5D;
+			double floorY = this.logPos.getY() + HollowLogBlock.INNER_WALL_OFFSET + 0.01D;
+			boolean inLogBlock = this.mob.level().getBlockState(this.mob.blockPosition()).getBlock() instanceof HollowLogBlock;
+			if (inLogBlock) {
+				this.mob.setInsideHollowLog(true);
+			}
+
+			double latErr = (this.logAxis == Direction.Axis.X) ? (centerZ - this.mob.getZ()) : (centerX - this.mob.getX());
+			double axisErr = (this.logAxis == Direction.Axis.X) ? (centerX - this.mob.getX()) : (centerZ - this.mob.getZ());
+
+			if (!inLogBlock && Math.abs(latErr) > 0.055D) {
+				double corr = Mth.clamp(latErr * 0.45D, -0.11D, 0.11D);
+				double vx = (this.logAxis == Direction.Axis.X) ? 0.0D : corr;
+				double vz = (this.logAxis == Direction.Axis.X) ? corr : 0.0D;
+				this.mob.setDeltaMovement(vx, this.mob.getDeltaMovement().y, vz);
+				this.faceMotion(vx, vz);
+				return;
+			}
+
+			if (Math.abs(axisErr) <= 0.18D && Math.abs(latErr) <= 0.12D) {
+				this.mob.setInsideHollowLog(true);
+				this.mob.setDeltaMovement(Vec3.ZERO);
+				this.activeInteriorPos = this.logPos;
+				this.phase = Phase.LIVE_INSIDE;
+				this.phaseTicks = 0;
+				this.stuckTicks = 0;
+				this.interiorActionTicks = 0;
+				return;
+			}
+
+			// Step 2: Glide dead-center along the tunnel axis and step smoothly onto the 1.5px inner floor!
+			double forward = Math.signum(axisErr) * Math.min(0.13D, Math.max(0.06D, Math.abs(axisErr) * 0.35D));
+			double lateralCorr = Mth.clamp(latErr * 0.50D, -0.08D, 0.08D);
+			double vx = (this.logAxis == Direction.Axis.X) ? forward : lateralCorr;
+			double vz = (this.logAxis == Direction.Axis.X) ? lateralCorr : forward;
+
+			// Gently step over the 1.5px (0.09375) bottom bark lip at the entrance without snagging
+			if (this.mob.getY() < floorY && Math.abs(axisErr) <= 1.25D) {
+				double liftY = Math.min(floorY, this.mob.getY() + 0.06D);
+				AABB lifted = this.mob.getBoundingBox().move(0.0D, liftY - this.mob.getY(), 0.0D);
+				if (this.mob.level().noCollision(this.mob, lifted)) {
+					this.mob.setPos(this.mob.getX(), liftY, this.mob.getZ());
+				}
+			}
+			double vy = this.mob.getY() < floorY ? 0.02D : Math.min(0.0D, this.mob.getDeltaMovement().y);
+			this.mob.setDeltaMovement(vx, vy, vz);
+			this.faceMotion(vx, vz);
+		}
+
+		private void tickLiveInside() {
+			if (this.logPos == null) {
+				return;
+			}
+			this.mob.getNavigation().stop();
+			this.mob.setInsideHollowLog(true);
+			this.interiorActionTicks++;
+
+			boolean shouldLeave = this.phaseTicks >= this.restDuration
+				&& !(this.mob.usesHomeTreeSchedule() && this.mob.isBadWeather());
+			if (this.mob.isOnGroundOuting() || shouldLeave) {
+				this.beginExit();
+				return;
+			}
+
+			if (this.logAxis == Direction.Axis.Y) {
+				// Cling snugly to an inner bark wall inside the vertical hollow log
+				this.mob.setClimbFace(Direction.NORTH);
+				this.mob.setClimbDescending(false);
+				this.mob.setPerchedOnTrunk(true);
+				this.mob.resetFallDistance();
+				this.mob.setDeltaMovement(this.mob.getDeltaMovement().scale(0.25D));
+				return;
+			}
+
+			// Horizontal hollow log interior behavior: alternate between cozy resting,
+			// crawling along connected tunnel blocks, and clinging upside-down on the inner roof!
+			BlockPos targetPos = this.activeInteriorPos != null ? this.activeInteriorPos : this.logPos;
+			double targetX = targetPos.getX() + 0.5D;
+			double targetZ = targetPos.getZ() + 0.5D;
+
+			if (this.interiorActionTicks >= 55) {
+				this.interiorActionTicks = 0;
+				int roll = this.mob.getRandom().nextInt(10);
+				if (roll < 3 && !this.clingingInnerCeiling) {
+					// Flip upside-down onto the inner roof of the hollow log!
+					double ceilY = targetPos.getY() + HollowLogBlock.INNER_CEIL_OFFSET;
+					double targetTopY = ceilY - this.mob.getBbHeight() - 0.005D;
+					if (targetTopY > targetPos.getY() + HollowLogBlock.INNER_WALL_OFFSET + 0.05D) {
+						this.clingingInnerCeiling = true;
+						this.mob.setClimbFace(Direction.UP);
+						this.mob.setPerchedOnTrunk(true);
+					}
+				} else if (roll < 5 && this.clingingInnerCeiling) {
+					// Smoothly release inner ceiling back down to the inner floor
+					this.clingingInnerCeiling = false;
+					this.mob.setClimbFace(null);
+					this.mob.setPerchedOnTrunk(false);
+					this.mob.setNoGravity(false);
+				} else if (roll < 8) {
+					// Crawl to an adjacent connected hollow log block in the same tunnel if free!
+					BlockPos neighbor = this.pickConnectedTunnelNeighbor(targetPos);
+					if (neighbor != null) {
+						this.activeInteriorPos = neighbor;
+						this.crawlingTunnel = true;
 					}
 				}
-				case EXIT_LOG -> {
-					Vec3 exit = new Vec3(this.entrancePos.getX() + 0.5D, this.entrancePos.getY() + 0.05D, this.entrancePos.getZ() + 0.5D);
-					Vec3 delta = exit.subtract(this.mob.position());
-					double dist = delta.length();
-					if (dist <= 0.35D) {
-						this.mob.setInsideHollowLog(false);
-						this.logPos = null;
-					} else {
-						Vec3 step = delta.scale(0.15D / Math.max(0.001D, dist));
-						this.mob.setDeltaMovement(step.x, Math.max(0.0D, step.y), step.z);
-					}
+			}
+
+			targetPos = this.activeInteriorPos != null ? this.activeInteriorPos : this.logPos;
+			targetX = targetPos.getX() + 0.5D;
+			targetZ = targetPos.getZ() + 0.5D;
+
+			double latErr = (this.logAxis == Direction.Axis.X) ? (targetZ - this.mob.getZ()) : (targetX - this.mob.getX());
+			double axisErr = (this.logAxis == Direction.Axis.X) ? (targetX - this.mob.getX()) : (targetZ - this.mob.getZ());
+
+			double forward = 0.0D;
+			if (Math.abs(axisErr) > 0.12D) {
+				forward = Math.signum(axisErr) * Math.min(0.085D, Math.abs(axisErr) * 0.30D);
+			} else {
+				this.crawlingTunnel = false;
+			}
+			double lateralCorr = Mth.clamp(latErr * 0.40D, -0.06D, 0.06D);
+			double vx = (this.logAxis == Direction.Axis.X) ? forward : lateralCorr;
+			double vz = (this.logAxis == Direction.Axis.X) ? lateralCorr : forward;
+
+			if (this.clingingInnerCeiling) {
+				double innerRoofY = targetPos.getY() + HollowLogBlock.INNER_CEIL_OFFSET;
+				double desiredY = innerRoofY - this.mob.getBbHeight() - 0.005D;
+				double vy = Mth.clamp((desiredY - this.mob.getY()) * 0.35D, -0.06D, 0.09D);
+				this.mob.setClimbFace(Direction.UP);
+				this.mob.setPerchedOnTrunk(true);
+				this.mob.resetFallDistance();
+				this.mob.setDeltaMovement(vx, vy, vz);
+			} else {
+				this.mob.setClimbFace(null);
+				this.mob.setPerchedOnTrunk(false);
+				this.mob.setNoGravity(false);
+				this.mob.setDeltaMovement(vx, this.mob.getDeltaMovement().y * 0.35D, vz);
+			}
+
+			if (this.crawlingTunnel && Math.abs(forward) > 0.01D) {
+				this.faceMotion(vx, vz);
+			}
+		}
+
+		private @Nullable BlockPos pickConnectedTunnelNeighbor(final BlockPos current) {
+			Direction[] dirs = (this.logAxis == Direction.Axis.X)
+				? new Direction[]{ Direction.EAST, Direction.WEST }
+				: new Direction[]{ Direction.SOUTH, Direction.NORTH };
+			Direction first = dirs[this.mob.getRandom().nextInt(2)];
+			Direction[] order = { first, first.getOpposite() };
+			for (Direction d : order) {
+				BlockPos next = current.relative(d);
+				if (this.logPos != null && next.distSqr(this.logPos) > 9.0D) {
+					continue;
 				}
+				BlockState st = this.mob.level().getBlockState(next);
+				if (st.getBlock() instanceof HollowLogBlock
+					&& st.getValue(HollowLogBlock.AXIS) == this.logAxis
+					&& !st.getValue(HollowLogBlock.WATERLOGGED)
+					&& !this.mob.isHollowLogOccupiedByOther(next)) {
+					return next.immutable();
+				}
+			}
+			return null;
+		}
+
+		private void beginExit() {
+			this.clingingInnerCeiling = false;
+			this.crawlingTunnel = false;
+			this.mob.setClimbFace(null);
+			this.mob.setPerchedOnTrunk(false);
+			this.mob.setNoGravity(false);
+			BlockPos curLog = this.activeInteriorPos != null ? this.activeInteriorPos : this.logPos;
+			if (curLog != null) {
+				BlockPos nearestExit = this.mob.findNearestOpenHollowExit(curLog, this.mob.position(), false);
+				if (nearestExit != null) {
+					this.entrancePos = nearestExit;
+				}
+			}
+			this.phase = Phase.EXIT_LOG;
+			this.phaseTicks = 0;
+			this.stuckTicks = 0;
+			this.lastProgressPos = this.mob.position();
+		}
+
+		private void tickExitLog() {
+			if (this.entrancePos == null || this.logPos == null) {
+				return;
+			}
+			this.mob.getNavigation().stop();
+
+			if (this.phaseTicks % 10 == 0) {
+				if (this.mob.position().distanceToSqr(this.lastProgressPos) < 0.015D) {
+					this.stuckTicks += 10;
+				} else {
+					this.stuckTicks = 0;
+					this.lastProgressPos = this.mob.position();
+				}
+			}
+
+			if (this.logAxis == Direction.Axis.Y) {
+				double topY = this.entrancePos.getY() + 0.05D;
+				if (this.mob.getY() >= topY - 0.08D) {
+					// Step cleanly off the top rim onto an open side block if available!
+					for (Direction side : HORIZONTAL_DIRS) {
+						BlockPos out = this.entrancePos.relative(side);
+						if (this.mob.level().getBlockState(out).getCollisionShape(this.mob.level(), out).isEmpty()) {
+							double ox = out.getX() + 0.5D;
+							double oz = out.getZ() + 0.5D;
+							AABB box = this.mob.getBoundingBox().move(ox - this.mob.getX(), topY - this.mob.getY(), oz - this.mob.getZ());
+							if (this.mob.level().noCollision(this.mob, box)) {
+								this.mob.setPos(ox, topY, oz);
+								break;
+							}
+						}
+					}
+					this.mob.setClimbFace(null);
+					this.mob.setPerchedOnTrunk(false);
+					this.mob.setInsideHollowLog(false);
+					this.logPos = null;
+					return;
+				}
+				this.mob.setClimbFace(Direction.NORTH);
+				this.mob.setClimbDescending(false);
+				this.mob.setPerchedOnTrunk(false);
+				this.mob.resetFallDistance();
+				double cx = this.logPos.getX() + 0.5D;
+				double cz = this.logPos.getZ() + 0.5D;
+				double vx = Mth.clamp((cx - this.mob.getX()) * 0.35D, -0.07D, 0.07D);
+				double vz = Mth.clamp((cz - this.mob.getZ()) * 0.35D, -0.07D, 0.07D);
+				this.mob.setDeltaMovement(vx, Math.max(0.14D, this.mob.getTrunkClimbSpeed()), vz);
+				return;
+			}
+
+			// Horizontal exit: walk strictly centered along the tunnel axis straight out into entrancePos
+			double exitX = this.entrancePos.getX() + 0.5D;
+			double exitZ = this.entrancePos.getZ() + 0.5D;
+			double latErr = (this.logAxis == Direction.Axis.X) ? (exitZ - this.mob.getZ()) : (exitX - this.mob.getX());
+			double axisErr = (this.logAxis == Direction.Axis.X) ? (exitX - this.mob.getX()) : (exitZ - this.mob.getZ());
+
+			boolean outOfLog = !(this.mob.level().getBlockState(this.mob.blockPosition()).getBlock() instanceof HollowLogBlock);
+			if (outOfLog && Math.abs(axisErr) <= 0.35D) {
+				this.mob.setInsideHollowLog(false);
+				this.logPos = null;
+				return;
+			}
+
+			if (this.stuckTicks >= 22) {
+				// Clean failsafe: step cleanly out to the verified open exit block so a mob is NEVER trapped!
+				double ey = this.entrancePos.getY() + 0.05D;
+				AABB exitBox = this.mob.getBoundingBox().move(exitX - this.mob.getX(), ey - this.mob.getY(), exitZ - this.mob.getZ());
+				if (this.mob.level().noCollision(this.mob, exitBox)) {
+					this.mob.setPos(exitX, ey, exitZ);
+				}
+				this.mob.setInsideHollowLog(false);
+				this.logPos = null;
+				return;
+			}
+
+			double forward = Math.signum(axisErr) * 0.14D;
+			double lateralCorr = Mth.clamp(latErr * 0.50D, -0.08D, 0.08D);
+			double vx = (this.logAxis == Direction.Axis.X) ? forward : lateralCorr;
+			double vz = (this.logAxis == Direction.Axis.X) ? lateralCorr : forward;
+			this.mob.setDeltaMovement(vx, Math.min(0.0D, this.mob.getDeltaMovement().y), vz);
+			this.faceMotion(vx, vz);
+		}
+
+		private void faceMotion(final double vx, final double vz) {
+			if (vx * vx + vz * vz > 1.0E-5D) {
+				float yaw = (float) (Mth.atan2(vz, vx) * Mth.RAD_TO_DEG) - 90.0F;
+				this.mob.setYRot(yaw);
+				this.mob.yBodyRot = yaw;
+				this.mob.yHeadRot = yaw;
 			}
 		}
 
 		@Override
 		public void stop() {
-			this.mob.setInsideHollowLog(false);
+			if ((this.phase == Phase.APPROACH_ENTRANCE || this.phase == Phase.CLIMB_OUTSIDE_VERTICAL || this.phase == Phase.ALIGN_AND_ENTER)
+				&& this.stuckTicks >= 20
+				&& this.logPos != null) {
+				this.mob.markHollowLogTemporarilyUnreachable(this.logPos, 200L);
+			}
+			this.clingingInnerCeiling = false;
+			this.crawlingTunnel = false;
+			this.mob.setHollowLogGoalActive(false);
+			this.mob.setClimbFace(null);
+			this.mob.setPerchedOnTrunk(false);
+			this.mob.setClimbDescending(false);
+			this.mob.setNoGravity(false);
+			if (!(this.mob.level().getBlockState(this.mob.blockPosition()).getBlock() instanceof HollowLogBlock)) {
+				this.mob.setInsideHollowLog(false);
+			}
 			this.mob.getNavigation().stop();
 			this.logPos = null;
 			this.entrancePos = null;
-			this.cooldown = this.mob.isBadWeather() ? 10 : (80 + this.mob.getRandom().nextInt(120));
+			this.climbApproachPos = null;
+			this.verticalClimbDir = null;
+			this.activeInteriorPos = null;
+			this.stuckTicks = 0;
+			this.cooldown = this.mob.isBadWeather() ? 15 : (90 + this.mob.getRandom().nextInt(130));
 		}
 	}
 }

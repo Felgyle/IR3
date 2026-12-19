@@ -229,5 +229,15 @@
   "subtitles.ir.entity.otter.death": "Otter dies",
   "subtitles.ir.entity.otter.eat": "Otter eats",
   "subtitles.ir.entity.otter.hurt": "Otter hurts",
-  "subtitles.ir.entity.otter.swim": "Otter swims"
+  "subtitles.ir.entity.otter.swim": "Otter swims",
+  "block.ir.soul_sandstone": "Soul Sandstone",
+  "block.ir.soul_sandstone_stairs": "Soul Sandstone Stairs",
+  "block.ir.soul_sandstone_slab": "Soul Sandstone Slab",
+  "block.ir.soul_sandstone_wall": "Soul Sandstone Wall",
+  "block.ir.cut_soul_sandstone": "Cut Soul Sandstone",
+  "block.ir.cut_soul_sandstone_slab": "Cut Soul Sandstone Slab",
+  "block.ir.chiseled_soul_sandstone": "Chiseled Soul Sandstone",
+  "block.ir.smooth_soul_sandstone": "Smooth Soul Sandstone",
+  "block.ir.smooth_soul_sandstone_stairs": "Smooth Soul Sandstone Stairs",
+  "block.ir.smooth_soul_sandstone_slab": "Smooth Soul Sandstone Slab"
 }

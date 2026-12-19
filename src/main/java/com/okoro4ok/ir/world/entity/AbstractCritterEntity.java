@@ -37,7 +37,7 @@ public abstract class AbstractCritterEntity extends Animal {
 		this.goalSelector.addGoal(2, new StrictFollowParentGoal(this, 1.32D));
 		this.goalSelector.addGoal(2, new BreedGoal(this, 1.0D));
 		this.goalSelector.addGoal(3, new TemptGoal(this, 1.15D, this::isFood, false));
-		this.goalSelector.addGoal(4, new BabyParentLeashedGoal(this, this.createMoveGoal()));
+		this.goalSelector.addGoal(5, new BabyParentLeashedGoal(this, this.createMoveGoal()));
 		this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0F));
 		this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
 	}

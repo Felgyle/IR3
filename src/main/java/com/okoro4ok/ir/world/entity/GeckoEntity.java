@@ -645,7 +645,7 @@ public class GeckoEntity extends AbstractClimbingCritterEntity {
 
 		@Override
 		public boolean canUse() {
-			if (this.gecko.isBadWeather() || this.gecko.isClimbing()) {
+			if (this.gecko.isBadWeather() || this.gecko.isClimbing() || this.gecko.isInsideHollowLog() || this.gecko.isHollowLogGoalActive()) {
 				return false;
 			}
 			return super.canUse();
@@ -653,7 +653,11 @@ public class GeckoEntity extends AbstractClimbingCritterEntity {
 
 		@Override
 		public boolean canContinueToUse() {
-			return !this.gecko.isBadWeather() && !this.gecko.isClimbing() && super.canContinueToUse();
+			return !this.gecko.isBadWeather()
+				&& !this.gecko.isClimbing()
+				&& !this.gecko.isInsideHollowLog()
+				&& !this.gecko.isHollowLogGoalActive()
+				&& super.canContinueToUse();
 		}
 
 		@Override

@@ -29,6 +29,16 @@
     "ir:mossy_cobblestone_bricks",
     "ir:mossy_cobblestone_brick_stairs",
     "ir:mossy_cobblestone_brick_slab",
-    "ir:mossy_cobblestone_brick_wall"
+    "ir:mossy_cobblestone_brick_wall",
+    "ir:soul_sandstone",
+    "ir:soul_sandstone_stairs",
+    "ir:soul_sandstone_slab",
+    "ir:soul_sandstone_wall",
+    "ir:cut_soul_sandstone",
+    "ir:cut_soul_sandstone_slab",
+    "ir:chiseled_soul_sandstone",
+    "ir:smooth_soul_sandstone",
+    "ir:smooth_soul_sandstone_stairs",
+    "ir:smooth_soul_sandstone_slab"
   ]
 }

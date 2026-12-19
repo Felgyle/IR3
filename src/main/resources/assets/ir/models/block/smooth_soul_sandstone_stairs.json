@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "ir:block/soul_sandstone_top",
+    "side": "ir:block/soul_sandstone_top",
+    "top": "ir:block/soul_sandstone_top"
+  }
+}

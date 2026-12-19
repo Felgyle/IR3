@@ -1,6 +1,7 @@
 package com.okoro4ok.ir.world.entity;
 
 import com.okoro4ok.ir.registry.ModEntities;
+import com.okoro4ok.ir.world.level.block.HollowLogBlock;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -8,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -167,7 +169,10 @@ public class JumpingSpiderEntity extends AbstractClimbingCritterEntity {
 	}
 
 	@Override
-	protected int getSurfacePriority(final BlockState state, final BlockPos pos) {
+	protected int getSurfacePriority(final BlockState state, final BlockPos pos, final @Nullable Direction approachDir) {
+		if (state.getBlock() instanceof HollowLogBlock) {
+			return (approachDir == null || HollowLogBlock.hasOuterWallFace(state, approachDir)) ? 3 : 0;
+		}
 		if (!state.isCollisionShapeFullBlock(this.level(), pos)) {
 			return 0;
 		}
@@ -191,8 +196,8 @@ public class JumpingSpiderEntity extends AbstractClimbingCritterEntity {
 	public void tick() {
 		super.tick();
 		if (!this.level().isClientSide()) {
-			// Cute occasional springy spider hop while scampering across the ground
-			if (this.onGround() && !this.isClimbing() && !this.isInWater()) {
+			// Cute occasional springy spider hop while scampering across the ground (never inside/entering a hollow log)
+			if (this.onGround() && !this.isClimbing() && !this.isInsideHollowLog() && !this.isHollowLogGoalActive() && !this.isInWater()) {
 				if (this.hopCooldown > 0) {
 					this.hopCooldown--;
 				} else if (this.getNavigation().isInProgress() && this.random.nextInt(14) == 0) {

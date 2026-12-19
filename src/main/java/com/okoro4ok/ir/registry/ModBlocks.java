@@ -497,6 +497,76 @@ public final class ModBlocks {
 		BlockBehaviour.Properties.ofFullCopy(MOSSY_COBBLESTONE_BRICKS).forceSolidOn()
 	);
 
+	public static final Block SOUL_SANDSTONE = register(
+		"soul_sandstone",
+		Block::new,
+		BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_BROWN)
+			.instrument(NoteBlockInstrument.BASEDRUM)
+			.requiresCorrectToolForDrops()
+			.strength(0.8F)
+			.sound(SoundType.STONE)
+	);
+
+	public static final Block SOUL_SANDSTONE_STAIRS = register(
+		"soul_sandstone_stairs",
+		properties -> new StairBlock(SOUL_SANDSTONE.defaultBlockState(), properties),
+		BlockBehaviour.Properties.ofFullCopy(SOUL_SANDSTONE)
+	);
+
+	public static final Block SOUL_SANDSTONE_SLAB = register(
+		"soul_sandstone_slab",
+		SlabBlock::new,
+		BlockBehaviour.Properties.ofFullCopy(SOUL_SANDSTONE)
+	);
+
+	public static final Block SOUL_SANDSTONE_WALL = register(
+		"soul_sandstone_wall",
+		WallBlock::new,
+		BlockBehaviour.Properties.ofFullCopy(SOUL_SANDSTONE).forceSolidOn()
+	);
+
+	public static final Block CUT_SOUL_SANDSTONE = register(
+		"cut_soul_sandstone",
+		Block::new,
+		BlockBehaviour.Properties.ofFullCopy(SOUL_SANDSTONE)
+	);
+
+	public static final Block CUT_SOUL_SANDSTONE_SLAB = register(
+		"cut_soul_sandstone_slab",
+		SlabBlock::new,
+		BlockBehaviour.Properties.ofFullCopy(CUT_SOUL_SANDSTONE)
+	);
+
+	public static final Block CHISELED_SOUL_SANDSTONE = register(
+		"chiseled_soul_sandstone",
+		Block::new,
+		BlockBehaviour.Properties.ofFullCopy(SOUL_SANDSTONE)
+	);
+
+	public static final Block SMOOTH_SOUL_SANDSTONE = register(
+		"smooth_soul_sandstone",
+		Block::new,
+		BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_BROWN)
+			.instrument(NoteBlockInstrument.BASEDRUM)
+			.requiresCorrectToolForDrops()
+			.strength(2.0F, 6.0F)
+			.sound(SoundType.STONE)
+	);
+
+	public static final Block SMOOTH_SOUL_SANDSTONE_STAIRS = register(
+		"smooth_soul_sandstone_stairs",
+		properties -> new StairBlock(SMOOTH_SOUL_SANDSTONE.defaultBlockState(), properties),
+		BlockBehaviour.Properties.ofFullCopy(SMOOTH_SOUL_SANDSTONE)
+	);
+
+	public static final Block SMOOTH_SOUL_SANDSTONE_SLAB = register(
+		"smooth_soul_sandstone_slab",
+		SlabBlock::new,
+		BlockBehaviour.Properties.ofFullCopy(SMOOTH_SOUL_SANDSTONE)
+	);
+
 	private ModBlocks() {
 	}
 

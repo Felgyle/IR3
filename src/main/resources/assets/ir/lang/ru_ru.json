@@ -229,5 +229,15 @@
   "subtitles.ir.entity.otter.death": "Выдра умирает",
   "subtitles.ir.entity.otter.eat": "Выдра ест",
   "subtitles.ir.entity.otter.hurt": "Выдра получает урон",
-  "subtitles.ir.entity.otter.swim": "Выдра плавает"
+  "subtitles.ir.entity.otter.swim": "Выдра плавает",
+  "block.ir.soul_sandstone": "Песчаник душ",
+  "block.ir.soul_sandstone_stairs": "Ступеньки из песчаника душ",
+  "block.ir.soul_sandstone_slab": "Плита из песчаника душ",
+  "block.ir.soul_sandstone_wall": "Ограда из песчаника душ",
+  "block.ir.cut_soul_sandstone": "Пиленый песчаник душ",
+  "block.ir.cut_soul_sandstone_slab": "Плита из пиленого песчаника душ",
+  "block.ir.chiseled_soul_sandstone": "Резной песчаник душ",
+  "block.ir.smooth_soul_sandstone": "Гладкий песчаник душ",
+  "block.ir.smooth_soul_sandstone_stairs": "Ступеньки из гладкого песчаника душ",
+  "block.ir.smooth_soul_sandstone_slab": "Плита из гладкого песчаника душ"
 }

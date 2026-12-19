@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "ir:block/soul_sandstone_top",
+    "side": "ir:block/cut_soul_sandstone"
+  }
+}

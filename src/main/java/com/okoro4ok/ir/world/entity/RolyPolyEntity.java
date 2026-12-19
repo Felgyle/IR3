@@ -2,8 +2,10 @@ package com.okoro4ok.ir.world.entity;
 
 import com.okoro4ok.ir.registry.ModBlocks;
 import com.okoro4ok.ir.registry.ModEntities;
+import com.okoro4ok.ir.world.level.block.HollowLogBlock;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -179,7 +181,10 @@ public class RolyPolyEntity extends AbstractClimbingCritterEntity {
 	}
 
 	@Override
-	protected int getSurfacePriority(final BlockState state, final BlockPos pos) {
+	protected int getSurfacePriority(final BlockState state, final BlockPos pos, final @Nullable Direction approachDir) {
+		if (state.getBlock() instanceof HollowLogBlock) {
+			return (approachDir == null || HollowLogBlock.hasOuterWallFace(state, approachDir)) ? 3 : 0;
+		}
 		if (!state.isCollisionShapeFullBlock(this.level(), pos)) {
 			return 0;
 		}
