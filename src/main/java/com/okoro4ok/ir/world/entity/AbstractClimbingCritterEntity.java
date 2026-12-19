@@ -724,17 +724,104 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			}
 		}
 
-		// Stranded-inside-hollow-log safety net: smoothly guide out any critter left inside a hollow log
+		// Stranded-inside-hollow-log & vertical-rim safety net (works for BOTH adults AND babies!):
+		// Smoothly guides any critter out of a hollow log AND hops cleanly off thin 2px vertical hollow log rims!
 		if (!this.hollowLogGoalActive && !this.goalClimbingActive && this.isAlive() && !this.isInWater()) {
 			BlockPos curBlock = this.blockPosition();
 			BlockState curState = this.level().getBlockState(curBlock);
 			if (curState.getBlock() instanceof HollowLogBlock) {
 				this.setInsideHollowLog(true);
 				this.guideOutOfHollowLog(curBlock, curState);
-			} else if (this.isInsideHollowLog()) {
-				this.setInsideHollowLog(false);
+			} else {
+				if (this.isInsideHollowLog()) {
+					this.setInsideHollowLog(false);
+				}
+				// Check if standing trapped on the thin 2px top rim of a vertical HollowLogBlock (AXIS == Y)
+				if (this.onGround()) {
+					BlockPos rimLog = this.findSupportingVerticalHollowLog();
+					if (rimLog != null) {
+						this.hopOffVerticalHollowRim(rimLog);
+					}
+				}
 			}
 		}
+	}
+
+	private @Nullable BlockPos findSupportingVerticalHollowLog() {
+		Level level = this.level();
+		double yCheck = this.getY() - 0.12D;
+		BlockPos centerUnder = BlockPos.containing(this.getX(), yCheck, this.getZ());
+		BlockState centerState = level.getBlockState(centerUnder);
+		if (centerState.getBlock() instanceof HollowLogBlock && centerState.getValue(HollowLogBlock.AXIS) == Direction.Axis.Y) {
+			return centerUnder;
+		}
+		if (!centerState.getCollisionShape(level, centerUnder).isEmpty()) {
+			return null;
+		}
+		// Center is over air (hanging by an edge on a 2px vertical hollow log rim) -> check AABB corners
+		AABB box = this.getBoundingBox();
+		double[] xs = { box.minX + 0.02D, box.maxX - 0.02D };
+		double[] zs = { box.minZ + 0.02D, box.maxZ - 0.02D };
+		for (double px : xs) {
+			for (double pz : zs) {
+				BlockPos corner = BlockPos.containing(px, yCheck, pz);
+				BlockState cs = level.getBlockState(corner);
+				if (cs.getBlock() instanceof HollowLogBlock && cs.getValue(HollowLogBlock.AXIS) == Direction.Axis.Y) {
+					return corner;
+				}
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Smoothly hops a critter (adult or baby) off the narrow 2px top rim of a vertical HollowLogBlock
+	 * onto an open neighboring side so it can NEVER get trapped perched on the rim!
+	 */
+	protected boolean hopOffVerticalHollowRim(final BlockPos topVerticalLogPos) {
+		Level level = this.level();
+		BlockPos topAir = topVerticalLogPos.above();
+		// Prefer hopping toward parent if baby, otherwise pick any open unobstructed side
+		Animal parent = this.isBaby() ? this.findNearestAdultParent(16.0D) : null;
+		Direction bestSide = null;
+		double bestMetric = Double.MAX_VALUE;
+		for (Direction side : HORIZONTAL_DIRS) {
+			BlockPos out = topAir.relative(side);
+			if (!level.getBlockState(out).getCollisionShape(level, out).isEmpty()) {
+				continue;
+			}
+			double ox = out.getX() + 0.5D;
+			double oy = topAir.getY() + 0.08D;
+			double oz = out.getZ() + 0.5D;
+			AABB outBox = this.getBoundingBox().move(ox - this.getX(), oy - this.getY(), oz - this.getZ());
+			if (!level.noCollision(this, outBox)) {
+				continue;
+			}
+			double metric = parent != null
+				? Vec3.atCenterOf(out).distanceToSqr(parent.position())
+				: this.random.nextDouble();
+			if (metric < bestMetric) {
+				bestMetric = metric;
+				bestSide = side;
+			}
+		}
+		if (bestSide == null) {
+			return false;
+		}
+		BlockPos out = topAir.relative(bestSide);
+		double ox = out.getX() + 0.5D;
+		double oy = topAir.getY() + 0.08D;
+		double oz = out.getZ() + 0.5D;
+		this.clearAllClimbingState();
+		this.setInsideHollowLog(false);
+		this.setPos(ox, oy, oz);
+		this.setDeltaMovement(bestSide.getStepX() * 0.16D, 0.12D, bestSide.getStepZ() * 0.16D);
+		this.setOnGround(false);
+		float yaw = bestSide.toYRot();
+		this.setYRot(yaw);
+		this.yBodyRot = yaw;
+		this.yHeadRot = yaw;
+		return true;
 	}
 
 	private void guideOutOfHollowLog(final BlockPos logPos, final BlockState state) {
@@ -744,13 +831,20 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			return;
 		}
 		if (axis == Direction.Axis.Y) {
+			BlockPos topLog = exitPos.below();
+			// Once near the top opening of the vertical hollow log, hop cleanly OVER the 2px rim onto an open side!
+			if (this.getY() >= topLog.getY() + 0.86D) {
+				if (this.hopOffVerticalHollowRim(topLog)) {
+					return;
+				}
+			}
 			this.setClimbFace(Direction.NORTH);
 			this.setClimbDescending(false);
 			this.setPerchedOnTrunk(false);
 			this.resetFallDistance();
-			double vx = Mth.clamp((logPos.getX() + 0.5D - this.getX()) * 0.32D, -0.07D, 0.07D);
-			double vz = Mth.clamp((logPos.getZ() + 0.5D - this.getZ()) * 0.32D, -0.07D, 0.07D);
-			this.setDeltaMovement(vx, Math.max(0.14D, this.getTrunkClimbSpeed()), vz);
+			double vx = Mth.clamp((logPos.getX() + 0.5D - this.getX()) * 0.35D, -0.07D, 0.07D);
+			double vz = Mth.clamp((logPos.getZ() + 0.5D - this.getZ()) * 0.35D, -0.07D, 0.07D);
+			this.setDeltaMovement(vx, Math.max(0.15D, this.getTrunkClimbSpeed()), vz);
 			return;
 		}
 		this.clearAllClimbingState();
@@ -2384,9 +2478,10 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				double cz = this.logPos.getZ() + 0.5D;
 				double targetY = this.logPos.getY() + 0.12D;
 				double latErr = Math.hypot(cx - this.mob.getX(), cz - this.mob.getZ());
-				if (latErr > 0.06D && this.mob.getY() >= this.entrancePos.getY() - 0.15D) {
-					double vx = Mth.clamp((cx - this.mob.getX()) * 0.35D, -0.10D, 0.10D);
-					double vz = Mth.clamp((cz - this.mob.getZ()) * 0.35D, -0.10D, 0.10D);
+				if (latErr > 0.04D && this.mob.getY() >= this.entrancePos.getY() - 0.15D) {
+					// Strictly center within 0.04 blocks of shaft center before descending so hitbox never catches the 2px rim!
+					double vx = Mth.clamp((cx - this.mob.getX()) * 0.40D, -0.10D, 0.10D);
+					double vz = Mth.clamp((cz - this.mob.getZ()) * 0.40D, -0.10D, 0.10D);
 					this.mob.setDeltaMovement(vx, Math.max(0.0D, this.mob.getDeltaMovement().y), vz);
 					return;
 				}
@@ -2574,22 +2669,9 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			}
 
 			if (this.logAxis == Direction.Axis.Y) {
-				double topY = this.entrancePos.getY() + 0.05D;
-				if (this.mob.getY() >= topY - 0.08D) {
-					for (Direction side : HORIZONTAL_DIRS) {
-						BlockPos out = this.entrancePos.relative(side);
-						if (this.mob.level().getBlockState(out).getCollisionShape(this.mob.level(), out).isEmpty()) {
-							double ox = out.getX() + 0.5D;
-							double oz = out.getZ() + 0.5D;
-							AABB box = this.mob.getBoundingBox().move(ox - this.mob.getX(), topY - this.mob.getY(), oz - this.mob.getZ());
-							if (this.mob.level().noCollision(this.mob, box)) {
-								this.mob.setPos(ox, topY, oz);
-								break;
-							}
-						}
-					}
-					this.mob.clearAllClimbingState();
-					this.mob.setInsideHollowLog(false);
+				BlockPos topLog = this.entrancePos.below();
+				if (this.mob.getY() >= topLog.getY() + 0.86D) {
+					this.mob.hopOffVerticalHollowRim(topLog);
 					this.logPos = null;
 					return;
 				}
@@ -2599,7 +2681,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				this.mob.resetFallDistance();
 				double vx = Mth.clamp((this.logPos.getX() + 0.5D - this.mob.getX()) * 0.35D, -0.07D, 0.07D);
 				double vz = Mth.clamp((this.logPos.getZ() + 0.5D - this.mob.getZ()) * 0.35D, -0.07D, 0.07D);
-				this.mob.setDeltaMovement(vx, Math.max(0.14D, this.mob.getTrunkClimbSpeed()), vz);
+				this.mob.setDeltaMovement(vx, Math.max(0.15D, this.mob.getTrunkClimbSpeed()), vz);
 				return;
 			}
 

@@ -330,4 +330,44 @@ public final class CrittersGameTest {
 			}
 		});
 	}
+
+	@GameTest(maxTicks = 160)
+	public void adultsAndBabiesEscapeVerticalHollowLogRimCleanly(final GameTestHelper helper) {
+		for (int x = 0; x <= 4; x++) {
+			for (int z = 0; z <= 4; z++) {
+				helper.setBlock(new BlockPos(x, 1, z), Blocks.GRASS_BLOCK);
+			}
+		}
+		// 3-block-tall vertical hollow log pillar at (2, 2..4, 2) — exact setup from user screenshot!
+		for (int y = 2; y <= 4; y++) {
+			helper.setBlock(new BlockPos(2, y, 2), ModBlocks.HOLLOW_OAK_LOG.defaultBlockState().setValue(HollowLogBlock.AXIS, Direction.Axis.Y));
+		}
+
+		// Spawn adult gecko inside bottom of vertical pillar, baby gecko on top 2px rim, baby spider & baby roly-poly inside!
+		GeckoEntity adultGecko = helper.spawn(ModEntities.GECKO, new BlockPos(2, 2, 2));
+		GeckoEntity babyGecko = helper.spawn(ModEntities.GECKO, new BlockPos(2, 5, 2));
+		babyGecko.setBaby(true);
+		// Place baby directly on the 2px north rim of the vertical hollow log!
+		BlockPos absTop = helper.absolutePos(new BlockPos(2, 5, 2));
+		babyGecko.setPos(absTop.getX() + 0.5D, absTop.getY(), absTop.getZ() + 0.08D);
+
+		JumpingSpiderEntity babySpider = helper.spawn(ModEntities.JUMPING_SPIDER, new BlockPos(2, 3, 2));
+		babySpider.setBaby(true);
+		RolyPolyEntity babyRoly = helper.spawn(ModEntities.ROLY_POLY, new BlockPos(2, 4, 2));
+		babyRoly.setBaby(true);
+
+		BlockPos absCol = helper.absolutePos(new BlockPos(2, 2, 2));
+
+		helper.succeedWhen(() -> {
+			com.okoro4ok.ir.world.entity.AbstractClimbingCritterEntity[] mobs = { adultGecko, babyGecko, babySpider, babyRoly };
+			for (var m : mobs) {
+				boolean stillInOrOnPillar = m.blockPosition().getX() == absCol.getX()
+					&& m.blockPosition().getZ() == absCol.getZ();
+				if (stillInOrOnPillar) {
+					helper.fail("Critter " + m.getClass().getSimpleName() + " (baby=" + m.isBaby()
+						+ ") is still trapped in/on vertical hollow log pillar at " + m.position());
+				}
+			}
+		});
+	}
 }
