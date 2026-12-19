@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "ir:hollow_oak_log",
+    "ir:hollow_birch_log",
+    "ir:hollow_spruce_log",
+    "ir:hollow_jungle_log",
+    "ir:hollow_acacia_log",
+    "ir:hollow_dark_oak_log",
+    "ir:hollow_mangrove_log",
+    "ir:hollow_cherry_log",
+    "ir:hollow_pale_oak_log",
+    "ir:hollow_poplar_log",
+    "ir:hollow_crimson_stem",
+    "ir:hollow_warped_stem",
+    "ir:hollow_rubber_log"
+  ]
+}

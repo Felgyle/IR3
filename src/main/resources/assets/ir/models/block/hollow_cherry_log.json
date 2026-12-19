@@ -1,0 +1,9 @@
+{
+  "parent": "ir:block/hollow_log_template",
+  "textures": {
+    "0": "minecraft:block/cherry_log_top",
+    "1": "minecraft:block/cherry_log",
+    "2": "minecraft:block/stripped_cherry_log",
+    "particle": "minecraft:block/cherry_log"
+  }
+}

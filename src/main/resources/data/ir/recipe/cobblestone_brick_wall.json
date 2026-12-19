@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": "ir:cobblestone_bricks"
+  },
+  "result": {
+    "id": "ir:cobblestone_brick_wall",
+    "count": 6
+  }
+}

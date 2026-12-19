@@ -2,6 +2,7 @@ package com.okoro4ok.ir.world.entity;
 
 import com.okoro4ok.ir.registry.ModBlocks;
 import com.okoro4ok.ir.registry.ModEntities;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -135,6 +136,46 @@ public class RolyPolyEntity extends AbstractClimbingCritterEntity {
 	@Override
 	protected boolean canStartClimbing() {
 		return !this.isCurled() && super.canStartClimbing();
+	}
+
+	@Override
+	protected boolean isHollowLogSafeFromPredators(final BlockPos pos) {
+		List<GeckoEntity> geckos = this.level().getEntitiesOfClass(
+			GeckoEntity.class,
+			new net.minecraft.world.phys.AABB(pos).inflate(7.5D, 4.0D, 7.5D),
+			GeckoEntity::isAlive
+		);
+		if (!geckos.isEmpty()) {
+			return false;
+		}
+		List<JumpingSpiderEntity> spiders = this.level().getEntitiesOfClass(
+			JumpingSpiderEntity.class,
+			new net.minecraft.world.phys.AABB(pos).inflate(7.5D, 4.0D, 7.5D),
+			JumpingSpiderEntity::isAlive
+		);
+		return spiders.isEmpty();
+	}
+
+	/**
+	 * Triggered when a gecko or jumping spider finds a hollow log inhabited by this roly-poly (or near its family):
+	 * abandons the compromised hollow log so it seeks a new home, and sprints away in panic!
+	 */
+	public void fleeFromPredatorAndAbandonHome(final Vec3 predatorPos) {
+		if (this.getHomeHollowLogPos() != null || this.isInsideHollowLog()) {
+			this.abandonHollowLogHome(predatorPos);
+		}
+		if (this.isCurled()) {
+			return;
+		}
+		Vec3 away = this.position().subtract(predatorPos);
+		double horiz = Math.hypot(away.x, away.z);
+		if (horiz > 1.0E-4D) {
+			double nx = away.x / horiz;
+			double nz = away.z / horiz;
+			double tx = this.getX() + nx * 8.0D;
+			double tz = this.getZ() + nz * 8.0D;
+			this.getNavigation().moveTo(tx, this.getY(), tz, 1.45D);
+		}
 	}
 
 	@Override

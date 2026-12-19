@@ -119,6 +119,7 @@ public class CritterRenderer<T extends AbstractCritterEntity, M extends EntityMo
 			state.eatAmount = otter.getEatAmount(partialTicks);
 			state.begAmount = otter.getBegAmount(partialTicks);
 			state.hasPebble = otter.hasPebble();
+			state.hasStoredStone = otter.hasStoredStone();
 			state.pebbleVariant = otter.getPebbleVariant();
 			state.leftHanded = otter.isLeftHandedPaw();
 		} else {
@@ -127,6 +128,7 @@ public class CritterRenderer<T extends AbstractCritterEntity, M extends EntityMo
 			state.eatAmount = 0.0F;
 			state.begAmount = 0.0F;
 			state.hasPebble = false;
+			state.hasStoredStone = false;
 			state.pebbleVariant = 0;
 			state.leftHanded = false;
 		}

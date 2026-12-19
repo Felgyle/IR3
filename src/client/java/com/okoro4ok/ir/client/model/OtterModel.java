@@ -35,9 +35,9 @@ public class OtterModel extends EntityModel<CritterRenderState> {
 	private final ModelPart leftLeg;
 	private final ModelPart rightLeg;
 
-	// 4 exact pebble shape sub-parts attached to BOTH left and right paws
-	private final ModelPart[] leftPebbles = new ModelPart[4];
-	private final ModelPart[] rightPebbles = new ModelPart[4];
+	// 4 exact pebble shape sub-parts + 1 stored stone cube attached to BOTH left and right paws
+	private final ModelPart[] leftPebbles = new ModelPart[5];
+	private final ModelPart[] rightPebbles = new ModelPart[5];
 
 	public OtterModel(final ModelPart root) {
 		super(root);
@@ -58,8 +58,8 @@ public class OtterModel extends EntityModel<CritterRenderState> {
 
 		ModelPart leftHeld = this.leftArm2.getChild("held_item");
 		ModelPart rightHeld = this.rightArm2.getChild("held_item_right");
-		String[] names = { "pebble_small", "pebble_thick", "pebble_flat", "pebble_elongated" };
-		for (int i = 0; i < 4; i++) {
+		String[] names = { "pebble_small", "pebble_thick", "pebble_flat", "pebble_elongated", "stored_stone" };
+		for (int i = 0; i < 5; i++) {
 			this.leftPebbles[i] = leftHeld.getChild(names[i]);
 			this.rightPebbles[i] = rightHeld.getChild(names[i]);
 		}
@@ -75,12 +75,19 @@ public class OtterModel extends EntityModel<CritterRenderState> {
 		float walkPos = state.walkAnimationPos;
 		float walkSpeed = Math.min(1.0F, state.walkAnimationSpeed);
 
-		// Show the pebble ONLY when begging to trade with a stone-holding player (never while walking/swimming!)
-		boolean showPebble = state.hasPebble && state.begAmount > 0.05F;
-		int pVar = Mth.clamp(state.pebbleVariant, 0, 3);
-		for (int i = 0; i < 4; i++) {
-			this.leftPebbles[i].visible = showPebble && state.leftHanded && i == pVar;
-			this.rightPebbles[i].visible = showPebble && !state.leftHanded && i == pVar;
+		// Show the pebble (1st trade) or stored stone cube (2nd trade) ONLY when begging to trade with the player!
+		boolean begging = state.begAmount > 0.05F;
+		int activeIndex = -1;
+		if (begging) {
+			if (state.hasPebble) {
+				activeIndex = Mth.clamp(state.pebbleVariant, 0, 3);
+			} else if (state.hasStoredStone) {
+				activeIndex = 4;
+			}
+		}
+		for (int i = 0; i < 5; i++) {
+			this.leftPebbles[i].visible = state.leftHanded && i == activeIndex;
+			this.rightPebbles[i].visible = !state.leftHanded && i == activeIndex;
 		}
 
 		// Head look (gentler while swimming)
@@ -202,6 +209,12 @@ public class OtterModel extends EntityModel<CritterRenderState> {
 			"pebble_elongated",
 			CubeListBuilder.create().texOffs(0, 50).addBox(-2.00F, -0.45F, -0.90F, 4.00F, 0.90F, 1.80F),
 			PartPose.offset(0.00F, 0.00F, -1.05F)
+		);
+		// 4: Stored stone block cube (shown on 2nd trade when returning the stone block the player gave!)
+		parent.addOrReplaceChild(
+			"stored_stone",
+			CubeListBuilder.create().texOffs(0, 48).addBox(-1.20F, -1.20F, -1.20F, 2.40F, 2.40F, 2.40F),
+			PartPose.offset(0.00F, 0.00F, -1.35F)
 		);
 	}
 

@@ -34,6 +34,7 @@ public class CritterRenderState extends LivingEntityRenderState {
 	public float eatAmount;
 	public float begAmount;
 	public boolean hasPebble;
+	public boolean hasStoredStone;
 	public int pebbleVariant;
 	public boolean leftHanded;
 	// Jumping spider leap & Roly-Poly curl fields

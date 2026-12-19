@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "hollow_logs",
+  "pattern": [
+    " # ",
+    "# #",
+    " # "
+  ],
+  "key": {
+    "#": "minecraft:mangrove_log"
+  },
+  "result": {
+    "id": "ir:hollow_mangrove_log",
+    "count": 4
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "parent": "ir:block/hollow_log_template",
+  "textures": {
+    "0": "minecraft:block/poplar_log_top",
+    "1": "minecraft:block/poplar_log",
+    "2": "minecraft:block/stripped_poplar_log",
+    "particle": "minecraft:block/poplar_log"
+  }
+}

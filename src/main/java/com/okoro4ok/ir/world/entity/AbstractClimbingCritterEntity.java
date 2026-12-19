@@ -1,5 +1,6 @@
 package com.okoro4ok.ir.world.entity;
 
+import com.okoro4ok.ir.world.level.block.HollowLogBlock;
 import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -18,6 +19,8 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -42,13 +45,21 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		AbstractClimbingCritterEntity.class,
 		EntityDataSerializers.BOOLEAN
 	);
+	private static final EntityDataAccessor<Boolean> DATA_IN_HOLLOW_LOG = SynchedEntityData.defineId(
+		AbstractClimbingCritterEntity.class,
+		EntityDataSerializers.BOOLEAN
+	);
 
 	private static final Direction[] HORIZONTAL_DIRS = {
 		Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST
 	};
 
-	// Persistent home-tree & bee-like daily routine state (server-side)
+	// Persistent home-tree, hollow-log housing (1 block = 1 resident), & daily routine state (server-side)
 	private @Nullable BlockPos homeTreePos;
+	private @Nullable BlockPos homeHollowLogPos;
+	private @Nullable BlockPos avoidedHollowLogPos;
+	private long avoidedHollowLogUntil;
+	private int hollowLogScanCooldown;
 	private int groundOutingTicksRemaining;
 	private int ticksUntilNextOuting = 360;
 	private int homeScanCooldown;
@@ -75,6 +86,8 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 
 	protected AbstractClimbingCritterEntity(final EntityType<? extends Animal> entityType, final Level level) {
 		super(entityType, level);
+		// Allow ground pathfinding seamlessly across tree foliage (#minecraft:leaves) so critters NEVER freeze on canopies!
+		this.setPathfindingMalus(PathType.LEAVES, 0.0F);
 		this.ticksUntilNextOuting = 240 + this.random.nextInt(320);
 	}
 
@@ -83,6 +96,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		super.defineSynchedData(builder);
 		builder.define(DATA_CLIMB_FACE, (byte) 0);
 		builder.define(DATA_CLIMB_DESCENDING, false);
+		builder.define(DATA_IN_HOLLOW_LOG, false);
 	}
 
 	@Override
@@ -95,6 +109,14 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			output.putInt("HomeTreeZ", this.homeTreePos.getZ());
 		} else {
 			output.putBoolean("HasHomeTree", false);
+		}
+		if (this.homeHollowLogPos != null) {
+			output.putBoolean("HasHomeHollowLog", true);
+			output.putInt("HomeHollowLogX", this.homeHollowLogPos.getX());
+			output.putInt("HomeHollowLogY", this.homeHollowLogPos.getY());
+			output.putInt("HomeHollowLogZ", this.homeHollowLogPos.getZ());
+		} else {
+			output.putBoolean("HasHomeHollowLog", false);
 		}
 		output.putInt("GroundOutingTicks", this.groundOutingTicksRemaining);
 		output.putInt("NextOutingTicks", this.ticksUntilNextOuting);
@@ -112,6 +134,15 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		} else {
 			this.homeTreePos = null;
 		}
+		if (input.getBooleanOr("HasHomeHollowLog", false)) {
+			this.homeHollowLogPos = new BlockPos(
+				input.getIntOr("HomeHollowLogX", this.blockPosition().getX()),
+				input.getIntOr("HomeHollowLogY", this.blockPosition().getY()),
+				input.getIntOr("HomeHollowLogZ", this.blockPosition().getZ())
+			);
+		} else {
+			this.homeHollowLogPos = null;
+		}
 		this.groundOutingTicksRemaining = Math.max(0, input.getIntOr("GroundOutingTicks", 0));
 		this.ticksUntilNextOuting = Math.max(0, input.getIntOr("NextOutingTicks", 360));
 	}
@@ -127,7 +158,8 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 	@Override
 	protected void registerGoals() {
 		super.registerGoals();
-		// Priority 3 (above stroll at priority 4) so geckos strongly prefer living on their home tree & sheltering in rain
+		// Priority 3: prefer settling in an owned hollow log if available, otherwise climb home tree / surfaces
+		this.goalSelector.addGoal(3, new HollowLogHomeGoal(this));
 		this.goalSelector.addGoal(3, new HomeTreeClimbAndShelterGoal(this));
 	}
 
@@ -137,6 +169,184 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 
 	public void setHomeTreePos(final @Nullable BlockPos pos) {
 		this.homeTreePos = pos != null ? pos.immutable() : null;
+	}
+
+	public @Nullable BlockPos getHomeHollowLogPos() {
+		return this.homeHollowLogPos;
+	}
+
+	public void setHomeHollowLogPos(final @Nullable BlockPos pos) {
+		this.homeHollowLogPos = pos != null ? pos.immutable() : null;
+	}
+
+	public boolean isInsideHollowLog() {
+		return this.entityData.get(DATA_IN_HOLLOW_LOG);
+	}
+
+	protected void setInsideHollowLog(final boolean inside) {
+		if (this.entityData.get(DATA_IN_HOLLOW_LOG) != inside) {
+			this.entityData.set(DATA_IN_HOLLOW_LOG, inside);
+		}
+	}
+
+	/**
+	 * True if this block is a valid horizontal or vertical HollowLogBlock that can house 1 critter.
+	 */
+	public boolean isValidHollowLog(final @Nullable BlockPos pos) {
+		if (pos == null) {
+			return false;
+		}
+		Level level = this.level();
+		if (!level.isLoaded(pos)) {
+			return true;
+		}
+		return level.getBlockState(pos).getBlock() instanceof HollowLogBlock;
+	}
+
+	/**
+	 * Strict capacity check: 1 block of hollow log = at most 1 inhabitant!
+	 */
+	public boolean isHollowLogOccupiedByOther(final BlockPos pos) {
+		List<AbstractClimbingCritterEntity> nearby = this.level().getEntitiesOfClass(
+			AbstractClimbingCritterEntity.class,
+			new AABB(pos).inflate(30.0D),
+			other -> other != this && other.isAlive() && pos.equals(other.getHomeHollowLogPos())
+		);
+		return !nearby.isEmpty();
+	}
+
+	/**
+	 * Hook overridden by RolyPolyEntity to reject hollow logs near geckos or jumping spiders.
+	 */
+	protected boolean isHollowLogSafeFromPredators(final BlockPos pos) {
+		return true;
+	}
+
+	/**
+	 * Called when a predator (gecko or jumping spider) scares a roly-poly out of its hollow log home.
+	 */
+	public void abandonHollowLogHome(final @Nullable Vec3 threatPos) {
+		BlockPos oldHome = this.homeHollowLogPos;
+		if (oldHome != null) {
+			this.avoidedHollowLogPos = oldHome;
+			this.avoidedHollowLogUntil = this.level().getGameTime() + 6000L;
+			this.homeHollowLogPos = null;
+		}
+		boolean wasInside = this.isInsideHollowLog();
+		this.setInsideHollowLog(false);
+		this.setClimbFace(null);
+		this.setPerchedOnTrunk(false);
+		this.setNoGravity(false);
+		if (wasInside && oldHome != null) {
+			// Pop cleanly out through an open end of the hollow log away from the predator!
+			BlockState state = this.level().getBlockState(oldHome);
+			if (state.getBlock() instanceof HollowLogBlock) {
+				Direction.Axis axis = state.getValue(HollowLogBlock.AXIS);
+				Direction[] ends = switch (axis) {
+					case X -> new Direction[]{ Direction.EAST, Direction.WEST };
+					case Z -> new Direction[]{ Direction.SOUTH, Direction.NORTH };
+					case Y -> new Direction[]{ Direction.UP, Direction.NORTH };
+				};
+				Direction bestEnd = ends[0];
+				double bestDist = -1.0D;
+				for (Direction d : ends) {
+					BlockPos exit = oldHome.relative(d);
+					if (this.level().getBlockState(exit).getCollisionShape(this.level(), exit).isEmpty()) {
+						double dist = threatPos != null
+							? Vec3.atCenterOf(exit).distanceToSqr(threatPos)
+							: 1.0D;
+						if (dist > bestDist) {
+							bestDist = dist;
+							bestEnd = d;
+						}
+					}
+				}
+				BlockPos exitPos = oldHome.relative(bestEnd);
+				this.setPos(exitPos.getX() + 0.5D, exitPos.getY() + 0.05D, exitPos.getZ() + 0.5D);
+				if (threatPos != null) {
+					Vec3 away = this.position().subtract(threatPos);
+					double len = Math.max(0.001D, Math.hypot(away.x, away.z));
+					this.setDeltaMovement((away.x / len) * 0.36D, 0.20D, (away.z / len) * 0.36D);
+				}
+			}
+		}
+	}
+
+	protected @Nullable BlockPos findNearestFreeHollowLog(final int radius) {
+		Level level = this.level();
+		BlockPos origin = this.blockPosition();
+		long now = level.getGameTime();
+		BlockPos best = null;
+		double bestDistSq = Double.MAX_VALUE;
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+
+		for (int dx = -radius; dx <= radius; dx++) {
+			for (int dz = -radius; dz <= radius; dz++) {
+				for (int dy = -4; dy <= 4; dy++) {
+					cursor.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
+					BlockState state = level.getBlockState(cursor);
+					if (!(state.getBlock() instanceof HollowLogBlock)) {
+						continue;
+					}
+					BlockPos candidate = cursor.immutable();
+					if (this.avoidedHollowLogPos != null && now < this.avoidedHollowLogUntil && candidate.distSqr(this.avoidedHollowLogPos) <= 25.0D) {
+						continue;
+					}
+					if (this.isHollowLogOccupiedByOther(candidate)) {
+						continue;
+					}
+					if (!this.isHollowLogSafeFromPredators(candidate)) {
+						continue;
+					}
+					if (this.findHollowLogEntrance(candidate) == null) {
+						continue;
+					}
+					double distSq = origin.distSqr(candidate);
+					if (distSq < bestDistSq) {
+						bestDistSq = distSq;
+						best = candidate;
+					}
+				}
+			}
+		}
+		return best;
+	}
+
+	protected @Nullable BlockPos findHollowLogEntrance(final BlockPos logPos) {
+		Level level = this.level();
+		BlockState state = level.getBlockState(logPos);
+		if (!(state.getBlock() instanceof HollowLogBlock)) {
+			return null;
+		}
+		Direction.Axis axis = state.getValue(HollowLogBlock.AXIS);
+		Direction[] ends = switch (axis) {
+			case X -> new Direction[]{ Direction.EAST, Direction.WEST };
+			case Z -> new Direction[]{ Direction.SOUTH, Direction.NORTH };
+			case Y -> new Direction[]{ Direction.UP };
+		};
+		BlockPos best = null;
+		double bestDist = Double.MAX_VALUE;
+		for (Direction d : ends) {
+			// Walk along connected hollow logs in direction d up to 4 blocks to find the open entrance
+			BlockPos probe = logPos.relative(d);
+			for (int step = 0; step < 4; step++) {
+				BlockState pState = level.getBlockState(probe);
+				if (pState.getBlock() instanceof HollowLogBlock && pState.getValue(HollowLogBlock.AXIS) == axis) {
+					probe = probe.relative(d);
+				} else {
+					break;
+				}
+			}
+			if (level.getBlockState(probe).getCollisionShape(level, probe).isEmpty()
+				&& !level.getBlockState(probe.below()).getCollisionShape(level, probe.below()).isEmpty()) {
+				double dist = this.blockPosition().distSqr(probe);
+				if (dist < bestDist) {
+					bestDist = dist;
+					best = probe.immutable();
+				}
+			}
+		}
+		return best;
 	}
 
 	public boolean isBadWeather() {
@@ -294,6 +504,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 	public void tick() {
 		super.tick();
 		if (!this.level().isClientSide()) {
+			this.tickHollowLogMaintenance();
 			this.tickDailyTreeSchedule();
 			this.updateServerTreeClimbing();
 			if (this.isClimbing()) {
@@ -301,6 +512,44 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			}
 		} else {
 			this.updateClientClimbInterpolation();
+		}
+	}
+
+	/**
+	 * Maintains hollow log home ownership (1 block = 1 resident) and triggers predator eviction
+	 * whenever a gecko or jumping spider approaches a hollow log inhabited by roly-polys.
+	 */
+	private void tickHollowLogMaintenance() {
+		if (this.homeHollowLogPos != null) {
+			if (!this.isValidHollowLog(this.homeHollowLogPos) || this.isHollowLogOccupiedByOther(this.homeHollowLogPos)) {
+				this.homeHollowLogPos = null;
+				this.setInsideHollowLog(false);
+			}
+		}
+		if (this.hollowLogScanCooldown > 0) {
+			this.hollowLogScanCooldown--;
+		} else if (this.homeHollowLogPos == null && !this.isBaby()) {
+			this.hollowLogScanCooldown = 60 + this.random.nextInt(40);
+			BlockPos freeLog = this.findNearestFreeHollowLog(14);
+			if (freeLog != null) {
+				this.homeHollowLogPos = freeLog;
+			}
+		}
+
+		// If this critter is a predator (Gecko or JumpingSpider), scare any nearby roly-polys out of their hollow log!
+		if ((this instanceof GeckoEntity || this instanceof JumpingSpiderEntity) && this.tickCount % 10 == 0) {
+			List<RolyPolyEntity> nearbyRolyPolys = this.level().getEntitiesOfClass(
+				RolyPolyEntity.class,
+				this.getBoundingBox().inflate(7.5D, 4.0D, 7.5D),
+				RolyPolyEntity::isAlive
+			);
+			for (RolyPolyEntity rolyPoly : nearbyRolyPolys) {
+				BlockPos rpHome = rolyPoly.getHomeHollowLogPos();
+				boolean nearLog = rpHome != null && rpHome.distSqr(this.blockPosition()) <= 6.5D * 6.5D;
+				if (nearLog || rolyPoly.isInsideHollowLog() || this.distanceToSqr(rolyPoly) <= 6.5D * 6.5D) {
+					rolyPoly.fleeFromPredatorAndAbandonHome(this.position());
+				}
+			}
 		}
 	}
 
@@ -381,14 +630,15 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			this.homeScanCooldown--;
 		}
 		if (this.homeTreePos == null || this.homeScanCooldown == 0) {
-			this.homeScanCooldown = 80;
+			int scanRadius = this.isBadWeather() ? 24 : 16;
+			this.homeScanCooldown = this.isBadWeather() ? 40 : 80;
 			boolean valid = this.isValidHomeAnchor(this.homeTreePos);
 			boolean isRealTree = valid && this.level().getBlockState(this.homeTreePos).is(BlockTags.LOGS);
 			if (!valid || this.homeTreePos.distSqr(this.blockPosition()) > 32 * 32) {
-				this.homeTreePos = this.findNearestHomeAnchor(16);
+				this.homeTreePos = this.findNearestHomeAnchor(scanRadius);
 			} else if (!isRealTree) {
 				// Upgrade fallback wall/leaf anchor to a real wooden tree trunk if one grows nearby
-				BlockPos betterTree = this.findNearestHomeAnchor(14);
+				BlockPos betterTree = this.findNearestHomeAnchor(scanRadius);
 				if (betterTree != null && this.level().getBlockState(betterTree).is(BlockTags.LOGS)) {
 					this.homeTreePos = betterTree;
 				}
@@ -471,10 +721,11 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		BlockPos bestPos = null;
 		double bestScore = Double.MAX_VALUE;
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		int yRange = this.isBadWeather() ? 6 : 3;
 
 		for (int dx = -radius; dx <= radius; dx++) {
 			for (int dz = -radius; dz <= radius; dz++) {
-				for (int dy = -3; dy <= 3; dy++) {
+				for (int dy = -yRange; dy <= yRange; dy++) {
 					cursor.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
 					int prio = this.getSurfacePriority(level.getBlockState(cursor), cursor);
 					if (prio <= 0) {
@@ -556,14 +807,19 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			|| this.getDeltaMovement().horizontalDistanceSqr() > 0.0015D;
 		if (this.horizontalCollision
 			&& activelyPushing
+			&& !this.isInsideHollowLog()
 			&& (this.onGround() || this.passiveClimbTicks > 0)
 			&& this.passiveClimbTicks < 40) {
 			Direction detected = this.detectBestClimbableFace();
 			if (detected != null) {
-				this.passiveClimbTicks++;
-				this.setClimbFace(detected);
-				this.resetFallDistance();
-				return;
+				BlockPos adj = this.findAdjacentClimbablePos(detected);
+				// Only passively climb real 2+ block tall vertical walls, NEVER 1-block leaf canopy ledges!
+				if (adj != null && this.isClimbableSurface(adj.above())) {
+					this.passiveClimbTicks++;
+					this.setClimbFace(detected);
+					this.resetFallDistance();
+					return;
+				}
 			}
 		}
 		this.passiveClimbTicks = 0;
@@ -945,7 +1201,15 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 
 		@Override
 		public boolean canUse() {
-			if (!this.mob.canStartClimbing() || this.mob.isInWater() || this.mob.hurtTime > 0 || !this.mob.onGround()) {
+			if (!this.mob.canStartClimbing() || this.mob.isInsideHollowLog() || this.mob.isInWater() || this.mob.hurtTime > 0 || !this.mob.onGround()) {
+				return false;
+			}
+			// If this critter owns a nearby reachable hollow log and wants to shelter, let HollowLogHomeGoal handle it!
+			if (this.mob.getHomeHollowLogPos() != null
+				&& this.mob.isValidHollowLog(this.mob.getHomeHollowLogPos())
+				&& this.mob.usesHomeTreeSchedule()
+				&& this.mob.isBadWeather()
+				&& this.mob.getHomeHollowLogPos().distSqr(this.mob.blockPosition()) <= 20 * 20) {
 				return false;
 			}
 			// During a scheduled clear-weather ground outing, stay down on the ground scurrying around the home tree!
@@ -971,11 +1235,13 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			if (this.trunkBase == null || this.standBase == null || this.climbDir == null) {
 				return false;
 			}
-			if (!this.mob.canStartClimbing() || this.mob.isInWater() || this.mob.hurtTime > 0) {
+			if (!this.mob.canStartClimbing() || this.mob.isInsideHollowLog() || this.mob.isInWater() || this.mob.hurtTime > 0) {
 				return false;
 			}
+			int approachBudget = this.mob.isBadWeather() ? 360 : 220;
+			int stuckBudget = this.mob.isBadWeather() ? 40 : 28;
 			return switch (this.phase) {
-				case APPROACH -> !this.mob.isOnGroundOuting() && this.phaseTicks < 220 && this.stuckTicks < 28;
+				case APPROACH -> !this.mob.isOnGroundOuting() && this.phaseTicks < approachBudget && this.stuckTicks < stuckBudget;
 				case CLIMB_UP -> this.phaseTicks < 360 && this.stuckTicks < 24;
 				case CEILING_CRAWL -> this.phaseTicks < this.ceilingDuration + 50 && this.stuckTicks < 20 && this.mob.hasCeilingAbove();
 				case PERCH -> !this.mob.onGround() && this.mob.hasAdjacentClimbableSurface(this.climbDir);
@@ -1050,9 +1316,11 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				return;
 			}
 
-			if (this.mob.getNavigation().isDone()) {
+			if (this.mob.getNavigation().isDone() || this.phaseTicks % 20 == 0) {
 				this.navigateToSurfaceEdge();
-				this.stuckTicks += 10;
+				if (this.mob.getNavigation().isDone()) {
+					this.stuckTicks += 10;
+				}
 			}
 		}
 
@@ -1508,16 +1776,19 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				}
 			}
 			// 2. Prefer our bound home tree when reachable from current height!
+			int maxYDiff = this.mob.isBadWeather() ? 7 : 3;
+			int maxDistSq = this.mob.isBadWeather() ? 30 * 30 : 24 * 24;
 			if (home != null && this.mob.isValidHomeAnchor(home)
-				&& home.distSqr(origin) <= 24 * 24
-				&& Math.abs(home.getY() - origin.getY()) <= 3) {
+				&& home.distSqr(origin) <= maxDistSq
+				&& Math.abs(home.getY() - origin.getY()) <= maxYDiff) {
 				if (this.tryBuildApproachForAnchor(home)) {
 					return true;
 				}
 			}
 			// 3. Otherwise search nearby for a reachable tree bark / leaves / vertical surface and bind it as home!
-			BlockPos found = this.mob.findNearestHomeAnchor(14);
-			if (found != null && Math.abs(found.getY() - origin.getY()) <= 3 && this.tryBuildApproachForAnchor(found)) {
+			int searchRadius = this.mob.isBadWeather() ? 24 : 14;
+			BlockPos found = this.mob.findNearestHomeAnchor(searchRadius);
+			if (found != null && Math.abs(found.getY() - origin.getY()) <= maxYDiff && this.tryBuildApproachForAnchor(found)) {
 				if (home == null || !this.mob.isValidHomeAnchor(home)) {
 					this.mob.setHomeTreePos(found);
 				}
@@ -1583,6 +1854,15 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				if (climbableHeight < 2) {
 					continue;
 				}
+				// Verify path reachability so critters on canopies or behind obstacles never stall trying to reach an impossible side!
+				boolean reachable = stand.distSqr(origin) <= 2.25D;
+				if (!reachable) {
+					Path path = this.mob.getNavigation().createPath(stand, 0);
+					reachable = path != null && path.canReach();
+				}
+				if (!reachable) {
+					continue;
+				}
 				double score = origin.distSqr(stand) + this.mob.getRandom().nextDouble() * 3.0D;
 				if (score < bestScore) {
 					bestScore = score;
@@ -1605,6 +1885,193 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				: (minClimb + this.mob.getRandom().nextInt(Math.max(1, maxClimb - minClimb + 1)));
 			this.targetClimbY = bestStand.getY() + chosenH + 0.35D;
 			return true;
+		}
+	}
+
+	/**
+	 * Allows geckos, jumping spiders, and roly-polys to claim and live inside HollowLogBlocks
+	 * (strictly 1 resident per hollow log block) as their home & bad-weather shelter!
+	 */
+	private static final class HollowLogHomeGoal extends Goal {
+		private enum Phase {
+			APPROACH_ENTRANCE,
+			ENTER_LOG,
+			REST_INSIDE,
+			EXIT_LOG
+		}
+
+		private final AbstractClimbingCritterEntity mob;
+		private @Nullable BlockPos logPos;
+		private @Nullable BlockPos entrancePos;
+		private Phase phase = Phase.APPROACH_ENTRANCE;
+		private int phaseTicks;
+		private int restDuration;
+		private int cooldown;
+
+		private HollowLogHomeGoal(final AbstractClimbingCritterEntity mob) {
+			this.mob = mob;
+			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+		}
+
+		@Override
+		public boolean canUse() {
+			if (!this.mob.canStartClimbing() || this.mob.isClimbing() || this.mob.isInWater() || this.mob.hurtTime > 0 || this.mob.isBaby()) {
+				return false;
+			}
+			BlockPos home = this.mob.getHomeHollowLogPos();
+			if (home == null || !this.mob.isValidHollowLog(home) || this.mob.isHollowLogOccupiedByOther(home)) {
+				home = this.mob.findNearestFreeHollowLog(14);
+				if (home != null) {
+					this.mob.setHomeHollowLogPos(home);
+				}
+			}
+			if (home == null || !this.mob.isHollowLogSafeFromPredators(home)) {
+				return false;
+			}
+			if (home.distSqr(this.mob.blockPosition()) > 22 * 22) {
+				return false;
+			}
+
+			boolean urgentShelter = this.mob.isBadWeather() || !this.mob.level().isBrightOutside();
+			if (!urgentShelter) {
+				if (this.mob.isOnGroundOuting()) {
+					return false;
+				}
+				if (this.cooldown > 0) {
+					this.cooldown--;
+					return false;
+				}
+				if (this.mob.getRandom().nextInt(25) != 0) {
+					return false;
+				}
+			}
+
+			BlockPos entrance = this.mob.findHollowLogEntrance(home);
+			if (entrance == null) {
+				return false;
+			}
+			Path path = this.mob.getNavigation().createPath(entrance, 0);
+			if (entrance.distSqr(this.mob.blockPosition()) > 2.5D && (path == null || !path.canReach())) {
+				return false;
+			}
+			this.logPos = home.immutable();
+			this.entrancePos = entrance.immutable();
+			return true;
+		}
+
+		@Override
+		public boolean canContinueToUse() {
+			if (this.logPos == null || this.entrancePos == null) {
+				return false;
+			}
+			if (!this.mob.canStartClimbing() || this.mob.isInWater() || this.mob.hurtTime > 0) {
+				return false;
+			}
+			if (!this.mob.isValidHollowLog(this.logPos)
+				|| !this.logPos.equals(this.mob.getHomeHollowLogPos())
+				|| !this.mob.isHollowLogSafeFromPredators(this.logPos)) {
+				return false;
+			}
+			return switch (this.phase) {
+				case APPROACH_ENTRANCE -> this.phaseTicks < 240;
+				case ENTER_LOG -> this.phaseTicks < 60;
+				case REST_INSIDE -> this.phaseTicks < this.restDuration || (this.mob.usesHomeTreeSchedule() && this.mob.isBadWeather());
+				case EXIT_LOG -> this.phaseTicks < 45;
+			};
+		}
+
+		@Override
+		public void start() {
+			this.phase = Phase.APPROACH_ENTRANCE;
+			this.phaseTicks = 0;
+			this.restDuration = this.mob.isBadWeather()
+				? (160 + this.mob.getRandom().nextInt(140))
+				: (100 + this.mob.getRandom().nextInt(120));
+			this.mob.setInsideHollowLog(false);
+			if (this.entrancePos != null) {
+				double speed = this.mob.isBadWeather() ? 1.32D : 1.12D;
+				this.mob.getNavigation().moveTo(
+					this.entrancePos.getX() + 0.5D,
+					this.entrancePos.getY(),
+					this.entrancePos.getZ() + 0.5D,
+					speed
+				);
+			}
+		}
+
+		@Override
+		public void tick() {
+			if (this.logPos == null || this.entrancePos == null) {
+				return;
+			}
+			this.phaseTicks++;
+			switch (this.phase) {
+				case APPROACH_ENTRANCE -> {
+					Vec3 target = new Vec3(this.entrancePos.getX() + 0.5D, this.entrancePos.getY(), this.entrancePos.getZ() + 0.5D);
+					if (this.mob.position().distanceToSqr(target) <= 0.85D) {
+						this.mob.getNavigation().stop();
+						this.phase = Phase.ENTER_LOG;
+						this.phaseTicks = 0;
+					} else if (this.phaseTicks % 20 == 0 || this.mob.getNavigation().isDone()) {
+						double speed = this.mob.isBadWeather() ? 1.32D : 1.12D;
+						this.mob.getNavigation().moveTo(target.x, target.y, target.z, speed);
+					}
+				}
+				case ENTER_LOG -> {
+					Vec3 center = new Vec3(this.logPos.getX() + 0.5D, this.logPos.getY() + 0.14D, this.logPos.getZ() + 0.5D);
+					Vec3 delta = center.subtract(this.mob.position());
+					double dist = delta.length();
+					if (dist <= 0.25D) {
+						this.mob.setPos(center.x, center.y, center.z);
+						this.mob.setDeltaMovement(Vec3.ZERO);
+						this.mob.setInsideHollowLog(true);
+						this.phase = Phase.REST_INSIDE;
+						this.phaseTicks = 0;
+					} else {
+						Vec3 step = delta.scale(0.14D / Math.max(0.001D, dist));
+						this.mob.setDeltaMovement(step.x, Math.max(0.0D, step.y), step.z);
+						float yaw = (float) (Mth.atan2(delta.z, delta.x) * Mth.RAD_TO_DEG) - 90.0F;
+						this.mob.setYRot(yaw);
+						this.mob.yBodyRot = yaw;
+						this.mob.yHeadRot = yaw;
+					}
+				}
+				case REST_INSIDE -> {
+					this.mob.getNavigation().stop();
+					this.mob.setInsideHollowLog(true);
+					Vec3 center = new Vec3(this.logPos.getX() + 0.5D, this.logPos.getY() + 0.14D, this.logPos.getZ() + 0.5D);
+					Vec3 pull = center.subtract(this.mob.position()).scale(0.25D);
+					this.mob.setDeltaMovement(pull.x, this.mob.getDeltaMovement().y * 0.2D, pull.z);
+
+					boolean shouldLeave = this.phaseTicks >= this.restDuration
+						&& !(this.mob.usesHomeTreeSchedule() && this.mob.isBadWeather());
+					if (this.mob.isOnGroundOuting() || shouldLeave) {
+						this.phase = Phase.EXIT_LOG;
+						this.phaseTicks = 0;
+					}
+				}
+				case EXIT_LOG -> {
+					Vec3 exit = new Vec3(this.entrancePos.getX() + 0.5D, this.entrancePos.getY() + 0.05D, this.entrancePos.getZ() + 0.5D);
+					Vec3 delta = exit.subtract(this.mob.position());
+					double dist = delta.length();
+					if (dist <= 0.35D) {
+						this.mob.setInsideHollowLog(false);
+						this.logPos = null;
+					} else {
+						Vec3 step = delta.scale(0.15D / Math.max(0.001D, dist));
+						this.mob.setDeltaMovement(step.x, Math.max(0.0D, step.y), step.z);
+					}
+				}
+			}
+		}
+
+		@Override
+		public void stop() {
+			this.mob.setInsideHollowLog(false);
+			this.mob.getNavigation().stop();
+			this.logPos = null;
+			this.entrancePos = null;
+			this.cooldown = this.mob.isBadWeather() ? 10 : (80 + this.mob.getRandom().nextInt(120));
 		}
 	}
 }

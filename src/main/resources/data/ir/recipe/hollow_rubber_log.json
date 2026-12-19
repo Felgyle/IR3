@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "hollow_logs",
+  "pattern": [
+    " # ",
+    "# #",
+    " # "
+  ],
+  "key": {
+    "#": "ir:rubber_log"
+  },
+  "result": {
+    "id": "ir:hollow_rubber_log",
+    "count": 4
+  }
+}

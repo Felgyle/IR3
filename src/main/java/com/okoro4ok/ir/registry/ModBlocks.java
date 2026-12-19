@@ -45,6 +45,7 @@ import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.UntintedParticleLeavesBlock;
 import net.minecraft.world.level.block.WallHangingSignBlock;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.WallSignBlock;
 import net.minecraft.world.level.block.sounds.AmbientLeavesBlockSoundPlayer;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -430,6 +431,13 @@ public final class ModBlocks {
 	public static final Block HOLLOW_JUNGLE_LOG = registerHollowLog("hollow_jungle_log", MapColor.DIRT);
 	public static final Block HOLLOW_ACACIA_LOG = registerHollowLog("hollow_acacia_log", MapColor.STONE);
 	public static final Block HOLLOW_DARK_OAK_LOG = registerHollowLog("hollow_dark_oak_log", MapColor.COLOR_BROWN);
+	public static final Block HOLLOW_MANGROVE_LOG = registerHollowLog("hollow_mangrove_log", MapColor.PODZOL);
+	public static final Block HOLLOW_CHERRY_LOG = registerHollowLog("hollow_cherry_log", MapColor.TERRACOTTA_GRAY);
+	public static final Block HOLLOW_PALE_OAK_LOG = registerHollowLog("hollow_pale_oak_log", MapColor.STONE);
+	public static final Block HOLLOW_POPLAR_LOG = registerHollowLog("hollow_poplar_log", MapColor.WOOD);
+	public static final Block HOLLOW_CRIMSON_STEM = registerHollowNetherStem("hollow_crimson_stem", MapColor.CRIMSON_STEM);
+	public static final Block HOLLOW_WARPED_STEM = registerHollowNetherStem("hollow_warped_stem", MapColor.WARPED_STEM);
+	public static final Block HOLLOW_RUBBER_LOG = registerHollowLog("hollow_rubber_log", MapColor.COLOR_BROWN);
 
 	public static final Block COBBLESTONE_BRICKS = register(
 		"cobblestone_bricks",
@@ -448,6 +456,18 @@ public final class ModBlocks {
 		BlockBehaviour.Properties.ofFullCopy(COBBLESTONE_BRICKS)
 	);
 
+	public static final Block COBBLESTONE_BRICK_SLAB = register(
+		"cobblestone_brick_slab",
+		SlabBlock::new,
+		BlockBehaviour.Properties.ofFullCopy(COBBLESTONE_BRICKS)
+	);
+
+	public static final Block COBBLESTONE_BRICK_WALL = register(
+		"cobblestone_brick_wall",
+		WallBlock::new,
+		BlockBehaviour.Properties.ofFullCopy(COBBLESTONE_BRICKS).forceSolidOn()
+	);
+
 	public static final Block MOSSY_COBBLESTONE_BRICKS = register(
 		"mossy_cobblestone_bricks",
 		Block::new,
@@ -463,6 +483,18 @@ public final class ModBlocks {
 		"mossy_cobblestone_brick_stairs",
 		properties -> new StairBlock(MOSSY_COBBLESTONE_BRICKS.defaultBlockState(), properties),
 		BlockBehaviour.Properties.ofFullCopy(MOSSY_COBBLESTONE_BRICKS)
+	);
+
+	public static final Block MOSSY_COBBLESTONE_BRICK_SLAB = register(
+		"mossy_cobblestone_brick_slab",
+		SlabBlock::new,
+		BlockBehaviour.Properties.ofFullCopy(MOSSY_COBBLESTONE_BRICKS)
+	);
+
+	public static final Block MOSSY_COBBLESTONE_BRICK_WALL = register(
+		"mossy_cobblestone_brick_wall",
+		WallBlock::new,
+		BlockBehaviour.Properties.ofFullCopy(MOSSY_COBBLESTONE_BRICKS).forceSolidOn()
 	);
 
 	private ModBlocks() {
@@ -490,6 +522,19 @@ public final class ModBlocks {
 				.sound(SoundType.WOOD)
 				.noOcclusion()
 				.ignitedByLava()
+		);
+	}
+
+	private static Block registerHollowNetherStem(final String name, final MapColor mapColor) {
+		return register(
+			name,
+			HollowLogBlock::new,
+			BlockBehaviour.Properties.of()
+				.mapColor(mapColor)
+				.instrument(NoteBlockInstrument.BASS)
+				.strength(2.0F)
+				.sound(SoundType.STEM)
+				.noOcclusion()
 		);
 	}
 
@@ -583,6 +628,11 @@ public final class ModBlocks {
 		registry.add(HOLLOW_JUNGLE_LOG, 5, 5);
 		registry.add(HOLLOW_ACACIA_LOG, 5, 5);
 		registry.add(HOLLOW_DARK_OAK_LOG, 5, 5);
+		registry.add(HOLLOW_MANGROVE_LOG, 5, 5);
+		registry.add(HOLLOW_CHERRY_LOG, 5, 5);
+		registry.add(HOLLOW_PALE_OAK_LOG, 5, 5);
+		registry.add(HOLLOW_POPLAR_LOG, 5, 5);
+		registry.add(HOLLOW_RUBBER_LOG, 5, 5);
 	}
 
 	private static void registerStripping() {

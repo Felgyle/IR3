@@ -1,0 +1,9 @@
+{
+  "parent": "ir:block/hollow_log_template",
+  "textures": {
+    "0": "ir:block/rubber_log_top",
+    "1": "ir:block/rubber_log",
+    "2": "ir:block/stripped_rubber_log",
+    "particle": "ir:block/rubber_log"
+  }
+}

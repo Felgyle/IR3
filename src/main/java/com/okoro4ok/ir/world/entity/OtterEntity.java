@@ -9,9 +9,11 @@ import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.BlockTags;
@@ -54,6 +56,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.pathfinder.PathType;
@@ -98,6 +101,10 @@ public class OtterEntity extends AbstractCritterEntity {
 		OtterEntity.class,
 		EntityDataSerializers.BOOLEAN
 	);
+	private static final EntityDataAccessor<String> DATA_STORED_STONE = SynchedEntityData.defineId(
+		OtterEntity.class,
+		EntityDataSerializers.STRING
+	);
 
 	private int floatTicks;
 	private int floatCooldown = 120;
@@ -135,6 +142,7 @@ public class OtterEntity extends AbstractCritterEntity {
 		builder.define(DATA_HAS_PEBBLE, false);
 		builder.define(DATA_PEBBLE_VARIANT, 0);
 		builder.define(DATA_LEFT_HANDED, false);
+		builder.define(DATA_STORED_STONE, "");
 	}
 
 	@Override
@@ -143,6 +151,7 @@ public class OtterEntity extends AbstractCritterEntity {
 		output.putBoolean("HasPebble", this.hasPebble());
 		output.putInt("PebbleVariant", this.getPebbleVariant());
 		output.putBoolean("LeftHandedPaw", this.isLeftHandedPaw());
+		output.putString("StoredStone", this.getStoredStoneId());
 	}
 
 	@Override
@@ -151,6 +160,7 @@ public class OtterEntity extends AbstractCritterEntity {
 		this.setHasPebble(input.getBooleanOr("HasPebble", false));
 		this.setPebbleVariant(Mth.clamp(input.getIntOr("PebbleVariant", 0), 0, PEBBLE_VARIANT_COUNT - 1));
 		this.setLeftHandedPaw(input.getBooleanOr("LeftHandedPaw", false));
+		this.setStoredStoneId(input.getStringOr("StoredStone", ""));
 	}
 
 	@Override
@@ -249,6 +259,22 @@ public class OtterEntity extends AbstractCritterEntity {
 		this.entityData.set(DATA_LEFT_HANDED, leftHanded);
 	}
 
+	public String getStoredStoneId() {
+		return this.entityData.get(DATA_STORED_STONE);
+	}
+
+	public void setStoredStoneId(final String stoneId) {
+		this.entityData.set(DATA_STORED_STONE, stoneId == null ? "" : stoneId);
+	}
+
+	public boolean hasStoredStone() {
+		return !this.getStoredStoneId().isEmpty();
+	}
+
+	public boolean canOfferTrade() {
+		return this.hasPebble() || this.hasStoredStone();
+	}
+
 	public ItemStack createPebbleStack() {
 		Item item = switch (this.getPebbleVariant()) {
 			case 1 -> ModItems.THICK_PEBBLE;
@@ -260,11 +286,43 @@ public class OtterEntity extends AbstractCritterEntity {
 	}
 
 	/**
-	 * Returns true ONLY if this otter is the single closest eligible otter (holding a pebble)
+	 * Performs the 2-stage trade with the given stone block item:
+	 * - 1st trade (hasPebble == true): returns the otter's pebble (1 of 4 shapes) and remembers the given stone block.
+	 * - 2nd+ trade (hasStoredStone == true): returns the previously given stone block and remembers the newly given stone block.
+	 */
+	public ItemStack performStoneTrade(final Item givenStoneItem) {
+		Identifier givenId = BuiltInRegistries.ITEM.getKey(givenStoneItem);
+		String givenKey = givenId != null ? givenId.toString() : "minecraft:cobblestone";
+
+		if (this.hasPebble()) {
+			ItemStack reward = this.createPebbleStack();
+			this.setHasPebble(false);
+			this.setStoredStoneId(givenKey);
+			return reward;
+		}
+
+		// 2nd trade: return the stone block that the player gave earlier!
+		String prevKey = this.getStoredStoneId();
+		Item rewardItem = Items.COBBLESTONE;
+		if (!prevKey.isEmpty()) {
+			Identifier parsed = Identifier.tryParse(prevKey);
+			if (parsed != null) {
+				Item lookedUp = BuiltInRegistries.ITEM.getValue(parsed);
+				if (lookedUp != Items.AIR) {
+					rewardItem = lookedUp;
+				}
+			}
+		}
+		this.setStoredStoneId(givenKey);
+		return new ItemStack(rewardItem);
+	}
+
+	/**
+	 * Returns true ONLY if this otter is the single closest eligible trading otter (holding a pebble or stored stone)
 	 * to {@code targetPos} within 12 blocks, preventing an entire pack of otters from crowding the player.
 	 */
 	public boolean isClosestTradingOtterTo(final Vec3 targetPos) {
-		if (!this.hasPebble() || this.hurtTime > 0) {
+		if (!this.canOfferTrade() || this.hurtTime > 0) {
 			return false;
 		}
 		double myDistSq = this.position().distanceToSqr(targetPos);
@@ -273,7 +331,7 @@ public class OtterEntity extends AbstractCritterEntity {
 			this.getBoundingBox().inflate(12.0D, 6.0D, 12.0D),
 			other -> other != this
 				&& other.isAlive()
-				&& other.hasPebble()
+				&& other.canOfferTrade()
 				&& other.hurtTime <= 0
 				&& !other.isInWater()
 		);
@@ -287,8 +345,8 @@ public class OtterEntity extends AbstractCritterEntity {
 	}
 
 	/**
-	 * Matches any stone-like block (cobblestone, stone, smooth stone, diorite, andesite, granite,
-	 * deepslate, stone bricks, cobblestone bricks, etc.) — excluding our own decorative pebbles!
+	 * Matches ANY stone block in Minecraft or mods (by stone tags, BASEDRUM stone instrument, or stone sound types),
+	 * excluding only our own tiny decorative pebbles.
 	 */
 	public static boolean isTradeableStone(final ItemStack stack) {
 		if (stack.isEmpty() || !(stack.getItem() instanceof BlockItem blockItem)) {
@@ -302,25 +360,30 @@ public class OtterEntity extends AbstractCritterEntity {
 			return false;
 		}
 		BlockState state = block.defaultBlockState();
-		return state.is(BlockTags.BASE_STONE_OVERWORLD)
+		SoundType sound = state.getSoundType();
+		return state.instrument() == NoteBlockInstrument.BASEDRUM
+			|| state.is(BlockTags.BASE_STONE_OVERWORLD)
 			|| state.is(BlockTags.BASE_STONE_NETHER)
 			|| state.is(BlockTags.STONE_BRICKS)
-			|| block == Blocks.COBBLESTONE
-			|| block == Blocks.MOSSY_COBBLESTONE
-			|| block == Blocks.SMOOTH_STONE
-			|| block == Blocks.COBBLED_DEEPSLATE
-			|| block == Blocks.POLISHED_DIORITE
-			|| block == Blocks.POLISHED_ANDESITE
-			|| block == Blocks.POLISHED_GRANITE
-			|| block == Blocks.POLISHED_DEEPSLATE
-			|| block == Blocks.BLACKSTONE
-			|| block == Blocks.BASALT
-			|| block == Blocks.SMOOTH_BASALT
-			|| block == Blocks.CALCITE
-			|| block == Blocks.DRIPSTONE_BLOCK
-			|| block == ModBlocks.COBBLESTONE_BRICKS
-			|| block == ModBlocks.MOSSY_COBBLESTONE_BRICKS
-			|| state.instrument() == NoteBlockInstrument.BASEDRUM;
+			|| state.is(BlockTags.STONE_ORE_REPLACEABLES)
+			|| state.is(BlockTags.DEEPSLATE_ORE_REPLACEABLES)
+			|| state.is(BlockTags.WALLS)
+			|| state.is(BlockTags.TERRACOTTA)
+			|| sound == SoundType.STONE
+			|| sound == SoundType.DEEPSLATE
+			|| sound == SoundType.POLISHED_DEEPSLATE
+			|| sound == SoundType.DEEPSLATE_BRICKS
+			|| sound == SoundType.DEEPSLATE_TILES
+			|| sound == SoundType.TUFF
+			|| sound == SoundType.TUFF_BRICKS
+			|| sound == SoundType.POLISHED_TUFF
+			|| sound == SoundType.CALCITE
+			|| sound == SoundType.BASALT
+			|| sound == SoundType.NETHERRACK
+			|| sound == SoundType.NETHER_BRICKS
+			|| sound == SoundType.DRIPSTONE_BLOCK
+			|| sound == SoundType.MUD_BRICKS
+			|| sound == SoundType.LODESTONE;
 	}
 
 	@Override
@@ -411,22 +474,22 @@ public class OtterEntity extends AbstractCritterEntity {
 	public InteractionResult mobInteract(final Player player, final InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
 
-		// Right-click trade: take ONLY 1 stone block and hand over the otter's pebble!
-		if (this.hasPebble() && isTradeableStone(stack)) {
+		// Right-click 2-stage trade: take ONLY 1 stone block and hand over the otter's pebble (1st trade) or previously given stone (2nd trade)!
+		if (this.canOfferTrade() && isTradeableStone(stack)) {
 			if (!this.level().isClientSide()) {
+				Item givenItem = stack.getItem();
 				if (!player.getAbilities().instabuild) {
 					stack.shrink(1);
 				}
-				ItemStack pebbleStack = this.createPebbleStack();
-				this.setHasPebble(false);
+				ItemStack rewardStack = this.performStoneTrade(givenItem);
 				this.setBegging(false);
-				if (!player.getInventory().add(pebbleStack)) {
+				if (!player.getInventory().add(rewardStack)) {
 					ItemEntity overflow = new ItemEntity(
 						this.level(),
 						player.getX(),
 						player.getY() + 0.3D,
 						player.getZ(),
-						pebbleStack
+						rewardStack
 					);
 					overflow.setPickUpDelay(0);
 					this.level().addFreshEntity(overflow);
@@ -529,7 +592,7 @@ public class OtterEntity extends AbstractCritterEntity {
 
 		@Override
 		public boolean canUse() {
-			if (this.otter.isInWater() || this.otter.hurtTime > 0 || this.otter.isEating() || !this.otter.hasPebble()) {
+			if (this.otter.isInWater() || this.otter.hurtTime > 0 || this.otter.isEating() || !this.otter.canOfferTrade()) {
 				return false;
 			}
 			if (this.otter.isBabyTooFarFromParent(3.2D)) {
@@ -549,7 +612,7 @@ public class OtterEntity extends AbstractCritterEntity {
 				&& this.player.isAlive()
 				&& !this.otter.isInWater()
 				&& this.otter.hurtTime <= 0
-				&& this.otter.hasPebble()
+				&& this.otter.canOfferTrade()
 				&& !this.otter.isBabyTooFarFromParent(3.6D)
 				&& this.otter.distanceToSqr(this.player) <= (BEG_RANGE + 1.5D) * (BEG_RANGE + 1.5D)
 				&& isPlayerHoldingStone(this.player)
@@ -624,7 +687,7 @@ public class OtterEntity extends AbstractCritterEntity {
 
 		@Override
 		public boolean canUse() {
-			if (this.otter.hurtTime > 0 || !this.otter.hasPebble()) {
+			if (this.otter.hurtTime > 0 || this.otter.isEating() || !this.otter.canOfferTrade()) {
 				return false;
 			}
 			ItemEntity found = this.findNearbyDroppedStone();
@@ -640,7 +703,7 @@ public class OtterEntity extends AbstractCritterEntity {
 			return this.targetStone != null
 				&& this.targetStone.isAlive()
 				&& !this.targetStone.getItem().isEmpty()
-				&& this.otter.hasPebble()
+				&& this.otter.canOfferTrade()
 				&& this.ticks < 120
 				&& this.otter.distanceToSqr(this.targetStone) <= (SEARCH_RANGE + 2.0D) * (SEARCH_RANGE + 2.0D)
 				&& this.otter.isClosestTradingOtterTo(this.targetStone.position());
@@ -678,6 +741,7 @@ public class OtterEntity extends AbstractCritterEntity {
 		private void completeTrade(final ItemEntity stoneEntity) {
 			// Consume ONLY 1 stone from the dropped stack!
 			ItemStack stack = stoneEntity.getItem();
+			Item givenItem = stack.getItem();
 			if (stack.getCount() <= 1) {
 				stoneEntity.discard();
 			} else {
@@ -685,30 +749,29 @@ public class OtterEntity extends AbstractCritterEntity {
 				stoneEntity.setItem(stack);
 			}
 
-			// Toss the otter's prized pebble toward the nearest player!
-			ItemStack pebbleStack = this.otter.createPebbleStack();
-			this.otter.setHasPebble(false);
+			// 1st trade -> tosses its pebble; 2nd+ trade -> returns the stone block previously given by player!
+			ItemStack rewardStack = this.otter.performStoneTrade(givenItem);
 
 			Level level = this.otter.level();
-			ItemEntity droppedPebble = new ItemEntity(
+			ItemEntity droppedReward = new ItemEntity(
 				level,
 				this.otter.getX(),
 				this.otter.getY() + 0.35D,
 				this.otter.getZ(),
-				pebbleStack
+				rewardStack
 			);
 			Player nearestPlayer = level.getNearestPlayer(this.otter, 10.0D);
 			if (nearestPlayer != null) {
 				Vec3 toPlayer = nearestPlayer.position().add(0.0D, 0.5D, 0.0D).subtract(this.otter.position());
 				double hLen = Math.max(0.001D, Math.hypot(toPlayer.x, toPlayer.z));
 				double speed = Mth.clamp(hLen * 0.075D, 0.16D, 0.36D);
-				droppedPebble.setDeltaMovement((toPlayer.x / hLen) * speed, 0.24D, (toPlayer.z / hLen) * speed);
+				droppedReward.setDeltaMovement((toPlayer.x / hLen) * speed, 0.24D, (toPlayer.z / hLen) * speed);
 			} else {
 				Vec3 look = this.otter.getLookAngle();
-				droppedPebble.setDeltaMovement(look.x * 0.22D, 0.24D, look.z * 0.22D);
+				droppedReward.setDeltaMovement(look.x * 0.22D, 0.24D, look.z * 0.22D);
 			}
-			droppedPebble.setPickUpDelay(10);
-			level.addFreshEntity(droppedPebble);
+			droppedReward.setPickUpDelay(10);
+			level.addFreshEntity(droppedReward);
 			this.otter.celebrateTrade();
 		}
 

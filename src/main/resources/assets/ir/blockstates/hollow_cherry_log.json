@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "ir:block/hollow_cherry_log",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "ir:block/hollow_cherry_log"
+    },
+    "axis=z": {
+      "model": "ir:block/hollow_cherry_log",
+      "x": 90
+    }
+  }
+}

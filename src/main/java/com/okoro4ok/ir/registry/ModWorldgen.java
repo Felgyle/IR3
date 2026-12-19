@@ -125,6 +125,26 @@ public final class ModWorldgen {
 		Registries.PLACED_FEATURE,
 		IndustrialReNew.id("hollow_dark_oak_log")
 	);
+	public static final ResourceKey<PlacedFeature> HOLLOW_MANGROVE_LOG_PLACED = ResourceKey.create(
+		Registries.PLACED_FEATURE,
+		IndustrialReNew.id("hollow_mangrove_log")
+	);
+	public static final ResourceKey<PlacedFeature> HOLLOW_CHERRY_LOG_PLACED = ResourceKey.create(
+		Registries.PLACED_FEATURE,
+		IndustrialReNew.id("hollow_cherry_log")
+	);
+	public static final ResourceKey<PlacedFeature> HOLLOW_PALE_OAK_LOG_PLACED = ResourceKey.create(
+		Registries.PLACED_FEATURE,
+		IndustrialReNew.id("hollow_pale_oak_log")
+	);
+	public static final ResourceKey<PlacedFeature> HOLLOW_POPLAR_LOG_PLACED = ResourceKey.create(
+		Registries.PLACED_FEATURE,
+		IndustrialReNew.id("hollow_poplar_log")
+	);
+	public static final ResourceKey<PlacedFeature> HOLLOW_RUBBER_LOG_PLACED = ResourceKey.create(
+		Registries.PLACED_FEATURE,
+		IndustrialReNew.id("hollow_rubber_log")
+	);
 
 	private ModWorldgen() {
 	}
@@ -196,6 +216,31 @@ public final class ModWorldgen {
 			BiomeSelectors.includeByKey(Biomes.DARK_FOREST),
 			GenerationStep.Decoration.VEGETAL_DECORATION,
 			HOLLOW_DARK_OAK_LOG_PLACED
+		);
+		BiomeModifications.addFeature(
+			BiomeSelectors.includeByKey(Biomes.MANGROVE_SWAMP),
+			GenerationStep.Decoration.VEGETAL_DECORATION,
+			HOLLOW_MANGROVE_LOG_PLACED
+		);
+		BiomeModifications.addFeature(
+			BiomeSelectors.includeByKey(Biomes.CHERRY_GROVE),
+			GenerationStep.Decoration.VEGETAL_DECORATION,
+			HOLLOW_CHERRY_LOG_PLACED
+		);
+		BiomeModifications.addFeature(
+			BiomeSelectors.includeByKey(Biomes.PALE_GARDEN),
+			GenerationStep.Decoration.VEGETAL_DECORATION,
+			HOLLOW_PALE_OAK_LOG_PLACED
+		);
+		BiomeModifications.addFeature(
+			BiomeSelectors.includeByKey(Biomes.DAPPLED_FOREST, Biomes.FOREST),
+			GenerationStep.Decoration.VEGETAL_DECORATION,
+			HOLLOW_POPLAR_LOG_PLACED
+		);
+		BiomeModifications.addFeature(
+			BiomeSelectors.includeByKey(Biomes.SWAMP, Biomes.MANGROVE_SWAMP, Biomes.JUNGLE, Biomes.SPARSE_JUNGLE),
+			GenerationStep.Decoration.VEGETAL_DECORATION,
+			HOLLOW_RUBBER_LOG_PLACED
 		);
 
 		BiomeModifications.addSpawn(

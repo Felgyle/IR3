@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "hollow_logs",
+  "pattern": [
+    " # ",
+    "# #",
+    " # "
+  ],
+  "key": {
+    "#": "minecraft:poplar_log"
+  },
+  "result": {
+    "id": "ir:hollow_poplar_log",
+    "count": 4
+  }
+}

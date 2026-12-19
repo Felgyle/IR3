@@ -24,7 +24,11 @@
     "ir:elongated_pebble",
     "ir:cobblestone_bricks",
     "ir:cobblestone_brick_stairs",
+    "ir:cobblestone_brick_slab",
+    "ir:cobblestone_brick_wall",
     "ir:mossy_cobblestone_bricks",
-    "ir:mossy_cobblestone_brick_stairs"
+    "ir:mossy_cobblestone_brick_stairs",
+    "ir:mossy_cobblestone_brick_slab",
+    "ir:mossy_cobblestone_brick_wall"
   ]
 }

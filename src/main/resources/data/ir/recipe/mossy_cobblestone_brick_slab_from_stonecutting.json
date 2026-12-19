@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ir:mossy_cobblestone_bricks",
+  "result": {
+    "id": "ir:mossy_cobblestone_brick_slab",
+    "count": 2
+  }
+}

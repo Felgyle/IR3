@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ir:block/mossy_cobblestone_brick_slab"
+    },
+    "type=double": {
+      "model": "ir:block/mossy_cobblestone_bricks"
+    },
+    "type=top": {
+      "model": "ir:block/mossy_cobblestone_brick_slab_top"
+    }
+  }
+}
