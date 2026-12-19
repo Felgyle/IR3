@@ -5,7 +5,7 @@
 	"name": "${mod_name}",
 	"description": "",
 	"authors": [
-		"Okoro4ok"
+		"Felgyle"
 	],
 	"license": "MIT",
 	"icon": "assets/${mod_id}/icon.png",
