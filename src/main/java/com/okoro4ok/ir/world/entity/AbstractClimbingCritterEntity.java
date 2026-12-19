@@ -13,6 +13,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
@@ -74,10 +75,15 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 	private int ticksUntilNextOuting;
 	private int homeScanCooldown;
 
-	// Server-side climbing control flags
+	// Server-side climbing control flags & anti-spin / stall monitor
 	private boolean perchedOnTrunk;
 	private boolean goalClimbingActive;
 	private boolean hollowLogGoalActive;
+	private float antiSpinLastYaw;
+	private float antiSpinAccumYaw;
+	private Vec3 antiSpinAnchorPos = Vec3.ZERO;
+	private int antiSpinTicks;
+	private int antiSpinPauseTicks;
 
 	// Client-side smoothed wall & ceiling climbing animation state
 	private float prevClimbAmount;
@@ -96,6 +102,8 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 
 	protected AbstractClimbingCritterEntity(final EntityType<? extends Animal> entityType, final Level level) {
 		super(entityType, level);
+		// Smooth turn-rate MoveControl prevents violent 90-deg/tick waypoint spinning at block corners
+		this.moveControl = new SmoothCritterMoveControl(this);
 		// Allow smooth ground pathfinding across tree foliage (#minecraft:leaves)
 		this.setPathfindingMalus(PathType.LEAVES, 0.0F);
 		this.ticksUntilNextOuting = 240 + this.random.nextInt(320);
@@ -521,11 +529,94 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			this.tickHollowLogMaintenance();
 			this.tickDailyTreeSchedule();
 			this.enforceClimbingContactInvariant();
+			this.tickAntiSpinMonitor();
 			if (this.isClimbing() && ((this.tickCount + this.getId()) & 1) == 0) {
 				this.pushApartClimbingNeighbors();
 			}
 		} else {
 			this.updateClientClimbInterpolation();
+		}
+	}
+
+	/**
+	 * Smart anti-spin watchdog: detects if vanilla pathfinding/MoveControl ever gets caught orbiting a
+	 * corner or waypoint (accumulating > 210 deg of yaw rotation while moving < 0.35 blocks over 14 ticks)
+	 * and cleanly cancels the stuck path so critters NEVER spin in circles!
+	 */
+	private void tickAntiSpinMonitor() {
+		if (this.antiSpinPauseTicks > 0) {
+			this.antiSpinPauseTicks--;
+		}
+		if (this.isClimbing() || this.isInsideHollowLog() || this.isActivelyHunting() || !this.getNavigation().isInProgress()) {
+			this.antiSpinTicks = 0;
+			this.antiSpinAccumYaw = 0.0F;
+			this.antiSpinLastYaw = this.getYRot();
+			this.antiSpinAnchorPos = this.position();
+			return;
+		}
+		if (this.antiSpinTicks == 0) {
+			this.antiSpinLastYaw = this.getYRot();
+			this.antiSpinAnchorPos = this.position();
+		}
+		float yawDelta = Math.abs(Mth.wrapDegrees(this.getYRot() - this.antiSpinLastYaw));
+		this.antiSpinAccumYaw += yawDelta;
+		this.antiSpinLastYaw = this.getYRot();
+		this.antiSpinTicks++;
+
+		if (this.antiSpinTicks >= 14) {
+			double movedSq = this.position().distanceToSqr(this.antiSpinAnchorPos);
+			if (movedSq < 0.14D && this.antiSpinAccumYaw > 190.0F) {
+				// Caught spinning in place at a corner/waypoint -> immediately stop the broken path!
+				this.getNavigation().stop();
+				this.antiSpinPauseTicks = 20;
+			}
+			this.antiSpinTicks = 0;
+			this.antiSpinAccumYaw = 0.0F;
+			this.antiSpinAnchorPos = this.position();
+		}
+	}
+
+	public boolean isAntiSpinCoolingDown() {
+		return this.antiSpinPauseTicks > 0;
+	}
+
+	/**
+	 * Smooth turn-rate MoveControl (max 24 deg/tick instead of vanilla 90 deg/tick) so critters turn naturally
+	 * and never violently spin in place when rounding corners or approaching narrow entrances.
+	 */
+	private static final class SmoothCritterMoveControl extends MoveControl {
+		private SmoothCritterMoveControl(final AbstractClimbingCritterEntity mob) {
+			super(mob);
+		}
+
+		@Override
+		public void tick() {
+			if (this.operation == Operation.MOVE_TO) {
+				this.operation = Operation.WAIT;
+				double dx = this.wantedX - this.mob.getX();
+				double dz = this.wantedZ - this.mob.getZ();
+				double dy = this.wantedY - this.mob.getY();
+				double horizSq = dx * dx + dz * dz;
+				if (horizSq < 0.025D) {
+					this.mob.setZza(0.0F);
+					return;
+				}
+				float targetYaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
+				float yawDiff = Math.abs(Mth.wrapDegrees(targetYaw - this.mob.getYRot()));
+				this.mob.setYRot(this.rotlerp(this.mob.getYRot(), targetYaw, 24.0F));
+				float speed = (float) (this.speedModifier * this.mob.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED));
+				// Slow forward speed slightly while making a sharp turn so the critter pivots cleanly instead of orbiting!
+				if (yawDiff > 55.0F) {
+					speed *= 0.45F;
+				}
+				this.mob.setSpeed(speed);
+				if (dy > this.mob.maxUpStep() && horizSq < Math.max(1.0F, this.mob.getBbWidth())) {
+					this.mob.getJumpControl().jump();
+					this.operation = Operation.JUMPING;
+				}
+			} else {
+				super.tick();
+			}
 		}
 	}
 
@@ -1292,6 +1383,11 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			double horizDistSq = (sx - this.mob.getX()) * (sx - this.mob.getX()) + (sz - this.mob.getZ()) * (sz - this.mob.getZ());
 			double dy = Math.abs(this.standBase.getY() - this.mob.getY());
 
+			if (this.mob.isAntiSpinCoolingDown()) {
+				this.stuckTicks = 99;
+				return;
+			}
+
 			if (this.phaseTicks % 10 == 0) {
 				if (this.mob.position().distanceToSqr(this.lastProgressPos) < 0.04D) {
 					this.stuckTicks += 10;
@@ -1301,7 +1397,11 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				}
 			}
 
-			if ((horizDistSq <= 0.45D && dy <= 0.75D) || this.mob.hasAdjacentClimbableSurface(this.climbDir)) {
+			// Zero dead-zone: transition smoothly once within 0.85 blocks (or done within 1.02 blocks),
+			// otherwise if navigation gave up farther away, abort immediately instead of spinning!
+			if ((horizDistSq <= 0.72D && dy <= 0.75D)
+				|| (this.mob.getNavigation().isDone() && horizDistSq <= 1.05D && dy <= 0.75D)
+				|| this.mob.hasAdjacentClimbableSurface(this.climbDir)) {
 				this.mob.getNavigation().stop();
 				this.mob.setGoalClimbingActive(true);
 				this.phase = Phase.CLIMB_UP;
@@ -1311,10 +1411,11 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				return;
 			}
 
-			if (this.phaseTicks % 20 == 0) {
+			if (this.mob.getNavigation().isDone()) {
+				// Path ended too far away -> blocked; abort cleanly right away!
+				this.stuckTicks = 99;
+			} else if (this.phaseTicks % 24 == 0) {
 				this.navigateToStandPos();
-			} else if (this.mob.getNavigation().isDone() && horizDistSq > 0.65D) {
-				this.stuckTicks += 10;
 			}
 		}
 
@@ -1911,7 +2012,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			if (bestStand == null || bestDir == null) {
 				return false;
 			}
-			if (bestDistSq > 2.25D) {
+			if (bestDistSq > 1.20D || Math.abs(bestStand.getY() - origin.getY()) > 0) {
 				Path path = this.mob.getNavigation().createPath(bestStand, 0);
 				if (path == null || !path.canReach()) {
 					return false;
@@ -2005,7 +2106,8 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			this.verticalClimbDir = null;
 
 			if (axis == Direction.Axis.Y) {
-				boolean topReachable = entrance.distSqr(this.mob.blockPosition()) <= 2.25D;
+				boolean topReachable = entrance.distSqr(this.mob.blockPosition()) <= 1.20D
+					&& entrance.getY() == this.mob.blockPosition().getY();
 				if (!topReachable) {
 					Path topPath = this.mob.getNavigation().createPath(entrance, 0);
 					topReachable = topPath != null && topPath.canReach();
@@ -2014,8 +2116,8 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 					return false;
 				}
 			} else {
-				boolean directlyNear = entrance.distSqr(this.mob.blockPosition()) <= 2.25D
-					&& Math.abs(entrance.getY() - this.mob.blockPosition().getY()) <= 1;
+				boolean directlyNear = entrance.distSqr(this.mob.blockPosition()) <= 1.20D
+					&& entrance.getY() == this.mob.blockPosition().getY();
 				if (!directlyNear) {
 					Path path = this.mob.getNavigation().createPath(entrance, 0);
 					if (path == null || !path.canReach()) {
@@ -2128,6 +2230,10 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			if (dest == null) {
 				return;
 			}
+			if (this.mob.isAntiSpinCoolingDown()) {
+				this.stuckTicks = 99;
+				return;
+			}
 			double tx = dest.getX() + 0.5D;
 			double ty = dest.getY();
 			double tz = dest.getZ() + 0.5D;
@@ -2143,7 +2249,8 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				}
 			}
 
-			if (horizDistSq <= 0.45D && dy <= 0.75D) {
+			if ((horizDistSq <= 0.72D && dy <= 0.75D)
+				|| (this.mob.getNavigation().isDone() && horizDistSq <= 1.05D && dy <= 0.75D)) {
 				this.mob.getNavigation().stop();
 				this.phaseTicks = 0;
 				this.stuckTicks = 0;
@@ -2154,10 +2261,10 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				return;
 			}
 
-			if (this.phaseTicks % 20 == 0) {
+			if (this.mob.getNavigation().isDone()) {
+				this.stuckTicks = 99;
+			} else if (this.phaseTicks % 24 == 0) {
 				this.navigateToApproach();
-			} else if (this.mob.getNavigation().isDone() && horizDistSq > 0.65D) {
-				this.stuckTicks += 10;
 			}
 		}
 
@@ -2269,12 +2376,14 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			double latErr = (this.logAxis == Direction.Axis.X) ? (centerZ - this.mob.getZ()) : (centerX - this.mob.getX());
 			double axisErr = (this.logAxis == Direction.Axis.X) ? (centerX - this.mob.getX()) : (centerZ - this.mob.getZ());
 
-			if (!inLogBlock && Math.abs(latErr) > 0.05D) {
+			// Always face smoothly toward the hollow log center along the tunnel axis (never jitter 90 deg laterally!)
+			this.faceMotionSmooth(centerX - this.mob.getX(), centerZ - this.mob.getZ());
+
+			if (!inLogBlock && Math.abs(latErr) > 0.06D) {
 				double corr = Mth.clamp(latErr * 0.48D, -0.11D, 0.11D);
 				double vx = (this.logAxis == Direction.Axis.X) ? 0.0D : corr;
 				double vz = (this.logAxis == Direction.Axis.X) ? corr : 0.0D;
 				this.mob.setDeltaMovement(vx, this.mob.getDeltaMovement().y, vz);
-				this.faceMotion(vx, vz);
 				return;
 			}
 
@@ -2302,7 +2411,6 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				}
 			}
 			this.mob.setDeltaMovement(vx, Math.min(0.0D, this.mob.getDeltaMovement().y), vz);
-			this.faceMotion(vx, vz);
 		}
 
 		private void tickLiveInside() {
@@ -2329,10 +2437,10 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 				return;
 			}
 
-			// Horizontal hollow log: cozy floor resting & smooth centered crawling along connected hollow logs!
+			// Horizontal hollow log: cozy motionless resting & smooth centered crawling along connected hollow logs!
 			this.mob.clearAllClimbingState();
 			BlockPos targetPos = this.activeInteriorPos != null ? this.activeInteriorPos : this.logPos;
-			if (this.interiorActionTicks >= 70) {
+			if (this.interiorActionTicks >= 80) {
 				this.interiorActionTicks = 0;
 				BlockPos neighbor = this.pickConnectedTunnelNeighbor(targetPos);
 				if (neighbor != null) {
@@ -2346,15 +2454,22 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			double latErr = (this.logAxis == Direction.Axis.X) ? (targetZ - this.mob.getZ()) : (targetX - this.mob.getX());
 			double axisErr = (this.logAxis == Direction.Axis.X) ? (targetX - this.mob.getX()) : (targetZ - this.mob.getZ());
 
-			double forward = Math.abs(axisErr) > 0.12D
+			// Once peacefully centered in the hollow log, sit completely still (zero micro-jitter / zero spinning!)
+			if (Math.abs(axisErr) <= 0.14D && Math.abs(latErr) <= 0.08D) {
+				this.mob.setDeltaMovement(0.0D, this.mob.getDeltaMovement().y * 0.35D, 0.0D);
+				return;
+			}
+
+			double forward = Math.abs(axisErr) > 0.14D
 				? Math.signum(axisErr) * Math.min(0.08D, Math.abs(axisErr) * 0.28D)
 				: 0.0D;
-			double lateralCorr = Mth.clamp(latErr * 0.42D, -0.06D, 0.06D);
+			double lateralCorr = Math.abs(latErr) > 0.05D ? Mth.clamp(latErr * 0.40D, -0.06D, 0.06D) : 0.0D;
 			double vx = (this.logAxis == Direction.Axis.X) ? forward : lateralCorr;
 			double vz = (this.logAxis == Direction.Axis.X) ? lateralCorr : forward;
 			this.mob.setDeltaMovement(vx, this.mob.getDeltaMovement().y * 0.35D, vz);
-			if (Math.abs(forward) > 0.015D) {
-				this.faceMotion(vx, vz);
+			if (Math.abs(forward) > 0.02D) {
+				// Face strictly along the tunnel travel direction (never turn 90 deg sideways!)
+				this.faceMotionSmooth(this.logAxis == Direction.Axis.X ? forward : 0.0D, this.logAxis == Direction.Axis.Z ? forward : 0.0D);
 			}
 		}
 
@@ -2468,15 +2583,16 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			double vx = (this.logAxis == Direction.Axis.X) ? forward : lateralCorr;
 			double vz = (this.logAxis == Direction.Axis.X) ? lateralCorr : forward;
 			this.mob.setDeltaMovement(vx, Math.min(0.0D, this.mob.getDeltaMovement().y), vz);
-			this.faceMotion(vx, vz);
+			this.faceMotionSmooth(this.logAxis == Direction.Axis.X ? forward : 0.0D, this.logAxis == Direction.Axis.Z ? forward : 0.0D);
 		}
 
-		private void faceMotion(final double vx, final double vz) {
-			if (vx * vx + vz * vz > 1.0E-5D) {
-				float yaw = (float) (Mth.atan2(vz, vx) * Mth.RAD_TO_DEG) - 90.0F;
-				this.mob.setYRot(yaw);
-				this.mob.yBodyRot = yaw;
-				this.mob.yHeadRot = yaw;
+		private void faceMotionSmooth(final double vx, final double vz) {
+			if (vx * vx + vz * vz > 1.0E-4D) {
+				float targetYaw = (float) (Mth.atan2(vz, vx) * Mth.RAD_TO_DEG) - 90.0F;
+				float nextYaw = Mth.approachDegrees(this.mob.getYRot(), targetYaw, 18.0F);
+				this.mob.setYRot(nextYaw);
+				this.mob.yBodyRot = nextYaw;
+				this.mob.yHeadRot = nextYaw;
 			}
 		}
 

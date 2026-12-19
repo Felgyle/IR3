@@ -640,12 +640,16 @@ public class GeckoEntity extends AbstractClimbingCritterEntity {
 		private HomeTreeStrollGoal(final GeckoEntity gecko, final double speed) {
 			super(gecko, speed);
 			this.gecko = gecko;
-			this.setInterval(24);
+			this.setInterval(50);
 		}
 
 		@Override
 		public boolean canUse() {
-			if (this.gecko.isBadWeather() || this.gecko.isClimbing() || this.gecko.isInsideHollowLog() || this.gecko.isHollowLogGoalActive()) {
+			if (this.gecko.isBadWeather()
+				|| this.gecko.isClimbing()
+				|| this.gecko.isInsideHollowLog()
+				|| this.gecko.isHollowLogGoalActive()
+				|| this.gecko.isAntiSpinCoolingDown()) {
 				return false;
 			}
 			return super.canUse();
@@ -657,6 +661,7 @@ public class GeckoEntity extends AbstractClimbingCritterEntity {
 				&& !this.gecko.isClimbing()
 				&& !this.gecko.isInsideHollowLog()
 				&& !this.gecko.isHollowLogGoalActive()
+				&& !this.gecko.isAntiSpinCoolingDown()
 				&& super.canContinueToUse();
 		}
 
@@ -668,17 +673,20 @@ public class GeckoEntity extends AbstractClimbingCritterEntity {
 				double distSq = this.gecko.position().distanceToSqr(homeCenter);
 				if (distSq > 9.0D * 9.0D) {
 					Vec3 towardsHome = DefaultRandomPos.getPosTowards(this.gecko, 8, 4, homeCenter, Mth.HALF_PI);
-					if (towardsHome != null) {
+					if (towardsHome != null && towardsHome.distanceToSqr(this.gecko.position()) >= 4.0D) {
 						return towardsHome;
 					}
 				}
-				// Pick a playful scurry spot within ~7 blocks of the home tree
+				// Pick a clean scurry spot at least 2 blocks away so the gecko never tries to walk 0.3 blocks in place!
 				Vec3 aroundHome = DefaultRandomPos.getPosTowards(this.gecko, 7, 3, homeCenter, Mth.PI);
-				if (aroundHome != null && aroundHome.distanceToSqr(homeCenter) <= 9.5D * 9.5D) {
+				if (aroundHome != null
+					&& aroundHome.distanceToSqr(homeCenter) <= 9.5D * 9.5D
+					&& aroundHome.distanceToSqr(this.gecko.position()) >= 4.0D) {
 					return aroundHome;
 				}
 			}
-			return super.getPosition();
+			Vec3 pos = super.getPosition();
+			return (pos != null && pos.distanceToSqr(this.gecko.position()) >= 4.0D) ? pos : null;
 		}
 	}
 }

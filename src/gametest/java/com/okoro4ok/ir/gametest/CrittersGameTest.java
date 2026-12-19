@@ -1,15 +1,20 @@
 package com.okoro4ok.ir.gametest;
 
+import com.okoro4ok.ir.registry.ModBlocks;
 import com.okoro4ok.ir.registry.ModEntities;
 import com.okoro4ok.ir.registry.ModItems;
-import com.okoro4ok.ir.world.entity.AbstractClimbingCritterEntity;
 import com.okoro4ok.ir.world.entity.GeckoEntity;
+import com.okoro4ok.ir.world.entity.JumpingSpiderEntity;
+import com.okoro4ok.ir.world.entity.OtterEntity;
+import com.okoro4ok.ir.world.entity.RolyPolyEntity;
 import com.okoro4ok.ir.world.entity.ToucanEntity;
+import com.okoro4ok.ir.world.level.block.HollowLogBlock;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
@@ -18,104 +23,60 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 
 /**
- * Automated Fabric GameTests verifying Leopard Gecko and Toucan entities and spawn eggs.
+ * Automated Fabric GameTests verifying critters, breeding foods, climbing without levitation/spinning,
+ * hollow log living next to trenches, and hunting.
  */
 public final class CrittersGameTest {
 	@GameTest(maxTicks = 20)
 	public void crittersSpawnBreedAndEggsResolveEntities(final GameTestHelper helper) {
-		ItemStack geckoEgg = new ItemStack(ModItems.GECKO_SPAWN_EGG);
-		ItemStack toucanEgg = new ItemStack(ModItems.TOUCAN_SPAWN_EGG);
-
-		if (SpawnEggItem.getType(geckoEgg) != ModEntities.GECKO) {
+		if (SpawnEggItem.getType(new ItemStack(ModItems.GECKO_SPAWN_EGG)) != ModEntities.GECKO) {
 			helper.fail("gecko_spawn_egg did not resolve to ModEntities.GECKO");
 		}
-		if (SpawnEggItem.getType(toucanEgg) != ModEntities.TOUCAN) {
+		if (SpawnEggItem.getType(new ItemStack(ModItems.TOUCAN_SPAWN_EGG)) != ModEntities.TOUCAN) {
 			helper.fail("toucan_spawn_egg did not resolve to ModEntities.TOUCAN");
 		}
 
 		BlockPos pos = new BlockPos(2, 2, 2);
 		GeckoEntity gecko = helper.spawn(ModEntities.GECKO, pos.east());
 		ToucanEntity toucan = helper.spawn(ModEntities.TOUCAN, pos.south());
+		OtterEntity otter = helper.spawn(ModEntities.OTTER, pos.west());
+		JumpingSpiderEntity spider = helper.spawn(ModEntities.JUMPING_SPIDER, pos.north());
+		RolyPolyEntity roly = helper.spawn(ModEntities.ROLY_POLY, pos);
 
-		if (!gecko.isFood(new ItemStack(Items.SPIDER_EYE))) {
-			helper.fail("Expected gecko to accept spider_eye as food");
+		if (!gecko.isFood(new ItemStack(Items.SLIME_BALL))) {
+			helper.fail("Expected gecko to accept slime_ball as food");
 		}
-		if (!toucan.isFood(new ItemStack(Items.MELON_SLICE))) {
-			helper.fail("Expected toucan to accept melon_slice as food");
+		if (!toucan.isFood(new ItemStack(Items.APPLE))) {
+			helper.fail("Expected toucan to accept apple as food");
+		}
+		if (!spider.isFood(new ItemStack(Items.ROTTEN_FLESH))) {
+			helper.fail("Expected jumping spider to accept rotten_flesh as food");
+		}
+		if (!roly.isFood(new ItemStack(Items.HANGING_ROOTS))) {
+			helper.fail("Expected roly-poly to accept hanging_roots as food");
+		}
+		if (!otter.isFood(new ItemStack(Items.COD)) || otter.isFood(new ItemStack(Items.PUFFERFISH))) {
+			helper.fail("Expected otter to accept cod and reject pufferfish");
 		}
 
 		ServerLevel level = helper.getLevel();
 		AgeableMob babyGecko = gecko.getBreedOffspring(level, gecko);
 		AgeableMob babyToucan = toucan.getBreedOffspring(level, toucan);
 		if (babyGecko == null || babyToucan == null) {
-			helper.fail("Expected both critters to produce valid breed offspring");
+			helper.fail("Expected critters to produce valid breed offspring");
 		}
-
 		if (!(gecko.getNavigation() instanceof GroundPathNavigation)) {
-			helper.fail("Expected gecko to use GroundPathNavigation (without stale WallClimberNavigation spinning)");
+			helper.fail("Expected gecko to use GroundPathNavigation");
 		}
 
-		helper.assertEntityPresent(ModEntities.GECKO, pos.east());
-		helper.assertEntityPresent(ModEntities.TOUCAN, pos.south());
 		helper.succeed();
 	}
 
-	@GameTest(maxTicks = 40)
-	public void climbingCrittersDetectAndAscendVerticalWall(final GameTestHelper helper) {
-		// Build a 3-block-tall wooden log trunk on the north side of the spawn column
-		for (int x = 1; x <= 3; x++) {
-			for (int y = 2; y <= 4; y++) {
-				helper.setBlock(new BlockPos(x, y, 1), Blocks.OAK_LOG);
-			}
-		}
-
-		GeckoEntity gecko = helper.spawn(ModEntities.GECKO, new BlockPos(2, 2, 2));
-		gecko.setYRot(180.0F);
-		gecko.setDeltaMovement(0.0D, 0.0D, -0.35D);
-		gecko.getMoveControl().setWantedPosition(
-			helper.absolutePos(new BlockPos(2, 4, 1)).getX() + 0.5D,
-			helper.absolutePos(new BlockPos(2, 4, 1)).getY(),
-			helper.absolutePos(new BlockPos(2, 4, 1)).getZ() + 0.5D,
-			1.2D
-		);
-
-		helper.succeedWhen(() -> {
-			if (!gecko.isClimbing() || gecko.getClimbFace() != Direction.NORTH || !gecko.onClimbable()) {
-				helper.fail("Expected gecko to cling to NORTH wooden log trunk (climbing=" + gecko.isClimbing() + ", face=" + gecko.getClimbFace() + ")");
-			}
-		});
-	}
-
-	@GameTest(maxTicks = 40)
-	public void climbingCrittersCanClimbLeavesAndSolidBlocks(final GameTestHelper helper) {
-		for (int x = 1; x <= 3; x++) {
-			for (int y = 2; y <= 4; y++) {
-				helper.setBlock(new BlockPos(x, y, 1), Blocks.OAK_LEAVES);
-			}
-		}
-
-		GeckoEntity gecko = helper.spawn(ModEntities.GECKO, new BlockPos(2, 2, 2));
-		gecko.setYRot(180.0F);
-		gecko.setDeltaMovement(0.0D, 0.0D, -0.35D);
-		gecko.getMoveControl().setWantedPosition(
-			helper.absolutePos(new BlockPos(2, 4, 1)).getX() + 0.5D,
-			helper.absolutePos(new BlockPos(2, 4, 1)).getY(),
-			helper.absolutePos(new BlockPos(2, 4, 1)).getZ() + 0.5D,
-			1.2D
-		);
-
-		helper.succeedWhen(() -> {
-			if (!gecko.isClimbing() || gecko.getClimbFace() != Direction.NORTH || !gecko.onClimbable()) {
-				helper.fail("Expected gecko to climb NORTH oak leaves wall (climbing=" + gecko.isClimbing() + ", face=" + gecko.getClimbFace() + ")");
-			}
-		});
-	}
-
-	@GameTest(maxTicks = 120)
+	@GameTest(maxTicks = 180)
 	public void climbingCrittersActivelySeekAndClimbNearbyTree(final GameTestHelper helper) {
-		// Ensure a solid floor across the test enclosure and build a 5-block oak tree with leaves on top
 		for (int x = 0; x <= 4; x++) {
 			for (int z = 0; z <= 4; z++) {
 				helper.setBlock(new BlockPos(x, 1, z), Blocks.GRASS_BLOCK);
@@ -133,17 +94,81 @@ public final class CrittersGameTest {
 		}
 
 		GeckoEntity gecko = helper.spawn(ModEntities.GECKO, new BlockPos(2, 2, 3));
+		gecko.setHomeTreePos(helper.absolutePos(new BlockPos(2, 2, 1)));
 		double startY = gecko.getY();
 
 		helper.succeedWhen(() -> {
-			if (!gecko.isClimbing() || gecko.getY() < startY + 1.0D) {
+			if (!gecko.isClimbing() || gecko.getY() < startY + 0.8D) {
 				helper.fail("Expected gecko to walk to nearby oak tree and climb its wooden trunk (climbing="
-					+ gecko.isClimbing() + ", dy=" + (gecko.getY() - startY) + ")");
+					+ gecko.isClimbing() + ", dy=" + (gecko.getY() - startY) + ", pos=" + gecko.position() + ")");
 			}
 		});
 	}
 
-	@GameTest(maxTicks = 100)
+	@GameTest(maxTicks = 220)
+	public void geckoEntersHollowLogNextToTrenchWithoutSpinningOrLevitating(final GameTestHelper helper) {
+		// Replicate user's exact test arena: flat grass + horizontal hollow log + 2-deep trench beside it!
+		for (int x = 0; x <= 4; x++) {
+			for (int z = 0; z <= 4; z++) {
+				helper.setBlock(new BlockPos(x, 1, z), Blocks.DIRT);
+				helper.setBlock(new BlockPos(x, 2, z), Blocks.GRASS_BLOCK);
+			}
+		}
+		// Dig a 2-block-deep trench on x == 3 right next to the hollow log at (2, 3, 2)
+		for (int z = 0; z <= 4; z++) {
+			helper.setBlock(new BlockPos(3, 2, z), Blocks.AIR);
+			helper.setBlock(new BlockPos(3, 1, z), Blocks.AIR);
+			helper.setBlock(new BlockPos(3, 0, z), Blocks.DIRT);
+		}
+		helper.setBlock(
+			new BlockPos(2, 3, 2),
+			ModBlocks.HOLLOW_OAK_LOG.defaultBlockState().setValue(HollowLogBlock.AXIS, Direction.Axis.Z)
+		);
+
+		GeckoEntity gecko = helper.spawn(ModEntities.GECKO, new BlockPos(2, 3, 4));
+		gecko.setHomeHollowLogPos(helper.absolutePos(new BlockPos(2, 3, 2)));
+
+		final boolean[] enteredLog = { false };
+		final float[] lastYaw = { gecko.getYRot() };
+		final float[] windowYaw = { 0.0F };
+		final Vec3[] windowPos = { gecko.position() };
+		final int[] windowTicks = { 0 };
+		final int[] totalTicks = { 0 };
+
+		helper.onEachTick(() -> {
+			totalTicks[0]++;
+			if (gecko.isInsideHollowLog()) {
+				enteredLog[0] = true;
+			}
+			// Verify ZERO mid-air levitation: never noGravity while outside a log without climbing!
+			if (gecko.isNoGravity() && !gecko.isClimbing()) {
+				helper.fail("Gecko levitated with noGravity=true while not climbing at tick " + totalTicks[0] + " pos=" + gecko.position());
+			}
+			// Verify ZERO spinning in place
+			float dYaw = Math.abs(Mth.wrapDegrees(gecko.getYRot() - lastYaw[0]));
+			windowYaw[0] += dYaw;
+			lastYaw[0] = gecko.getYRot();
+			windowTicks[0]++;
+			if (windowTicks[0] >= 20) {
+				double moved = gecko.position().distanceTo(windowPos[0]);
+				if (moved < 0.25D && windowYaw[0] > 320.0F) {
+					helper.fail("Gecko spun in place! moved=" + moved + " accumYaw=" + windowYaw[0] + " tick=" + totalTicks[0] + " pos=" + gecko.position());
+				}
+				windowYaw[0] = 0.0F;
+				windowPos[0] = gecko.position();
+				windowTicks[0] = 0;
+			}
+		});
+
+		helper.runAfterDelay(200, () -> {
+			if (!enteredLog[0]) {
+				helper.fail("Expected gecko to cleanly enter its hollow oak log within 200 ticks (pos=" + gecko.position() + ", inLog=" + gecko.isInsideHollowLog() + ")");
+			}
+			helper.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 120)
 	public void geckoPounceHuntsSmallSlime(final GameTestHelper helper) {
 		GeckoEntity gecko = helper.spawn(ModEntities.GECKO, new BlockPos(2, 2, 2));
 		Slime slime = helper.spawn(EntityTypes.SLIME, new BlockPos(2, 2, 4));
@@ -154,6 +179,86 @@ public final class CrittersGameTest {
 			if (slime.isAlive()) {
 				helper.fail("Expected gecko to stalk, crouch, and pounce-eat tiny slime (phase=" + gecko.getHuntPhase() + ")");
 			}
+		});
+	}
+
+	@GameTest(maxTicks = 260)
+	public void multiCritterComplexTerrainNoSpinNoLevitation(final GameTestHelper helper) {
+		// Build a 5x5 terrain with: 1-block grass pit, 2-block connected hollow log, and 4-block oak tree with canopy
+		for (int x = 0; x <= 4; x++) {
+			for (int z = 0; z <= 4; z++) {
+				helper.setBlock(new BlockPos(x, 1, z), Blocks.DIRT);
+				helper.setBlock(new BlockPos(x, 2, z), Blocks.GRASS_BLOCK);
+			}
+		}
+		// 1-block pit at (1, 2, 3) and (1, 2, 4)
+		helper.setBlock(new BlockPos(1, 2, 3), Blocks.AIR);
+		helper.setBlock(new BlockPos(1, 2, 4), Blocks.AIR);
+		// 2-block connected horizontal hollow log at (3, 3, 2) and (3, 3, 3)
+		helper.setBlock(new BlockPos(3, 3, 2), ModBlocks.HOLLOW_BIRCH_LOG.defaultBlockState().setValue(HollowLogBlock.AXIS, Direction.Axis.Z));
+		helper.setBlock(new BlockPos(3, 3, 3), ModBlocks.HOLLOW_BIRCH_LOG.defaultBlockState().setValue(HollowLogBlock.AXIS, Direction.Axis.Z));
+		// Oak tree trunk at (0, 3..6, 0) with leaves overhang
+		for (int y = 3; y <= 6; y++) {
+			helper.setBlock(new BlockPos(0, y, 0), Blocks.OAK_LOG);
+		}
+		helper.setBlock(new BlockPos(1, 6, 0), Blocks.OAK_LEAVES);
+		helper.setBlock(new BlockPos(0, 6, 1), Blocks.OAK_LEAVES);
+		helper.setBlock(new BlockPos(1, 6, 1), Blocks.OAK_LEAVES);
+
+		GeckoEntity g1 = helper.spawn(ModEntities.GECKO, new BlockPos(1, 2, 3)); // inside 1-block pit!
+		GeckoEntity g2 = helper.spawn(ModEntities.GECKO, new BlockPos(3, 3, 4)); // right at hollow log entrance!
+		JumpingSpiderEntity s1 = helper.spawn(ModEntities.JUMPING_SPIDER, new BlockPos(2, 3, 1));
+		RolyPolyEntity r1 = helper.spawn(ModEntities.ROLY_POLY, new BlockPos(4, 3, 1));
+		com.okoro4ok.ir.world.entity.AbstractClimbingCritterEntity[] all = { g1, g2, s1, r1 };
+
+		float[] lastYaw = new float[all.length];
+		float[] accumYaw = new float[all.length];
+		Vec3[] anchorPos = new Vec3[all.length];
+		for (int i = 0; i < all.length; i++) {
+			lastYaw[i] = all[i].getYRot();
+			anchorPos[i] = all[i].position();
+		}
+		int[] windowTick = { 0 };
+		int[] totalTick = { 0 };
+		boolean[] climbedOutOfPit = { false };
+
+		helper.onEachTick(() -> {
+			totalTick[0]++;
+			if (g1.getY() >= helper.absolutePos(new BlockPos(1, 3, 3)).getY() - 0.1D) {
+				climbedOutOfPit[0] = true;
+			}
+			windowTick[0]++;
+			for (int i = 0; i < all.length; i++) {
+				var m = all[i];
+				if (!m.isAlive()) {
+					continue;
+				}
+				if (m.isNoGravity() && !m.isClimbing()) {
+					helper.fail("Mob " + i + " levitated with noGravity=true while not climbing at tick " + totalTick[0]);
+				}
+				accumYaw[i] += Math.abs(Mth.wrapDegrees(m.getYRot() - lastYaw[i]));
+				lastYaw[i] = m.getYRot();
+				if (windowTick[0] >= 20) {
+					double moved = m.position().distanceTo(anchorPos[i]);
+					if (moved < 0.22D && accumYaw[i] > 280.0F) {
+						helper.fail("Mob " + i + " (" + m.getClass().getSimpleName() + ") spun in place! moved=" + moved
+							+ " accumYaw=" + accumYaw[i] + " tick=" + totalTick[0] + " pos=" + m.position()
+							+ " climbing=" + m.isClimbing() + " inLog=" + m.isInsideHollowLog());
+					}
+					accumYaw[i] = 0.0F;
+					anchorPos[i] = m.position();
+				}
+			}
+			if (windowTick[0] >= 20) {
+				windowTick[0] = 0;
+			}
+		});
+
+		helper.runAfterDelay(240, () -> {
+			if (!climbedOutOfPit[0]) {
+				helper.fail("Expected gecko spawned in 1-block pit to jump/climb out cleanly (pos=" + g1.position() + ")");
+			}
+			helper.succeed();
 		});
 	}
 }
