@@ -165,10 +165,10 @@ public class CritterRenderer<T extends AbstractCritterEntity, M extends EntityMo
 			super.setupRotations(state, poseStack, effectiveBodyRot, entityScale);
 
 			float safeScale = Math.max(0.1F, entityScale);
-			// Keep belly/paws flush ON the wall surface (0.455x width) and keep snout inside vertical clearance (0.48x height)
-			float wallOffset = (state.boundingBoxWidth * 0.455F) / safeScale;
-			float centerLift = (state.boundingBoxHeight * 0.48F) / safeScale;
-			float ceilingLift = (state.boundingBoxHeight * 0.90F) / safeScale;
+			// Keep belly/paws flush ON the wall surface (0.495x width -> zero floating air gap!) and snout clear of roofs
+			float wallOffset = (state.boundingBoxWidth * 0.495F) / safeScale;
+			float centerLift = (state.boundingBoxHeight * 0.46F) / safeScale;
+			float ceilingLift = (state.boundingBoxHeight * 0.93F) / safeScale;
 
 			float norm = Math.max(1.0F, totalSurface);
 			float liftY = (centerLift * climb + ceilingLift * ceiling) / norm;
