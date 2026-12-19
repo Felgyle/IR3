@@ -428,4 +428,63 @@ public final class CrittersGameTest {
 			}
 		});
 	}
+
+	@GameTest(maxTicks = 240)
+	public void allSpeciesAdultsAndBabiesNeverGetStuckOnHollowLogRims(final GameTestHelper helper) {
+		// Exact layout from user screenshot: 3-block vertical hollow log pillar + adjacent horizontal hollow log!
+		for (int x = 0; x <= 4; x++) {
+			for (int z = 0; z <= 4; z++) {
+				helper.setBlock(new BlockPos(x, 1, z), Blocks.GRASS_BLOCK);
+			}
+		}
+		for (int y = 2; y <= 4; y++) {
+			helper.setBlock(new BlockPos(2, y, 2), ModBlocks.HOLLOW_OAK_LOG.defaultBlockState().setValue(HollowLogBlock.AXIS, Direction.Axis.Y));
+		}
+		helper.setBlock(new BlockPos(2, 2, 1), ModBlocks.HOLLOW_OAK_LOG.defaultBlockState().setValue(HollowLogBlock.AXIS, Direction.Axis.Z));
+
+		BlockPos absTop = helper.absolutePos(new BlockPos(2, 5, 2));
+		GeckoEntity adultGecko = helper.spawn(ModEntities.GECKO, new BlockPos(2, 5, 2));
+		adultGecko.setPos(absTop.getX() + 0.5D, absTop.getY(), absTop.getZ() + 0.08D);
+		GeckoEntity babyGecko = helper.spawn(ModEntities.GECKO, new BlockPos(2, 5, 2));
+		babyGecko.setBaby(true);
+		babyGecko.setPos(absTop.getX() + 0.5D, absTop.getY(), absTop.getZ() + 0.92D);
+
+		JumpingSpiderEntity adultSpider = helper.spawn(ModEntities.JUMPING_SPIDER, new BlockPos(2, 5, 2));
+		adultSpider.setPos(absTop.getX() + 0.08D, absTop.getY(), absTop.getZ() + 0.5D);
+		JumpingSpiderEntity babySpider = helper.spawn(ModEntities.JUMPING_SPIDER, new BlockPos(2, 5, 2));
+		babySpider.setBaby(true);
+		babySpider.setPos(absTop.getX() + 0.92D, absTop.getY(), absTop.getZ() + 0.5D);
+
+		RolyPolyEntity adultRoly = helper.spawn(ModEntities.ROLY_POLY, new BlockPos(2, 4, 2));
+		RolyPolyEntity babyRoly = helper.spawn(ModEntities.ROLY_POLY, new BlockPos(2, 3, 2));
+		babyRoly.setBaby(true);
+
+		com.okoro4ok.ir.world.entity.AbstractClimbingCritterEntity[] all = {
+			adultGecko, babyGecko, adultSpider, babySpider, adultRoly, babyRoly
+		};
+		int[] ticksOnRim = new int[all.length];
+
+		helper.onEachTick(() -> {
+			for (int i = 0; i < all.length; i++) {
+				var m = all[i];
+				if (!m.isAlive()) {
+					continue;
+				}
+				boolean onRim = m.blockPosition().getX() == absTop.getX()
+					&& m.blockPosition().getZ() == absTop.getZ()
+					&& m.getY() >= absTop.getY() - 0.15D;
+				if (onRim) {
+					ticksOnRim[i]++;
+					if (ticksOnRim[i] > 45) {
+						helper.fail("Mob " + m.getClass().getSimpleName() + " (baby=" + m.isBaby()
+							+ ") stayed stuck on the 2px vertical hollow log rim for >45 ticks at " + m.position());
+					}
+				} else {
+					ticksOnRim[i] = 0;
+				}
+			}
+		});
+
+		helper.runAfterDelay(210, helper::succeed);
+	}
 }

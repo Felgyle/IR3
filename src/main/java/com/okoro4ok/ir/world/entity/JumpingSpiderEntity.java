@@ -203,7 +203,7 @@ public class JumpingSpiderEntity extends AbstractClimbingCritterEntity {
 		super.tick();
 		if (!this.level().isClientSide()) {
 			// Cute occasional springy spider hop while scampering across the ground (never inside/entering a hollow log)
-			if (this.onGround() && !this.isClimbing() && !this.isInsideHollowLog() && !this.isHollowLogGoalActive() && !this.isInWater()) {
+			if (this.onGround() && !this.isClimbing() && !this.isInsideHollowLog() && !this.isHollowLogGoalActive() && !this.isSmoothRimExitActive() && !this.isInWater()) {
 				if (this.hopCooldown > 0) {
 					this.hopCooldown--;
 				} else if (this.getNavigation().isInProgress() && this.random.nextInt(14) == 0) {

@@ -649,6 +649,7 @@ public class GeckoEntity extends AbstractClimbingCritterEntity {
 				|| this.gecko.isClimbing()
 				|| this.gecko.isInsideHollowLog()
 				|| this.gecko.isHollowLogGoalActive()
+				|| this.gecko.isSmoothRimExitActive()
 				|| this.gecko.isAntiSpinCoolingDown()) {
 				return false;
 			}
@@ -661,6 +662,7 @@ public class GeckoEntity extends AbstractClimbingCritterEntity {
 				&& !this.gecko.isClimbing()
 				&& !this.gecko.isInsideHollowLog()
 				&& !this.gecko.isHollowLogGoalActive()
+				&& !this.gecko.isSmoothRimExitActive()
 				&& !this.gecko.isAntiSpinCoolingDown()
 				&& super.canContinueToUse();
 		}
