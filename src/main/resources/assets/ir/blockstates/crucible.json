@@ -1,0 +1,109 @@
+{
+    "variants":  {
+                     "facing=north,content=empty":  {
+                                                        "model":  "ir:block/crucible"
+                                                    },
+                     "facing=north,content=lava":  {
+                                                       "model":  "ir:block/crucible_vanilla_lava"
+                                                   },
+                     "facing=north,content=slag_1":  {
+                                                         "model":  "ir:block/crucible_slag"
+                                                     },
+                     "facing=north,content=slag_2":  {
+                                                         "model":  "ir:block/crucible_slag"
+                                                     },
+                     "facing=north,content=slag_3":  {
+                                                         "model":  "ir:block/crucible_slag"
+                                                     },
+                     "facing=north,content=slag_4":  {
+                                                         "model":  "ir:block/crucible_slag"
+                                                     },
+                     "facing=north,content=slag_5":  {
+                                                         "model":  "ir:block/crucible_slag"
+                                                     },
+                     "facing=east,content=empty":  {
+                                                       "model":  "ir:block/crucible",
+                                                       "y":  90
+                                                   },
+                     "facing=east,content=lava":  {
+                                                      "model":  "ir:block/crucible_vanilla_lava",
+                                                      "y":  90
+                                                  },
+                     "facing=east,content=slag_1":  {
+                                                        "model":  "ir:block/crucible_slag",
+                                                        "y":  90
+                                                    },
+                     "facing=east,content=slag_2":  {
+                                                        "model":  "ir:block/crucible_slag",
+                                                        "y":  90
+                                                    },
+                     "facing=east,content=slag_3":  {
+                                                        "model":  "ir:block/crucible_slag",
+                                                        "y":  90
+                                                    },
+                     "facing=east,content=slag_4":  {
+                                                        "model":  "ir:block/crucible_slag",
+                                                        "y":  90
+                                                    },
+                     "facing=east,content=slag_5":  {
+                                                        "model":  "ir:block/crucible_slag",
+                                                        "y":  90
+                                                    },
+                     "facing=south,content=empty":  {
+                                                        "model":  "ir:block/crucible",
+                                                        "y":  180
+                                                    },
+                     "facing=south,content=lava":  {
+                                                       "model":  "ir:block/crucible_vanilla_lava",
+                                                       "y":  180
+                                                   },
+                     "facing=south,content=slag_1":  {
+                                                         "model":  "ir:block/crucible_slag",
+                                                         "y":  180
+                                                     },
+                     "facing=south,content=slag_2":  {
+                                                         "model":  "ir:block/crucible_slag",
+                                                         "y":  180
+                                                     },
+                     "facing=south,content=slag_3":  {
+                                                         "model":  "ir:block/crucible_slag",
+                                                         "y":  180
+                                                     },
+                     "facing=south,content=slag_4":  {
+                                                         "model":  "ir:block/crucible_slag",
+                                                         "y":  180
+                                                     },
+                     "facing=south,content=slag_5":  {
+                                                         "model":  "ir:block/crucible_slag",
+                                                         "y":  180
+                                                     },
+                     "facing=west,content=empty":  {
+                                                       "model":  "ir:block/crucible",
+                                                       "y":  270
+                                                   },
+                     "facing=west,content=lava":  {
+                                                      "model":  "ir:block/crucible_vanilla_lava",
+                                                      "y":  270
+                                                  },
+                     "facing=west,content=slag_1":  {
+                                                        "model":  "ir:block/crucible_slag",
+                                                        "y":  270
+                                                    },
+                     "facing=west,content=slag_2":  {
+                                                        "model":  "ir:block/crucible_slag",
+                                                        "y":  270
+                                                    },
+                     "facing=west,content=slag_3":  {
+                                                        "model":  "ir:block/crucible_slag",
+                                                        "y":  270
+                                                    },
+                     "facing=west,content=slag_4":  {
+                                                        "model":  "ir:block/crucible_slag",
+                                                        "y":  270
+                                                    },
+                     "facing=west,content=slag_5":  {
+                                                        "model":  "ir:block/crucible_slag",
+                                                        "y":  270
+                                                    }
+                 }
+}

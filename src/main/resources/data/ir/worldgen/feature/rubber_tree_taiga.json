@@ -1,0 +1,80 @@
+{
+  "type": "minecraft:weighted_random_selector",
+  "features": [
+    {
+      "weight": 72,
+      "data": {
+        "feature": "ir:rubber_tree",
+        "placement": [
+          {
+            "type": "minecraft:block_predicate_filter",
+            "predicate": {
+              "type": "minecraft:would_survive",
+              "state": "ir:rubber_sapling"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "weight": 8,
+      "data": {
+        "feature": "ir:medium_rubber_tree_nw_se",
+        "placement": [
+          {
+            "type": "minecraft:block_predicate_filter",
+            "predicate": {
+              "type": "minecraft:would_survive",
+              "state": "ir:rubber_sapling"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "weight": 8,
+      "data": {
+        "feature": "ir:medium_rubber_tree_ne_sw",
+        "placement": [
+          {
+            "type": "minecraft:block_predicate_filter",
+            "predicate": {
+              "type": "minecraft:would_survive",
+              "state": "ir:rubber_sapling"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "weight": 6,
+      "data": {
+        "feature": "ir:mega_rubber_spruce",
+        "placement": [
+          {
+            "type": "minecraft:block_predicate_filter",
+            "predicate": {
+              "type": "minecraft:would_survive",
+              "state": "ir:rubber_sapling"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "weight": 6,
+      "data": {
+        "feature": "ir:mega_rubber_pine",
+        "placement": [
+          {
+            "type": "minecraft:block_predicate_filter",
+            "predicate": {
+              "type": "minecraft:would_survive",
+              "state": "ir:rubber_sapling"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

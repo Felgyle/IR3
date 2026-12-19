@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "ir:block/silver_dust_block" }
+  }
+}

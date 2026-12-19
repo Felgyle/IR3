@@ -1,0 +1,6 @@
+{
+    "textures":  {
+                     "layer0":  "ir:item/rubber_door"
+                 },
+    "parent":  "minecraft:item/generated"
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": { "type": "minecraft:survives_explosion" },
+      "entries": [
+        { "type": "minecraft:item", "name": "ir:copper_spigot" }
+      ]
+    }
+  ],
+  "random_sequence": "ir:blocks/copper_spigot"
+}

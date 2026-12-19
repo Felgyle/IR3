@@ -1,0 +1,22 @@
+{
+	"schemaVersion": 1,
+	"id": "ir-gametest",
+	"version": "1.0.0",
+	"name": "Industrial ReNew GameTests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": [
+			"com.okoro4ok.ir.gametest.SiliconeStickinessGameTest",
+			"com.okoro4ok.ir.gametest.RubberTreeGameTest",
+			"com.okoro4ok.ir.gametest.PlumbingGameTest",
+			"com.okoro4ok.ir.gametest.CrittersGameTest",
+			"com.okoro4ok.ir.gametest.MetalsGameTest"
+		]
+	},
+	"depends": {
+		"fabricloader": "*",
+		"minecraft": "*",
+		"fabric-api": "*",
+		"ir": "*"
+	}
+}

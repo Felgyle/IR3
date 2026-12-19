@@ -1,0 +1,6 @@
+{
+    "textures":  {
+                     "plant":  "ir:block/rubber_sapling"
+                 },
+    "parent":  "minecraft:block/flower_pot_cross"
+}

@@ -1,0 +1,6 @@
+{
+    "model":  {
+                  "model":  "ir:item/silicone",
+                  "type":  "minecraft:model"
+              }
+}

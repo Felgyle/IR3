@@ -1,0 +1,15 @@
+{
+    "pattern":  [
+                    "# #",
+                    "###"
+                ],
+    "result":  {
+                   "id":  "ir:rubber_boat"
+               },
+    "type":  "minecraft:crafting_shaped",
+    "key":  {
+                "#":  "ir:rubber_planks"
+            },
+    "category":  "misc",
+    "group":  "boat"
+}

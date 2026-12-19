@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "ir:block/nether_silver_ore" }
+  }
+}

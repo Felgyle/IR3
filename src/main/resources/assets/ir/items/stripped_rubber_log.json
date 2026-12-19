@@ -1,0 +1,6 @@
+{
+    "model":  {
+                  "model":  "ir:block/stripped_rubber_log",
+                  "type":  "minecraft:model"
+              }
+}

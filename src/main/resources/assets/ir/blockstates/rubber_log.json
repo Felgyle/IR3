@@ -1,0 +1,16 @@
+{
+    "variants":  {
+                     "axis=y":  {
+                                    "model":  "ir:block/rubber_log"
+                                },
+                     "axis=x":  {
+                                    "y":  90,
+                                    "model":  "ir:block/rubber_log_horizontal",
+                                    "x":  90
+                                },
+                     "axis=z":  {
+                                    "model":  "ir:block/rubber_log_horizontal",
+                                    "x":  90
+                                }
+                 }
+}

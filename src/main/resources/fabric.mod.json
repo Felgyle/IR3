@@ -1,0 +1,37 @@
+{
+	"schemaVersion": 1,
+	"id": "${mod_id}",
+	"version": "${version}",
+	"name": "${mod_name}",
+	"description": "",
+	"authors": [
+		"Okoro4ok"
+	],
+	"license": "MIT",
+	"icon": "assets/${mod_id}/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.okoro4ok.ir.IndustrialReNew"
+		],
+		"client": [
+			"com.okoro4ok.ir.client.IndustrialReNewClient"
+		],
+		"jei_mod_plugin": [
+			"com.okoro4ok.ir.client.compat.jei.IrJeiPlugin"
+		]
+	},
+	"mixins": [
+		"${mod_id}.mixins.json",
+		{
+			"config": "${mod_id}.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=${loader_version}",
+		"minecraft": ">=${minecraft_version} <${minecraft_next_major}",
+		"java": ">=${java_version}",
+		"fabric-api": ">=${fabric_api_version}"
+	}
+}

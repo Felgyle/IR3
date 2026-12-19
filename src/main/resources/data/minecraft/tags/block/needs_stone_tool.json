@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "ir:brass_block",
+    "ir:bronze_block",
+    "ir:tin_ore",
+    "ir:deepslate_tin_ore",
+    "ir:tin_block"
+  ]
+}

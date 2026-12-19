@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "minecraft:jungle_log",
+  "result": {
+    "id": "ir:hollow_jungle_log",
+    "count": 1
+  }
+}

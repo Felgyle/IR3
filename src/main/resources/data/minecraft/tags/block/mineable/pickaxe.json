@@ -1,0 +1,30 @@
+{
+  "replace": false,
+  "values": [
+    "ir:placer",
+    "ir:breaker",
+    "ir:brass_block",
+    "ir:bronze_block",
+    "ir:silver_ore",
+    "ir:deepslate_silver_ore",
+    "ir:nether_silver_ore",
+    "ir:raw_silver_block",
+    "ir:silver_block",
+    "ir:tin_ore",
+    "ir:deepslate_tin_ore",
+    "ir:tin_block",
+    "ir:copper_pipe",
+    "ir:brass_pipe",
+    "ir:copper_spigot",
+    "ir:brass_spigot",
+    "ir:crucible",
+    "ir:pebble",
+    "ir:thick_pebble",
+    "ir:flat_pebble",
+    "ir:elongated_pebble",
+    "ir:cobblestone_bricks",
+    "ir:cobblestone_brick_stairs",
+    "ir:mossy_cobblestone_bricks",
+    "ir:mossy_cobblestone_brick_stairs"
+  ]
+}

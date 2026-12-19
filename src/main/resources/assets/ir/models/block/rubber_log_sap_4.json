@@ -1,0 +1,12 @@
+{
+    "textures":  {
+                     "north":  "ir:block/rubber_log_sap_4",
+                     "south":  "ir:block/rubber_log",
+                     "up":  "ir:block/rubber_log_top",
+                     "west":  "ir:block/rubber_log",
+                     "particle":  "ir:block/rubber_log",
+                     "east":  "ir:block/rubber_log",
+                     "down":  "ir:block/rubber_log_top"
+                 },
+    "parent":  "minecraft:block/cube"
+}

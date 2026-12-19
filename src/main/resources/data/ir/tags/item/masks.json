@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "ir:respirator",
+    "ir:beekeeper_mask",
+    "ir:cheese_slice",
+    "ir:doctors_gear",
+    "ir:cigarette_hat",
+    "ir:binky",
+    "ir:toast"
+  ]
+}

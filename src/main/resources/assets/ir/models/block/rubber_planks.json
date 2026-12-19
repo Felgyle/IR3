@@ -1,0 +1,6 @@
+{
+    "textures":  {
+                     "all":  "ir:block/rubber_planks"
+                 },
+    "parent":  "minecraft:block/cube_all"
+}

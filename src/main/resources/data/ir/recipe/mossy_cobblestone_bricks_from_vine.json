@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "mossy_cobblestone_bricks",
+  "ingredients": [
+    "ir:cobblestone_bricks",
+    "minecraft:vine"
+  ],
+  "result": {
+    "id": "ir:mossy_cobblestone_bricks",
+    "count": 1
+  }
+}

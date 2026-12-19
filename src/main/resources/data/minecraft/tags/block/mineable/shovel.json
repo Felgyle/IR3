@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "ir:bronze_dust_block",
+    "ir:silver_dust_block",
+    "ir:tin_dust_block"
+  ]
+}

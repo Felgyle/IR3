@@ -1,0 +1,23 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#front",
+    "behind": "ir:block/dispenser_behind",
+    "west": "ir:block/dispenser_side_b",
+    "east": "ir:block/dispenser_side"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "down": { "texture": "#top", "cullface": "down", "rotation": 0 },
+        "up": { "texture": "#top", "cullface": "up", "rotation": 180 },
+        "north": { "texture": "#front", "cullface": "north" },
+        "south": { "texture": "#behind", "cullface": "south" },
+        "west": { "texture": "#west", "cullface": "west" },
+        "east": { "texture": "#east", "cullface": "east" }
+      }
+    }
+  ]
+}

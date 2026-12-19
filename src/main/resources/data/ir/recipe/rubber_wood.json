@@ -1,0 +1,16 @@
+{
+    "pattern":  [
+                    "##",
+                    "##"
+                ],
+    "result":  {
+                   "count":  3,
+                   "id":  "ir:rubber_wood"
+               },
+    "type":  "minecraft:crafting_shaped",
+    "key":  {
+                "#":  "ir:rubber_log"
+            },
+    "category":  "building",
+    "group":  "bark"
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ir:block/wilted_rubber_leaf_carpet_4"
+  }
+}

@@ -1,0 +1,17 @@
+{
+    "pattern":  [
+                    "#  ",
+                    "## ",
+                    "###"
+                ],
+    "result":  {
+                   "count":  4,
+                   "id":  "ir:rubber_stairs"
+               },
+    "type":  "minecraft:crafting_shaped",
+    "key":  {
+                "#":  "ir:rubber_planks"
+            },
+    "category":  "building",
+    "group":  "wooden_stairs"
+}

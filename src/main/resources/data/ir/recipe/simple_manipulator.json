@@ -1,0 +1,17 @@
+{
+    "key":  {
+                "C":  "minecraft:copper_ingot",
+                "R":  "minecraft:redstone",
+                "I":  "minecraft:iron_ingot"
+            },
+    "category":  "misc",
+    "pattern":  [
+                    "ICI",
+                    " R ",
+                    "I I"
+                ],
+    "result":  {
+                   "id":  "ir:simple_manipulator"
+               },
+    "type":  "minecraft:crafting_shaped"
+}

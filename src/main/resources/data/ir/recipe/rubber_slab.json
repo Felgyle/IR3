@@ -1,0 +1,15 @@
+{
+    "pattern":  [
+                    "###"
+                ],
+    "result":  {
+                   "count":  6,
+                   "id":  "ir:rubber_slab"
+               },
+    "type":  "minecraft:crafting_shaped",
+    "key":  {
+                "#":  "ir:rubber_planks"
+            },
+    "category":  "building",
+    "group":  "wooden_slab"
+}

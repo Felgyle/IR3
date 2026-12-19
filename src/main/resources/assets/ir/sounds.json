@@ -1,0 +1,66 @@
+{
+  "block.crucible.ingot_casting": {
+    "subtitle": "subtitles.ir.block.crucible.ingot_casting",
+    "sounds": [
+      "ir:block/crucible/ingot_casting"
+    ]
+  },
+  "block.crucible.boiling": {
+    "subtitle": "subtitles.ir.block.crucible.boiling",
+    "sounds": [
+      "ir:block/crucible/boiling"
+    ]
+  },
+  "block.sewing_table.working": {
+    "subtitle": "subtitles.ir.block.sewing_table.working",
+    "sounds": [
+      "ir:block/sewing_table/working"
+    ]
+  },
+  "block.sewing_table.stop_working": {
+    "subtitle": "subtitles.ir.block.sewing_table.stop_working",
+    "sounds": [
+      "ir:block/sewing_table/stop_working"
+    ]
+  },
+  "entity.otter.ambient": {
+    "subtitle": "subtitles.ir.entity.otter.ambient",
+    "sounds": [
+      "ir:entity/otter/ambient_1",
+      "ir:entity/otter/ambient_2",
+      "ir:entity/otter/ambient_3",
+      "ir:entity/otter/ambient_4",
+      "ir:entity/otter/ambient_5"
+    ]
+  },
+  "entity.otter.death": {
+    "subtitle": "subtitles.ir.entity.otter.death",
+    "sounds": [
+      "ir:entity/otter/death_1",
+      "ir:entity/otter/death_2"
+    ]
+  },
+  "entity.otter.eat": {
+    "subtitle": "subtitles.ir.entity.otter.eat",
+    "sounds": [
+      "ir:entity/otter/eat_1",
+      "ir:entity/otter/eat_2",
+      "ir:entity/otter/eat_3"
+    ]
+  },
+  "entity.otter.hurt": {
+    "subtitle": "subtitles.ir.entity.otter.hurt",
+    "sounds": [
+      "ir:entity/otter/hurt_1",
+      "ir:entity/otter/hurt_2"
+    ]
+  },
+  "entity.otter.swim": {
+    "subtitle": "subtitles.ir.entity.otter.swim",
+    "sounds": [
+      "ir:entity/otter/swim_1",
+      "ir:entity/otter/swim_2",
+      "ir:entity/otter/swim_3"
+    ]
+  }
+}

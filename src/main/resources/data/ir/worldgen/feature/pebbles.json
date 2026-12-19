@@ -1,0 +1,168 @@
+{
+  "type": "minecraft:simple_block",
+  "to_place": {
+    "type": "minecraft:weighted",
+    "entries": [
+      {
+        "weight": 3,
+        "data": {
+          "id": "ir:pebble",
+          "properties": {
+            "facing": "north",
+            "waterlogged": "false"
+          }
+        }
+      },
+      {
+        "weight": 3,
+        "data": {
+          "id": "ir:pebble",
+          "properties": {
+            "facing": "east",
+            "waterlogged": "false"
+          }
+        }
+      },
+      {
+        "weight": 3,
+        "data": {
+          "id": "ir:pebble",
+          "properties": {
+            "facing": "south",
+            "waterlogged": "false"
+          }
+        }
+      },
+      {
+        "weight": 3,
+        "data": {
+          "id": "ir:pebble",
+          "properties": {
+            "facing": "west",
+            "waterlogged": "false"
+          }
+        }
+      },
+      {
+        "weight": 2,
+        "data": {
+          "id": "ir:thick_pebble",
+          "properties": {
+            "facing": "north",
+            "waterlogged": "false"
+          }
+        }
+      },
+      {
+        "weight": 2,
+        "data": {
+          "id": "ir:thick_pebble",
+          "properties": {
+            "facing": "east",
+            "waterlogged": "false"
+          }
+        }
+      },
+      {
+        "weight": 2,
+        "data": {
+          "id": "ir:thick_pebble",
+          "properties": {
+            "facing": "south",
+            "waterlogged": "false"
+          }
+        }
+      },
+      {
+        "weight": 2,
+        "data": {
+          "id": "ir:thick_pebble",
+          "properties": {
+            "facing": "west",
+            "waterlogged": "false"
+          }
+        }
+      },
+      {
+        "weight": 2,
+        "data": {
+          "id": "ir:flat_pebble",
+          "properties": {
+            "facing": "north",
+            "waterlogged": "false"
+          }
+        }
+      },
+      {
+        "weight": 2,
+        "data": {
+          "id": "ir:flat_pebble",
+          "properties": {
+            "facing": "east",
+            "waterlogged": "false"
+          }
+        }
+      },
+      {
+        "weight": 2,
+        "data": {
+          "id": "ir:flat_pebble",
+          "properties": {
+            "facing": "south",
+            "waterlogged": "false"
+          }
+        }
+      },
+      {
+        "weight": 2,
+        "data": {
+          "id": "ir:flat_pebble",
+          "properties": {
+            "facing": "west",
+            "waterlogged": "false"
+          }
+        }
+      },
+      {
+        "weight": 2,
+        "data": {
+          "id": "ir:elongated_pebble",
+          "properties": {
+            "facing": "north",
+            "waterlogged": "false"
+          }
+        }
+      },
+      {
+        "weight": 2,
+        "data": {
+          "id": "ir:elongated_pebble",
+          "properties": {
+            "facing": "east",
+            "waterlogged": "false"
+          }
+        }
+      },
+      {
+        "weight": 2,
+        "data": {
+          "id": "ir:elongated_pebble",
+          "properties": {
+            "facing": "south",
+            "waterlogged": "false"
+          }
+        }
+      },
+      {
+        "weight": 2,
+        "data": {
+          "id": "ir:elongated_pebble",
+          "properties": {
+            "facing": "west",
+            "waterlogged": "false"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": "ir:brass_dust",
+  "result": {
+    "id": "ir:brass_ingot"
+  },
+  "experience": 0.7,
+  "cookingtime": 200
+}

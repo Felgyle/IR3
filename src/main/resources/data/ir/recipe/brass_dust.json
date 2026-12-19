@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": "ir:tiny_brass_dust"
+  },
+  "result": {
+    "id": "ir:brass_dust"
+  }
+}

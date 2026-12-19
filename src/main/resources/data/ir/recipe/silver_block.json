@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": ["###", "###", "###"],
+  "key": { "#": "ir:silver_ingot" },
+  "result": { "id": "ir:silver_block" }
+}

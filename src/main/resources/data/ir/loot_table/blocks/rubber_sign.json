@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": { "type": "minecraft:survives_explosion" },
+      "entries": [
+        { "type": "minecraft:item", "name": "ir:rubber_sign" }
+      ]
+    }
+  ],
+  "random_sequence": "ir:blocks/rubber_sign"
+}

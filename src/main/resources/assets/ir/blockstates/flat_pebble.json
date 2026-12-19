@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "ir:block/flat_pebble"
+    },
+    "facing=east": {
+      "model": "ir:block/flat_pebble",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "ir:block/flat_pebble",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "ir:block/flat_pebble",
+      "y": 270
+    }
+  }
+}

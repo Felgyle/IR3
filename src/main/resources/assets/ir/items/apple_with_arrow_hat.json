@@ -1,0 +1,6 @@
+{
+    "model":  {
+                  "type":  "minecraft:model",
+                  "model":  "ir:item/apple_with_arrow_hat"
+              }
+}

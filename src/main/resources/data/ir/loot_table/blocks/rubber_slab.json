@@ -1,0 +1,31 @@
+{
+    "pools":  [
+                  {
+                      "entries":  [
+                                      {
+                                          "name":  "ir:rubber_slab",
+                                          "modifier":  [
+                                                           {
+                                                               "count":  2,
+                                                               "condition":  {
+                                                                                 "blocks":  "ir:rubber_slab",
+                                                                                 "type":  "minecraft:match_block",
+                                                                                 "state":  {
+                                                                                               "type":  "double"
+                                                                                           }
+                                                                             },
+                                                               "type":  "minecraft:set_count"
+                                                           },
+                                                           {
+                                                               "type":  "minecraft:explosion_decay"
+                                                           }
+                                                       ],
+                                          "type":  "minecraft:item"
+                                      }
+                                  ],
+                      "rolls":  1
+                  }
+              ],
+    "type":  "minecraft:block",
+    "random_sequence":  "ir:blocks/rubber_slab"
+}

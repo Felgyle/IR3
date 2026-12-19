@@ -1,0 +1,18 @@
+{
+    "key":  {
+                "C":  "minecraft:cobblestone",
+                "R":  "minecraft:redstone",
+                "P":  "minecraft:iron_pickaxe",
+                "M":  "ir:simple_manipulator"
+            },
+    "category":  "redstone",
+    "pattern":  [
+                    "CPC",
+                    "CMC",
+                    "CRC"
+                ],
+    "result":  {
+                   "id":  "ir:breaker"
+               },
+    "type":  "minecraft:crafting_shaped"
+}

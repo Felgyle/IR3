@@ -1,0 +1,6 @@
+{
+    "model":  {
+                  "model":  "ir:item/simple_manipulator",
+                  "type":  "minecraft:model"
+              }
+}

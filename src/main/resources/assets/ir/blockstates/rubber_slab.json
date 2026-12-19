@@ -1,0 +1,13 @@
+{
+    "variants":  {
+                     "type=bottom":  {
+                                         "model":  "ir:block/rubber_slab"
+                                     },
+                     "type=top":  {
+                                      "model":  "ir:block/rubber_slab_top"
+                                  },
+                     "type=double":  {
+                                         "model":  "ir:block/rubber_planks"
+                                     }
+                 }
+}

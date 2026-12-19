@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": ["###", "###", "###"],
+  "key": { "#": "ir:brass_ingot" },
+  "result": { "id": "ir:brass_block" }
+}

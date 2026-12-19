@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["###", "###", "###"],
+  "key": { "#": "ir:silver_nugget" },
+  "result": { "id": "ir:silver_ingot" }
+}

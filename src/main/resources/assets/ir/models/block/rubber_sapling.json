@@ -1,0 +1,6 @@
+{
+    "textures":  {
+                     "cross":  "ir:block/rubber_sapling"
+                 },
+    "parent":  "minecraft:block/cross"
+}

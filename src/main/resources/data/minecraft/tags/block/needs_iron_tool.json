@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "ir:silver_ore",
+    "ir:deepslate_silver_ore",
+    "ir:nether_silver_ore",
+    "ir:raw_silver_block",
+    "ir:silver_block"
+  ]
+}

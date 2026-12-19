@@ -1,0 +1,10 @@
+{
+    "variants":  {
+                     "powered=true":  {
+                                          "model":  "ir:block/rubber_pressure_plate_down"
+                                      },
+                     "powered=false":  {
+                                           "model":  "ir:block/rubber_pressure_plate"
+                                       }
+                 }
+}

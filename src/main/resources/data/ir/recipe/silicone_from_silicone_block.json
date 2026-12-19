@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:silicone_block"
+  ],
+  "result": {
+    "id": "ir:silicone",
+    "count": 9
+  }
+}

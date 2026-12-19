@@ -1,0 +1,7 @@
+{
+    "textures":  {
+                     "front":  "ir:block/placer_front",
+                     "top":  "ir:block/placer_top"
+                 },
+    "parent":  "ir:block/orientable_machine"
+}

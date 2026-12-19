@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "hanging_sign",
+  "pattern": ["X X", "###", "###"],
+  "key": { "#": "ir:stripped_rubber_log", "X": "minecraft:iron_chain" },
+  "result": { "id": "ir:rubber_hanging_sign", "count": 6 }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ir:yellowed_rubber_leaf_carpet",
+          "modifier": [
+            { "type": "minecraft:set_count", "count": 1, "condition": { "type": "minecraft:match_block", "blocks": "ir:yellowed_rubber_leaf_carpet", "state": { "stage": "1" } } },
+            { "type": "minecraft:set_count", "count": 2, "condition": { "type": "minecraft:match_block", "blocks": "ir:yellowed_rubber_leaf_carpet", "state": { "stage": "2" } } },
+            { "type": "minecraft:set_count", "count": 3, "condition": { "type": "minecraft:match_block", "blocks": "ir:yellowed_rubber_leaf_carpet", "state": { "stage": "3" } } },
+            { "type": "minecraft:set_count", "count": 4, "condition": { "type": "minecraft:match_block", "blocks": "ir:yellowed_rubber_leaf_carpet", "state": { "stage": "4" } } },
+            { "type": "minecraft:explosion_decay" }
+          ]
+        }
+      ]
+    }
+  ],
+  "random_sequence": "ir:blocks/yellowed_rubber_leaf_carpet"
+}

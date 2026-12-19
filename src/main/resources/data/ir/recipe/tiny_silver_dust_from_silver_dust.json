@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:silver_dust"
+  ],
+  "result": {
+    "id": "ir:tiny_silver_dust",
+    "count": 9
+  }
+}

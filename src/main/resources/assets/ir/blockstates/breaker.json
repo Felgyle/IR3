@@ -1,0 +1,27 @@
+{
+    "variants":  {
+                     "facing=north":  {
+                                          "model":  "ir:block/breaker"
+                                      },
+                     "facing=east":  {
+                                         "model":  "ir:block/breaker",
+                                         "y":  90
+                                     },
+                     "facing=south":  {
+                                          "model":  "ir:block/breaker",
+                                          "y":  180
+                                      },
+                     "facing=up":  {
+                                       "model":  "ir:block/breaker",
+                                       "x":  270
+                                   },
+                     "facing=west":  {
+                                         "model":  "ir:block/breaker",
+                                         "y":  270
+                                     },
+                     "facing=down":  {
+                                         "model":  "ir:block/breaker",
+                                         "x":  90
+                                     }
+                 }
+}

@@ -1,0 +1,15 @@
+{
+    "key":  {
+                "#":  "ir:silicone"
+            },
+    "category":  "building",
+    "pattern":  [
+                    "###",
+                    "###",
+                    "###"
+                ],
+    "result":  {
+                   "id":  "ir:silicone_block"
+               },
+    "type":  "minecraft:crafting_shaped"
+}

@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "ir:block/rubber_wall_sign", "y": 180 },
+    "facing=east":  { "model": "ir:block/rubber_wall_sign", "y": 270 },
+    "facing=south": { "model": "ir:block/rubber_wall_sign" },
+    "facing=west":  { "model": "ir:block/rubber_wall_sign", "y": 90 }
+  }
+}

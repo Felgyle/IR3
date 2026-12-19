@@ -1,0 +1,10 @@
+{
+    "replace":  false,
+    "values":  [
+                   "ir:rubber_log",
+                   "ir:rubber_log_sap",
+                   "ir:stripped_rubber_log",
+                   "ir:rubber_wood",
+                   "ir:stripped_rubber_wood"
+               ]
+}

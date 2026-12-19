@@ -1,0 +1,50 @@
+{
+  "type": "minecraft:weighted_random_selector",
+  "features": [
+    {
+      "weight": 80,
+      "data": {
+        "feature": "ir:rubber_tree",
+        "placement": [
+          {
+            "type": "minecraft:block_predicate_filter",
+            "predicate": {
+              "type": "minecraft:would_survive",
+              "state": "ir:rubber_sapling"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "weight": 10,
+      "data": {
+        "feature": "ir:medium_rubber_tree_nw_se",
+        "placement": [
+          {
+            "type": "minecraft:block_predicate_filter",
+            "predicate": {
+              "type": "minecraft:would_survive",
+              "state": "ir:rubber_sapling"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "weight": 10,
+      "data": {
+        "feature": "ir:medium_rubber_tree_ne_sw",
+        "placement": [
+          {
+            "type": "minecraft:block_predicate_filter",
+            "predicate": {
+              "type": "minecraft:would_survive",
+              "state": "ir:rubber_sapling"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

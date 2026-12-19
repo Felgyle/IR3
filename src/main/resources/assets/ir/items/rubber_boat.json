@@ -1,0 +1,6 @@
+{
+    "model":  {
+                  "model":  "ir:item/rubber_boat",
+                  "type":  "minecraft:model"
+              }
+}

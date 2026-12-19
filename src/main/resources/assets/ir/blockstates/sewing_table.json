@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,working=false": { "model": "ir:block/sewing_table" },
+    "facing=east,working=false":  { "model": "ir:block/sewing_table", "y": 90 },
+    "facing=south,working=false": { "model": "ir:block/sewing_table", "y": 180 },
+    "facing=west,working=false":  { "model": "ir:block/sewing_table", "y": 270 },
+    "facing=north,working=true":  { "model": "ir:block/sewing_table" },
+    "facing=east,working=true":   { "model": "ir:block/sewing_table", "y": 90 },
+    "facing=south,working=true":  { "model": "ir:block/sewing_table", "y": 180 },
+    "facing=west,working=true":   { "model": "ir:block/sewing_table", "y": 270 }
+  }
+}

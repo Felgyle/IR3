@@ -1,0 +1,8 @@
+{
+    "textures":  {
+                     "bottom":  "ir:block/rubber_planks",
+                     "top":  "ir:block/rubber_planks",
+                     "side":  "ir:block/rubber_planks"
+                 },
+    "parent":  "minecraft:block/slab"
+}

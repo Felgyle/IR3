@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "wooden_sign",
+  "pattern": ["###", "###", " X "],
+  "key": { "#": "ir:rubber_planks", "X": "minecraft:stick" },
+  "result": { "id": "ir:rubber_sign", "count": 3 }
+}

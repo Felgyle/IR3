@@ -1,0 +1,61 @@
+package com.okoro4ok.ir.client.compat.jei;
+
+import com.okoro4ok.ir.IndustrialReNew;
+import com.okoro4ok.ir.client.gui.SewingTableScreen;
+import com.okoro4ok.ir.client.inventory.ExpandableInventoryController;
+import com.okoro4ok.ir.registry.ModItems;
+import com.okoro4ok.ir.world.level.block.entity.SewingTableRecipes;
+import java.util.List;
+import mezz.jei.api.IModPlugin;
+import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.gui.handlers.IGuiContainerHandler;
+import mezz.jei.api.registration.IGuiHandlerRegistration;
+import mezz.jei.api.registration.IRecipeCatalystRegistration;
+import mezz.jei.api.registration.IRecipeCategoryRegistration;
+import mezz.jei.api.registration.IRecipeRegistration;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.resources.Identifier;
+
+/**
+ * JEI integration plugin registering Sewing Table recipes, GUI click area,
+ * and Creative accessory drawer exclusion bounds.
+ */
+@JeiPlugin
+public final class IrJeiPlugin implements IModPlugin {
+	private static final Identifier PLUGIN_UID = IndustrialReNew.id("jei_plugin");
+
+	@Override
+	public Identifier getPluginUid() {
+		return PLUGIN_UID;
+	}
+
+	@Override
+	public void registerCategories(final IRecipeCategoryRegistration registration) {
+		registration.addRecipeCategories(new SewingTableRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
+	}
+
+	@Override
+	public void registerRecipes(final IRecipeRegistration registration) {
+		registration.addRecipes(SewingTableRecipeCategory.RECIPE_TYPE, SewingTableRecipes.allRecipes());
+	}
+
+	@Override
+	public void registerRecipeCatalysts(final IRecipeCatalystRegistration registration) {
+		registration.addCraftingStation(SewingTableRecipeCategory.RECIPE_TYPE, ModItems.SEWING_TABLE);
+	}
+
+	@Override
+	public void registerGuiHandlers(final IGuiHandlerRegistration registration) {
+		registration.addRecipeClickArea(SewingTableScreen.class, 95, 62, 39, 19, SewingTableRecipeCategory.RECIPE_TYPE);
+		registration.addGuiContainerHandler(
+			CreativeModeInventoryScreen.class,
+			new IGuiContainerHandler<>() {
+				@Override
+				public List<Rect2i> getGuiExtraAreas(final CreativeModeInventoryScreen screen) {
+					return ExpandableInventoryController.getCreativeJeiExtraAreas(screen);
+				}
+			}
+		);
+	}
+}

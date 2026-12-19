@@ -1,0 +1,16 @@
+{
+    "pattern":  [
+                    "#W#",
+                    "#W#"
+                ],
+    "result":  {
+                   "id":  "ir:rubber_fence_gate"
+               },
+    "type":  "minecraft:crafting_shaped",
+    "key":  {
+                "W":  "ir:rubber_planks",
+                "#":  "minecraft:stick"
+            },
+    "category":  "redstone",
+    "group":  "wooden_fence_gate"
+}

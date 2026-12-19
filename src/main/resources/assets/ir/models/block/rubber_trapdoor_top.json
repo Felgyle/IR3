@@ -1,0 +1,6 @@
+{
+    "textures":  {
+                     "texture":  "ir:block/rubber_trapdoor"
+                 },
+    "parent":  "minecraft:block/template_trapdoor_top"
+}

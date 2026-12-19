@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": { "type": "minecraft:survives_explosion" },
+      "entries": [
+        { "type": "minecraft:item", "name": "ir:tin_block" }
+      ]
+    }
+  ],
+  "random_sequence": "ir:blocks/tin_block"
+}

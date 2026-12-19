@@ -1,0 +1,6 @@
+{
+    "textures":  {
+                     "layer0":  "ir:item/rubber_boat"
+                 },
+    "parent":  "minecraft:item/generated"
+}

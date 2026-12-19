@@ -1,0 +1,7 @@
+{
+    "textures":  {
+                     "front":  "ir:block/breaker_front",
+                     "top":  "ir:block/breaker_top"
+                 },
+    "parent":  "ir:block/orientable_machine"
+}

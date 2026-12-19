@@ -1,0 +1,6 @@
+{
+    "textures":  {
+                     "all":  "ir:block/rubber_leaves"
+                 },
+    "parent":  "minecraft:block/leaves"
+}

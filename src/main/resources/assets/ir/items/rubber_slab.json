@@ -1,0 +1,6 @@
+{
+    "model":  {
+                  "model":  "ir:block/rubber_slab",
+                  "type":  "minecraft:model"
+              }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": "ir:mossy_cobblestone_bricks"
+  },
+  "result": {
+    "id": "ir:mossy_cobblestone_brick_stairs",
+    "count": 4
+  }
+}

@@ -1,0 +1,6 @@
+{
+    "textures":  {
+                     "texture":  "ir:block/rubber_planks"
+                 },
+    "parent":  "minecraft:block/pressure_plate_down"
+}

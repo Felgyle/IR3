@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "ir:disguise_hat",
+    "ir:necoarc_eyes",
+    "ir:circular_glasses",
+    "ir:dork_glasses",
+    "ir:monocle",
+    "ir:rim_glasses",
+    "ir:sport_sunglasses",
+    "ir:summer_dangeresque_shades",
+    "ir:sunglasses"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "ir:pebble",
+    "ir:thick_pebble",
+    "ir:flat_pebble",
+    "ir:elongated_pebble"
+  ]
+}

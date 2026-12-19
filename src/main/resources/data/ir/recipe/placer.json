@@ -1,0 +1,18 @@
+{
+    "key":  {
+                "C":  "minecraft:cobblestone",
+                "R":  "minecraft:redstone",
+                "M":  "ir:simple_manipulator",
+                "H":  "minecraft:chest"
+            },
+    "category":  "redstone",
+    "pattern":  [
+                    "CMC",
+                    "CHC",
+                    "CRC"
+                ],
+    "result":  {
+                   "id":  "ir:placer"
+               },
+    "type":  "minecraft:crafting_shaped"
+}
