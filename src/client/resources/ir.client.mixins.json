@@ -10,6 +10,7 @@
 		"HangingSignEditScreenMixin",
 		"InventoryScreenMixin",
 		"SignEditScreenMixin",
+		"SlimeOuterLayerMixin",
 		"SlimeRendererMixin"
 	],
 	"injectors": {

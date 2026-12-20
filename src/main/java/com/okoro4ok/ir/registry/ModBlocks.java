@@ -36,6 +36,7 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.HalfTransparentBlock;
 import net.minecraft.world.level.block.PressurePlateBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -289,10 +290,11 @@ public final class ModBlocks {
 
 	public static final Block SILICONE_BLOCK = register(
 		"silicone_block",
-		Block::new,
+		HalfTransparentBlock::new,
 		BlockBehaviour.Properties.of()
-			.mapColor(MapColor.COLOR_GRAY)
+			.mapColor(MapColor.COLOR_YELLOW)
 			.instabreak()
+			.noOcclusion()
 			.speedFactor(0.4F)
 			.jumpFactor(0.5F)
 			.sound(SoundType.HONEY_BLOCK)
