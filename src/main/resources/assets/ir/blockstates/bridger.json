@@ -1,33 +1,63 @@
 {
   "variants": {
-    "facing=north,active=false": {
+    "active=false,building=false,facing=north": {
       "model": "ir:block/bridger"
     },
-    "facing=north,active=true": {
+    "active=false,building=true,facing=north": {
+      "model": "ir:block/bridger"
+    },
+    "active=true,building=false,facing=north": {
       "model": "ir:block/bridger_on"
     },
-    "facing=east,active=false": {
+    "active=true,building=true,facing=north": {
+      "model": "ir:block/bridger_building"
+    },
+    "active=false,building=false,facing=east": {
       "model": "ir:block/bridger",
       "y": 90
     },
-    "facing=east,active=true": {
+    "active=false,building=true,facing=east": {
+      "model": "ir:block/bridger",
+      "y": 90
+    },
+    "active=true,building=false,facing=east": {
       "model": "ir:block/bridger_on",
       "y": 90
     },
-    "facing=south,active=false": {
+    "active=true,building=true,facing=east": {
+      "model": "ir:block/bridger_building",
+      "y": 90
+    },
+    "active=false,building=false,facing=south": {
       "model": "ir:block/bridger",
       "y": 180
     },
-    "facing=south,active=true": {
+    "active=false,building=true,facing=south": {
+      "model": "ir:block/bridger",
+      "y": 180
+    },
+    "active=true,building=false,facing=south": {
       "model": "ir:block/bridger_on",
       "y": 180
     },
-    "facing=west,active=false": {
+    "active=true,building=true,facing=south": {
+      "model": "ir:block/bridger_building",
+      "y": 180
+    },
+    "active=false,building=false,facing=west": {
       "model": "ir:block/bridger",
       "y": 270
     },
-    "facing=west,active=true": {
+    "active=false,building=true,facing=west": {
+      "model": "ir:block/bridger",
+      "y": 270
+    },
+    "active=true,building=false,facing=west": {
       "model": "ir:block/bridger_on",
+      "y": 270
+    },
+    "active=true,building=true,facing=west": {
+      "model": "ir:block/bridger_building",
       "y": 270
     }
   }

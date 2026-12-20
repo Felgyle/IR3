@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ir:block/bridger_side_on",
+    "north": "ir:block/bridger_front_build",
+    "south": "ir:block/bridger_front_build",
+    "east": "ir:block/bridger_side_on",
+    "west": "ir:block/bridger_side_on",
+    "up": "ir:block/bridger_top_on",
+    "down": "ir:block/bridger_bottom"
+  }
+}

@@ -9,6 +9,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -33,7 +34,9 @@ import org.jspecify.annotations.Nullable;
  */
 public class BridgerBlock extends HorizontalDirectionalBlock implements EntityBlock {
 	public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
+	public static final BooleanProperty BUILDING = BooleanProperty.create("building");
 	public static final int MAX_BRIDGE_LENGTH = 64;
+	private static final int BUILD_ANIM_TICKS = 20;
 
 	public BridgerBlock(final BlockBehaviour.Properties properties) {
 		super(properties);
@@ -41,12 +44,13 @@ public class BridgerBlock extends HorizontalDirectionalBlock implements EntityBl
 			this.stateDefinition.any()
 				.setValue(FACING, Direction.NORTH)
 				.setValue(ACTIVE, false)
+				.setValue(BUILDING, false)
 		);
 	}
 
 	@Override
 	protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(FACING, ACTIVE);
+		builder.add(FACING, ACTIVE, BUILDING);
 	}
 
 	@Override
@@ -54,7 +58,15 @@ public class BridgerBlock extends HorizontalDirectionalBlock implements EntityBl
 		// Top arrow & front bridge emblem point forward in the direction the player is looking across the gap!
 		return this.defaultBlockState()
 			.setValue(FACING, context.getHorizontalDirection())
-			.setValue(ACTIVE, false);
+			.setValue(ACTIVE, false)
+			.setValue(BUILDING, false);
+	}
+
+	@Override
+	protected void tick(final BlockState state, final ServerLevel level, final BlockPos pos, final RandomSource random) {
+		if (state.getValue(BUILDING)) {
+			level.setBlock(pos, state.setValue(BUILDING, false), Block.UPDATE_ALL);
+		}
 	}
 
 	@Override
@@ -170,8 +182,8 @@ public class BridgerBlock extends HorizontalDirectionalBlock implements EntityBl
 				clearGeneratedBlock(level, center.relative(right));
 			}
 			BlockState pState = level.getBlockState(partnerPos);
-			if (pState.is(ModBlocks.BRIDGER) && pState.getValue(ACTIVE)) {
-				level.setBlock(partnerPos, pState.setValue(ACTIVE, false), Block.UPDATE_ALL);
+			if (pState.is(ModBlocks.BRIDGER) && (pState.getValue(ACTIVE) || pState.getValue(BUILDING))) {
+				level.setBlock(partnerPos, pState.setValue(ACTIVE, false).setValue(BUILDING, false), Block.UPDATE_ALL);
 			}
 			if (level.getBlockEntity(partnerPos) instanceof BridgerBlockEntity pbe) {
 				pbe.clearPlacedBlocks();
@@ -215,11 +227,13 @@ public class BridgerBlock extends HorizontalDirectionalBlock implements EntityBl
 			}
 		}
 
-		// Activate BOTH Bridgers and link them cleanly
-		level.setBlock(pos, state.setValue(ACTIVE, true), Block.UPDATE_ALL);
+		// Activate BOTH Bridgers with one-shot building animation (20 ticks -> then transitions to slow glow wave!)
+		level.setBlock(pos, state.setValue(ACTIVE, true).setValue(BUILDING, true), Block.UPDATE_ALL);
+		level.scheduleTick(pos, this, BUILD_ANIM_TICKS);
 		BlockState partnerState = level.getBlockState(partnerPos);
 		if (partnerState.is(ModBlocks.BRIDGER)) {
-			level.setBlock(partnerPos, partnerState.setValue(ACTIVE, true), Block.UPDATE_ALL);
+			level.setBlock(partnerPos, partnerState.setValue(ACTIVE, true).setValue(BUILDING, true), Block.UPDATE_ALL);
+			level.scheduleTick(partnerPos, this, BUILD_ANIM_TICKS);
 		}
 		if (level.getBlockEntity(pos) instanceof BridgerBlockEntity be) {
 			be.setPartnerPos(partnerPos);
@@ -265,13 +279,14 @@ public class BridgerBlock extends HorizontalDirectionalBlock implements EntityBl
 			clearGeneratedBlock(level, p);
 		}
 
-		if (level.getBlockState(pos).is(ModBlocks.BRIDGER) && level.getBlockState(pos).getValue(ACTIVE)) {
-			level.setBlock(pos, level.getBlockState(pos).setValue(ACTIVE, false), Block.UPDATE_ALL);
+		if (level.getBlockState(pos).is(ModBlocks.BRIDGER)
+			&& (level.getBlockState(pos).getValue(ACTIVE) || level.getBlockState(pos).getValue(BUILDING))) {
+			level.setBlock(pos, level.getBlockState(pos).setValue(ACTIVE, false).setValue(BUILDING, false), Block.UPDATE_ALL);
 		}
 		if (partnerPos != null && level.isLoaded(partnerPos)) {
 			BlockState pState = level.getBlockState(partnerPos);
-			if (pState.is(ModBlocks.BRIDGER) && pState.getValue(ACTIVE)) {
-				level.setBlock(partnerPos, pState.setValue(ACTIVE, false), Block.UPDATE_ALL);
+			if (pState.is(ModBlocks.BRIDGER) && (pState.getValue(ACTIVE) || pState.getValue(BUILDING))) {
+				level.setBlock(partnerPos, pState.setValue(ACTIVE, false).setValue(BUILDING, false), Block.UPDATE_ALL);
 			}
 		}
 
