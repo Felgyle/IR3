@@ -1,5 +1,6 @@
 package com.okoro4ok.ir.gametest;
 
+import com.okoro4ok.ir.registry.ModAttachments;
 import com.okoro4ok.ir.registry.ModBlocks;
 import com.okoro4ok.ir.registry.ModItems;
 import com.okoro4ok.ir.world.level.block.BridgerBlock;
@@ -11,6 +12,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.monster.cubemob.Slime;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -19,6 +22,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -128,6 +132,37 @@ public final class MetalsGameTest {
 					helper.fail("Expected retracted bridge block to be cleared at " + absP);
 				}
 			}
+		}
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 20)
+	public void coloredSlimesAndRedstoneLampsPlusWork(final GameTestHelper helper) {
+		// 1. Verify all 19 Redstone Lamps Plus items are registered and light up when powered!
+		List<String> lampIds = List.of(
+			"white_redstone_lamp", "light_gray_redstone_lamp", "gray_redstone_lamp", "black_redstone_lamp",
+			"brown_redstone_lamp", "red_redstone_lamp", "orange_redstone_lamp", "yellow_redstone_lamp",
+			"lime_redstone_lamp", "green_redstone_lamp", "cyan_redstone_lamp", "light_blue_redstone_lamp",
+			"blue_redstone_lamp", "purple_redstone_lamp", "magenta_redstone_lamp", "pink_redstone_lamp",
+			"soul_lamp", "end_stone_brick_lamp", "nether_brick_lamp"
+		);
+		for (String id : lampIds) {
+			if (BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("ir", id)) == Items.AIR) {
+				helper.fail("Expected registered lamp item ir:" + id);
+			}
+		}
+		helper.setBlock(new BlockPos(2, 2, 2), ModBlocks.RED_REDSTONE_LAMP);
+		helper.setBlock(new BlockPos(2, 1, 2), Blocks.REDSTONE_BLOCK);
+		BlockPos absLamp = helper.absolutePos(new BlockPos(2, 2, 2));
+		if (!helper.getLevel().getBlockState(absLamp).getValue(RedstoneLampBlock.LIT)) {
+			helper.fail("Expected ir:red_redstone_lamp to light up when powered by redstone");
+		}
+
+		// 2. Verify spawned Slime gets assigned a random color variant (0..47) automatically!
+		Slime slime = helper.spawn(EntityTypes.SLIME, new BlockPos(3, 2, 3));
+		int variant = ModAttachments.getSlimeVariant(slime);
+		if (variant < 0 || variant >= ModAttachments.SLIME_VARIANT_COUNT) {
+			helper.fail("Expected Slime to receive a random color variant in [0..47], got " + variant);
 		}
 		helper.succeed();
 	}

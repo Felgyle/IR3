@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "ir:block/end_stone_brick_lamp"
+    },
+    "lit=true": {
+      "model": "ir:block/end_stone_brick_lamp_on"
+    }
+  }
+}

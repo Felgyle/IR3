@@ -37,6 +37,7 @@ import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.PressurePlateBlock;
+import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.SlabBlock;
@@ -257,6 +258,34 @@ public final class ModBlocks {
 			.strength(3.5F)
 			.lightLevel(state -> state.getValue(BridgerBlock.ACTIVE) ? 7 : 0)
 	);
+
+	public static final Block WHITE_REDSTONE_LAMP = registerLamp("white_redstone_lamp", MapColor.SNOW);
+	public static final Block LIGHT_GRAY_REDSTONE_LAMP = registerLamp("light_gray_redstone_lamp", MapColor.COLOR_LIGHT_GRAY);
+	public static final Block GRAY_REDSTONE_LAMP = registerLamp("gray_redstone_lamp", MapColor.COLOR_GRAY);
+	public static final Block BLACK_REDSTONE_LAMP = registerLamp("black_redstone_lamp", MapColor.COLOR_BLACK);
+	public static final Block BROWN_REDSTONE_LAMP = registerLamp("brown_redstone_lamp", MapColor.COLOR_BROWN);
+	public static final Block RED_REDSTONE_LAMP = registerLamp("red_redstone_lamp", MapColor.COLOR_RED);
+	public static final Block ORANGE_REDSTONE_LAMP = registerLamp("orange_redstone_lamp", MapColor.COLOR_ORANGE);
+	public static final Block YELLOW_REDSTONE_LAMP = registerLamp("yellow_redstone_lamp", MapColor.COLOR_YELLOW);
+	public static final Block LIME_REDSTONE_LAMP = registerLamp("lime_redstone_lamp", MapColor.COLOR_LIGHT_GREEN);
+	public static final Block GREEN_REDSTONE_LAMP = registerLamp("green_redstone_lamp", MapColor.COLOR_GREEN);
+	public static final Block CYAN_REDSTONE_LAMP = registerLamp("cyan_redstone_lamp", MapColor.COLOR_CYAN);
+	public static final Block LIGHT_BLUE_REDSTONE_LAMP = registerLamp("light_blue_redstone_lamp", MapColor.COLOR_LIGHT_BLUE);
+	public static final Block BLUE_REDSTONE_LAMP = registerLamp("blue_redstone_lamp", MapColor.COLOR_BLUE);
+	public static final Block PURPLE_REDSTONE_LAMP = registerLamp("purple_redstone_lamp", MapColor.COLOR_PURPLE);
+	public static final Block MAGENTA_REDSTONE_LAMP = registerLamp("magenta_redstone_lamp", MapColor.COLOR_MAGENTA);
+	public static final Block PINK_REDSTONE_LAMP = registerLamp("pink_redstone_lamp", MapColor.COLOR_PINK);
+	public static final Block SOUL_LAMP = registerLamp("soul_lamp", MapColor.COLOR_CYAN);
+	public static final Block END_STONE_BRICK_LAMP = registerLamp("end_stone_brick_lamp", MapColor.SAND);
+	public static final Block NETHER_BRICK_LAMP = registerLamp("nether_brick_lamp", MapColor.NETHER);
+
+	private static Block registerLamp(final String name, final MapColor mapColor) {
+		return register(
+			name,
+			RedstoneLampBlock::new,
+			BlockBehaviour.Properties.ofFullCopy(Blocks.REDSTONE_LAMP).mapColor(mapColor)
+		);
+	}
 
 	public static final Block SILICONE_BLOCK = register(
 		"silicone_block",

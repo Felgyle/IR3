@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "###",
+    "#X#",
+    "###"
+  ],
+  "key": {
+    "#": "minecraft:redstone_lamp",
+    "X": "minecraft:light_gray_dye"
+  },
+  "result": {
+    "id": "ir:light_gray_redstone_lamp",
+    "count": 8
+  }
+}

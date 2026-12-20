@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " # ",
+    "#X#",
+    " # "
+  ],
+  "key": {
+    "#": "minecraft:redstone_lamp",
+    "X": "minecraft:end_stone_bricks"
+  },
+  "result": {
+    "id": "ir:end_stone_brick_lamp",
+    "count": 4
+  }
+}

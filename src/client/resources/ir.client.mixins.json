@@ -4,11 +4,13 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"AbstractContainerScreenMixin",
+		"AbstractCubeMobRendererMixin",
 		"AvatarRendererMixin",
 		"CreativeModeInventoryScreenMixin",
 		"HangingSignEditScreenMixin",
 		"InventoryScreenMixin",
-		"SignEditScreenMixin"
+		"SignEditScreenMixin",
+		"SlimeRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

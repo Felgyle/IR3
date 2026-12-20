@@ -1,15 +1,20 @@
 package com.okoro4ok.ir.registry;
 
+import com.mojang.serialization.Codec;
 import com.okoro4ok.ir.IndustrialReNew;
 import com.okoro4ok.ir.cosmetic.CosmeticEquipmentData;
 import com.okoro4ok.ir.cosmetic.CosmeticSlotType;
+import java.util.List;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.cubemob.Slime;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
@@ -21,6 +26,8 @@ import net.minecraft.world.level.gamerules.GameRules;
  * automatic multiplayer syncing, and death/respawn handling.
  */
 public final class ModAttachments {
+	public static final int SLIME_VARIANT_COUNT = 48;
+
 	public static final AttachmentType<CosmeticEquipmentData> COSMETIC_EQUIPMENT = AttachmentRegistry.create(
 		IndustrialReNew.id("cosmetic_equipment"),
 		builder -> builder
@@ -29,7 +36,24 @@ public final class ModAttachments {
 			.syncWith(CosmeticEquipmentData.STREAM_CODEC, AttachmentSyncPredicate.all())
 	);
 
+	public static final AttachmentType<Integer> SLIME_VARIANT = AttachmentRegistry.create(
+		IndustrialReNew.id("slime_variant"),
+		builder -> builder
+			.initializer(() -> -1)
+			.persistent(Codec.INT)
+			.syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all())
+	);
+
 	private ModAttachments() {
+	}
+
+	public static int getSlimeVariant(final Slime slime) {
+		Integer v = slime.getAttached(SLIME_VARIANT);
+		return v != null ? v : -1;
+	}
+
+	public static void setSlimeVariant(final Slime slime, final int variant) {
+		slime.setAttached(SLIME_VARIANT, variant);
 	}
 
 	public static CosmeticEquipmentData getCosmeticEquipment(final Player player) {
@@ -70,6 +94,31 @@ public final class ModAttachments {
 				CosmeticEquipmentData data = getCosmeticEquipment(oldPlayer);
 				if (!data.isEmpty()) {
 					setCosmeticEquipment(newPlayer, data);
+				}
+			}
+		});
+
+		// Assign a random color variant (0..47) to every spawning vanilla Slime (inheriting parent color on split!)
+		ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+			if (entity.getClass() == Slime.class) {
+				Slime slime = (Slime) entity;
+				int existing = getSlimeVariant(slime);
+				if (existing < 0 || existing >= SLIME_VARIANT_COUNT) {
+					int inherited = -1;
+					List<Slime> nearby = world.getEntitiesOfClass(
+						Slime.class,
+						slime.getBoundingBox().inflate(2.5D),
+						other -> other != slime && other.getClass() == Slime.class && (other.isDeadOrDying() || other.isRemoved())
+					);
+					for (Slime parent : nearby) {
+						int pv = getSlimeVariant(parent);
+						if (pv >= 0 && pv < SLIME_VARIANT_COUNT) {
+							inherited = pv;
+							break;
+						}
+					}
+					int chosen = inherited >= 0 ? inherited : slime.getRandom().nextInt(SLIME_VARIANT_COUNT);
+					setSlimeVariant(slime, chosen);
 				}
 			}
 		});

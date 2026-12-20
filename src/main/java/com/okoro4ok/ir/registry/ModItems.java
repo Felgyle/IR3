@@ -87,6 +87,25 @@ public final class ModItems {
 	public static final Item PLACER = registerBlock("placer", ModBlocks.PLACER, new Item.Properties());
 	public static final Item BREAKER = registerBlock("breaker", ModBlocks.BREAKER, new Item.Properties());
 	public static final Item BRIDGER = registerBlock("bridger", ModBlocks.BRIDGER, new Item.Properties());
+	public static final Item WHITE_REDSTONE_LAMP = registerBlock("white_redstone_lamp", ModBlocks.WHITE_REDSTONE_LAMP, new Item.Properties());
+	public static final Item LIGHT_GRAY_REDSTONE_LAMP = registerBlock("light_gray_redstone_lamp", ModBlocks.LIGHT_GRAY_REDSTONE_LAMP, new Item.Properties());
+	public static final Item GRAY_REDSTONE_LAMP = registerBlock("gray_redstone_lamp", ModBlocks.GRAY_REDSTONE_LAMP, new Item.Properties());
+	public static final Item BLACK_REDSTONE_LAMP = registerBlock("black_redstone_lamp", ModBlocks.BLACK_REDSTONE_LAMP, new Item.Properties());
+	public static final Item BROWN_REDSTONE_LAMP = registerBlock("brown_redstone_lamp", ModBlocks.BROWN_REDSTONE_LAMP, new Item.Properties());
+	public static final Item RED_REDSTONE_LAMP = registerBlock("red_redstone_lamp", ModBlocks.RED_REDSTONE_LAMP, new Item.Properties());
+	public static final Item ORANGE_REDSTONE_LAMP = registerBlock("orange_redstone_lamp", ModBlocks.ORANGE_REDSTONE_LAMP, new Item.Properties());
+	public static final Item YELLOW_REDSTONE_LAMP = registerBlock("yellow_redstone_lamp", ModBlocks.YELLOW_REDSTONE_LAMP, new Item.Properties());
+	public static final Item LIME_REDSTONE_LAMP = registerBlock("lime_redstone_lamp", ModBlocks.LIME_REDSTONE_LAMP, new Item.Properties());
+	public static final Item GREEN_REDSTONE_LAMP = registerBlock("green_redstone_lamp", ModBlocks.GREEN_REDSTONE_LAMP, new Item.Properties());
+	public static final Item CYAN_REDSTONE_LAMP = registerBlock("cyan_redstone_lamp", ModBlocks.CYAN_REDSTONE_LAMP, new Item.Properties());
+	public static final Item LIGHT_BLUE_REDSTONE_LAMP = registerBlock("light_blue_redstone_lamp", ModBlocks.LIGHT_BLUE_REDSTONE_LAMP, new Item.Properties());
+	public static final Item BLUE_REDSTONE_LAMP = registerBlock("blue_redstone_lamp", ModBlocks.BLUE_REDSTONE_LAMP, new Item.Properties());
+	public static final Item PURPLE_REDSTONE_LAMP = registerBlock("purple_redstone_lamp", ModBlocks.PURPLE_REDSTONE_LAMP, new Item.Properties());
+	public static final Item MAGENTA_REDSTONE_LAMP = registerBlock("magenta_redstone_lamp", ModBlocks.MAGENTA_REDSTONE_LAMP, new Item.Properties());
+	public static final Item PINK_REDSTONE_LAMP = registerBlock("pink_redstone_lamp", ModBlocks.PINK_REDSTONE_LAMP, new Item.Properties());
+	public static final Item SOUL_LAMP = registerBlock("soul_lamp", ModBlocks.SOUL_LAMP, new Item.Properties());
+	public static final Item END_STONE_BRICK_LAMP = registerBlock("end_stone_brick_lamp", ModBlocks.END_STONE_BRICK_LAMP, new Item.Properties());
+	public static final Item NETHER_BRICK_LAMP = registerBlock("nether_brick_lamp", ModBlocks.NETHER_BRICK_LAMP, new Item.Properties());
 	public static final Item SILICONE_BLOCK = registerBlock("silicone_block", ModBlocks.SILICONE_BLOCK, new Item.Properties());
 
 	public static final Item BRASS_BLOCK = registerBlock("brass_block", ModBlocks.BRASS_BLOCK, new Item.Properties());
@@ -645,6 +664,25 @@ public final class ModItems {
 			output.accept(PLACER);
 			output.accept(BREAKER);
 			output.accept(BRIDGER);
+			output.accept(WHITE_REDSTONE_LAMP);
+			output.accept(LIGHT_GRAY_REDSTONE_LAMP);
+			output.accept(GRAY_REDSTONE_LAMP);
+			output.accept(BLACK_REDSTONE_LAMP);
+			output.accept(BROWN_REDSTONE_LAMP);
+			output.accept(RED_REDSTONE_LAMP);
+			output.accept(ORANGE_REDSTONE_LAMP);
+			output.accept(YELLOW_REDSTONE_LAMP);
+			output.accept(LIME_REDSTONE_LAMP);
+			output.accept(GREEN_REDSTONE_LAMP);
+			output.accept(CYAN_REDSTONE_LAMP);
+			output.accept(LIGHT_BLUE_REDSTONE_LAMP);
+			output.accept(BLUE_REDSTONE_LAMP);
+			output.accept(PURPLE_REDSTONE_LAMP);
+			output.accept(MAGENTA_REDSTONE_LAMP);
+			output.accept(PINK_REDSTONE_LAMP);
+			output.accept(SOUL_LAMP);
+			output.accept(END_STONE_BRICK_LAMP);
+			output.accept(NETHER_BRICK_LAMP);
 		});
 
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> {

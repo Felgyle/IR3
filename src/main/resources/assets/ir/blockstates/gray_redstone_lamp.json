@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "ir:block/gray_redstone_lamp"
+    },
+    "lit=true": {
+      "model": "ir:block/gray_redstone_lamp_on"
+    }
+  }
+}

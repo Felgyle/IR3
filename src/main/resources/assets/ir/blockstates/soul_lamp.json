@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "ir:block/soul_lamp"
+    },
+    "lit=true": {
+      "model": "ir:block/soul_lamp_on"
+    }
+  }
+}
