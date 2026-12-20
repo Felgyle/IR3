@@ -12,13 +12,13 @@
 	"environment": "*",
 	"entrypoints": {
 		"main": [
-			"com.okoro4ok.ir.IndustrialReNew"
+			"com.felgyle.ir.IndustrialReNew"
 		],
 		"client": [
-			"com.okoro4ok.ir.client.IndustrialReNewClient"
+			"com.felgyle.ir.client.IndustrialReNewClient"
 		],
 		"jei_mod_plugin": [
-			"com.okoro4ok.ir.client.compat.jei.IrJeiPlugin"
+			"com.felgyle.ir.client.compat.jei.IrJeiPlugin"
 		]
 	},
 	"mixins": [

@@ -1,0 +1,40 @@
+package com.felgyle.ir;
+
+import com.felgyle.ir.registry.ModAttachments;
+import com.felgyle.ir.registry.ModBlockEntities;
+import com.felgyle.ir.registry.ModBlocks;
+import com.felgyle.ir.registry.ModEntities;
+import com.felgyle.ir.registry.ModItems;
+import com.felgyle.ir.registry.ModMenus;
+import com.felgyle.ir.registry.ModParticles;
+import com.felgyle.ir.registry.ModSounds;
+import com.felgyle.ir.registry.ModWorldgen;
+import com.felgyle.ir.world.level.block.BridgerBlockManager;
+import net.fabricmc.api.ModInitializer;
+import net.minecraft.resources.Identifier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class IndustrialReNew implements ModInitializer {
+	public static final String MOD_ID = "ir";
+	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+	@Override
+	public void onInitialize() {
+		ModParticles.initialize();
+		ModSounds.initialize();
+		ModAttachments.initialize();
+		ModBlocks.initialize();
+		BridgerBlockManager.initialize();
+		ModBlockEntities.initialize();
+		ModMenus.initialize();
+		ModEntities.initialize();
+		ModWorldgen.initialize();
+		ModItems.initialize();
+		LOGGER.info("Initializing Industrial ReNew ({})", MOD_ID);
+	}
+
+	public static Identifier id(final String path) {
+		return Identifier.fromNamespaceAndPath(MOD_ID, path);
+	}
+}

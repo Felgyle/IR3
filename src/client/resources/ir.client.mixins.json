@@ -1,6 +1,6 @@
 {
 	"required": true,
-	"package": "com.okoro4ok.ir.client.mixin",
+	"package": "com.felgyle.ir.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"AbstractContainerScreenMixin",

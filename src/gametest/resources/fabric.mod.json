@@ -6,11 +6,11 @@
 	"environment": "*",
 	"entrypoints": {
 		"fabric-gametest": [
-			"com.okoro4ok.ir.gametest.SiliconeStickinessGameTest",
-			"com.okoro4ok.ir.gametest.RubberTreeGameTest",
-			"com.okoro4ok.ir.gametest.PlumbingGameTest",
-			"com.okoro4ok.ir.gametest.CrittersGameTest",
-			"com.okoro4ok.ir.gametest.MetalsGameTest"
+			"com.felgyle.ir.gametest.SiliconeStickinessGameTest",
+			"com.felgyle.ir.gametest.RubberTreeGameTest",
+			"com.felgyle.ir.gametest.PlumbingGameTest",
+			"com.felgyle.ir.gametest.CrittersGameTest",
+			"com.felgyle.ir.gametest.MetalsGameTest"
 		]
 	},
 	"depends": {
