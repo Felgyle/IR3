@@ -1,6 +1,7 @@
 package com.okoro4ok.ir.world.entity;
 
 import com.okoro4ok.ir.registry.ModAttachments;
+import com.okoro4ok.ir.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
@@ -12,12 +13,14 @@ import net.minecraft.world.entity.monster.cubemob.Slime;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 
 /**
  * Defines all 30 Sludgy Slimes variants (0..29), their transparency, biome-aware random selection,
- * custom bonus loot drops per category, and TNT-slime helper utilities.
+ * per-variant independent bonus loot drops, and TNT-slime helper utilities.
  */
 public final class SlimeVariantHelper {
 	public static final int VARIANT_COUNT = 30;
@@ -33,42 +36,12 @@ public final class SlimeVariantHelper {
 		BOTTLED
 	}
 
-	private static final Item[] MANGROVE_DROPS = {
-		Items.MUD,
-		Items.MANGROVE_PROPAGULE,
-		Items.MOSS_BLOCK,
-		Items.MANGROVE_ROOTS,
-		Items.MOSS_CARPET
-	};
-
-	private static final Item[] HALLOWEEN_DROPS = {
-		Items.PUMPKIN,
-		Items.CARVED_PUMPKIN,
-		Items.JACK_O_LANTERN,
+	private static final Item[] RANDOM_CANDY_POOL = {
+		Items.COOKIE,
+		Items.PUMPKIN_PIE,
+		Items.SWEET_BERRIES,
 		Items.SUGAR,
-		Items.STRING,
-		Items.COBWEB,
-		Items.INK_SAC
-	};
-
-	private static final Item[] AQUATIC_DROPS = {
-		Items.SMALL_DRIPLEAF,
-		Items.BIG_DRIPLEAF,
-		Items.SEAGRASS,
-		Items.KELP
-	};
-
-	private static final Item[] MUDDY_DROPS = {
-		Items.HANGING_ROOTS,
-		Items.MANGROVE_ROOTS,
-		Items.BROWN_MUSHROOM,
-		Items.RED_MUSHROOM
-	};
-
-	private static final Item[] BOTTLED_DROPS = {
-		Items.GLASS_BOTTLE,
-		Items.GLASS,
-		Items.REDSTONE
+		Items.GLOW_BERRIES
 	};
 
 	private SlimeVariantHelper() {
@@ -143,48 +116,142 @@ public final class SlimeVariantHelper {
 	}
 
 	/**
-	 * Drops category-specific bonus loot on slime death (in addition to vanilla slimeballs).
+	 * Drops per-variant bonus loot on slime death.
+	 * <p>
+	 * Rules:
+	 * <ul>
+	 *   <li>Slimeball has the highest drop rate (vanilla drop on small slimes + high independent slimeball chance).</li>
+	 *   <li>All other thematic items for that specific slime variant roll independently at an EQUAL chance,
+	 *       so multiple items can drop together independently of slimeballs.</li>
+	 *   <li>Whole {@link Items#DIAMOND} in the diamond miner slime (variant 22) is the rarest drop (~5x rarer).</li>
+	 * </ul>
 	 */
 	public static void dropBonusLoot(final ServerLevel level, final Slime slime) {
 		int variant = ModAttachments.getSlimeVariant(slime);
 		if (variant < 0 || variant >= VARIANT_COUNT) {
 			return;
 		}
-		Category cat = getCategory(variant);
-		if (cat == Category.NORMAL) {
-			return;
-		}
 
 		RandomSource rng = slime.getRandom();
-		// Larger slimes have a higher bonus drop chance; tiny slimes also have a nice chance (45%)
-		float chance = slime.getSize() <= 1 ? 0.45F : (slime.getSize() == 2 ? 0.65F : 0.85F);
-		if (rng.nextFloat() > chance) {
-			return;
+		// Slimeball always has the highest chance (vanilla already drops 0-2 on tiny slimes;
+		// medium/large slimes also get a high independent slimeball drop chance on death)
+		float slimeChance = slime.getSize() <= 1 ? 0.55F : (slime.getSize() == 2 ? 0.75F : 0.90F);
+		if (slime.getSize() > 1 && rng.nextFloat() < slimeChance) {
+			spawnDrop(level, slime, new ItemStack(Items.SLIME_BALL));
 		}
 
-		Item dropItem = switch (cat) {
-			case MANGROVE -> MANGROVE_DROPS[rng.nextInt(MANGROVE_DROPS.length)];
-			case HALLOWEEN -> HALLOWEEN_DROPS[rng.nextInt(HALLOWEEN_DROPS.length)];
-			case AQUATIC -> AQUATIC_DROPS[rng.nextInt(AQUATIC_DROPS.length)];
-			case MUDDY -> MUDDY_DROPS[rng.nextInt(MUDDY_DROPS.length)];
-			case BOTTLED -> BOTTLED_DROPS[rng.nextInt(BOTTLED_DROPS.length)];
-			case ORE -> {
-				int r = rng.nextInt(100);
-				if (r < 22) {
-					yield Items.DIAMOND;
-				} else if (r < 55) {
-					yield Items.EMERALD;
-				} else {
-					yield Items.GLOW_INK_SAC;
+		// Equal independent drop chance for every regular bonus item of this slime variant
+		float equalChance = slime.getSize() <= 1 ? 0.22F : (slime.getSize() == 2 ? 0.30F : 0.38F);
+		// Rarest drop in the entire table: whole Diamond from the diamond miner slime (variant 22)
+		float rarestDiamondChance = slime.getSize() <= 1 ? 0.04F : (slime.getSize() == 2 ? 0.06F : 0.08F);
+
+		switch (variant) {
+			// Normal (0..4) & Plain Aquatic (10): slime only
+			case 0, 1, 2, 3, 4, 10 -> {
+			}
+
+			// Mangrove (5..9)
+			case 5 -> tryDropItems(level, slime, rng, equalChance, Items.MUD);
+			case 6 -> tryDropItems(level, slime, rng, equalChance, Items.MANGROVE_PROPAGULE, Items.MUD);
+			case 7 -> tryDropItems(level, slime, rng, equalChance, Items.MOSS_BLOCK, Items.MOSS_CARPET);
+			case 8 -> tryDropItems(level, slime, rng, equalChance, Items.HANGING_ROOTS, Items.MANGROVE_ROOTS);
+			case 9 -> tryDropItems(level, slime, rng, equalChance, Items.MOSS_BLOCK, Items.HANGING_ROOTS, Items.MANGROVE_ROOTS);
+
+			// Aquatic & Muddy Swamp (11..14)
+			case 11 -> tryDropItems(level, slime, rng, equalChance, Items.SMALL_DRIPLEAF, Items.BIG_DRIPLEAF, Items.LILY_PAD);
+			case 12 -> tryDropItems(level, slime, rng, equalChance, Items.SHORT_GRASS, Items.SEAGRASS, Items.KELP);
+			case 13 -> tryDropItems(level, slime, rng, equalChance, Items.HANGING_ROOTS, Items.MANGROVE_ROOTS, Items.DEAD_BUSH);
+			case 14 -> tryDropItems(level, slime, rng, equalChance, Items.BROWN_MUSHROOM, Items.RED_MUSHROOM, Items.BROWN_MUSHROOM_BLOCK);
+
+			// Halloween (15..21, 25, 29)
+			case 15, 16 -> {
+				tryDropItems(level, slime, rng, equalChance, Items.PUMPKIN, Items.CARVED_PUMPKIN, Items.JACK_O_LANTERN);
+				tryDropRandomCandy(level, slime, rng, equalChance);
+			}
+			case 17 -> {
+				tryDropItems(level, slime, rng, equalChance, Items.SUGAR, Items.HONEY_BOTTLE);
+				tryDropRandomCandy(level, slime, rng, equalChance);
+			}
+			case 18 -> tryDropItems(level, slime, rng, equalChance, Items.STRING, Items.COBWEB, Items.WOOL.lightGray());
+			case 19 -> tryDropItems(level, slime, rng, equalChance, Items.STICK, Items.GOLD_NUGGET, Items.WOOL.black());
+			case 20 -> tryDropItems(level, slime, rng, equalChance, Items.BONE, Items.BONE_MEAL, Items.WOOL.gray(), Items.STICK, Items.GOLD_NUGGET);
+			case 21 -> {
+				tryDropItems(level, slime, rng, equalChance, Items.STRING, Items.COBWEB, Items.PHANTOM_MEMBRANE);
+				tryDropRandomCandy(level, slime, rng, equalChance);
+			}
+			case 25 -> tryDropItems(level, slime, rng, equalChance, Items.SPIDER_EYE, Items.ROTTEN_FLESH);
+			case 29 -> {
+				tryDropItems(level, slime, rng, equalChance, Items.INK_SAC, Items.SPIDER_EYE);
+				tryDropRandomCandy(level, slime, rng, equalChance);
+			}
+
+			// Ore / Miner Slimes (22..24)
+			case 22 -> {
+				tryDropItems(level, slime, rng, equalChance, ModItems.DIAMOND_NUGGET, Items.TUFF, Items.DEEPSLATE, Items.STONE);
+				// Whole diamond is the rarest drop
+				if (rng.nextFloat() < rarestDiamondChance) {
+					spawnDrop(level, slime, new ItemStack(Items.DIAMOND));
 				}
 			}
-			case NORMAL -> null;
-		};
+			case 23 -> tryDropItems(level, slime, rng, equalChance, Items.EMERALD, Items.STONE, Items.TUFF, Items.DEEPSLATE);
+			case 24 -> tryDropItems(level, slime, rng, equalChance, Items.GLOW_INK_SAC, Items.STONE, Items.TUFF, Items.DEEPSLATE);
 
-		if (dropItem != null) {
-			ItemEntity entity = new ItemEntity(level, slime.getX(), slime.getY() + 0.25D, slime.getZ(), new ItemStack(dropItem));
-			level.addFreshEntity(entity);
+			// Bottled Slimes (26..28)
+			case 26 -> {
+				tryDropItems(level, slime, rng, equalChance, Items.GLASS_BOTTLE, Items.GLASS, Items.SPIDER_EYE);
+				if (rng.nextFloat() < equalChance) {
+					spawnDrop(level, slime, PotionContents.createItemStack(Items.POTION, Potions.NIGHT_VISION));
+				}
+			}
+			case 27 -> {
+				tryDropItems(level, slime, rng, equalChance, Items.GLASS_BOTTLE, Items.GLASS);
+				if (rng.nextFloat() < equalChance) {
+					spawnDrop(level, slime, PotionContents.createItemStack(Items.SPLASH_POTION, Potions.OOZING));
+				}
+				if (rng.nextFloat() < equalChance) {
+					spawnDrop(level, slime, PotionContents.createItemStack(Items.POTION, Potions.OOZING));
+				}
+			}
+			case 28 -> {
+				tryDropItems(level, slime, rng, equalChance, Items.GLASS_BOTTLE, Items.GLASS);
+				if (rng.nextFloat() < equalChance) {
+					spawnDrop(level, slime, PotionContents.createItemStack(Items.POTION, Potions.REGENERATION));
+				}
+			}
+			default -> {
+			}
 		}
+	}
+
+	private static void tryDropItems(
+		final ServerLevel level,
+		final Slime slime,
+		final RandomSource rng,
+		final float chance,
+		final Item... items
+	) {
+		for (Item item : items) {
+			if (rng.nextFloat() < chance) {
+				spawnDrop(level, slime, new ItemStack(item));
+			}
+		}
+	}
+
+	private static void tryDropRandomCandy(
+		final ServerLevel level,
+		final Slime slime,
+		final RandomSource rng,
+		final float chance
+	) {
+		if (rng.nextFloat() < chance) {
+			Item candy = RANDOM_CANDY_POOL[rng.nextInt(RANDOM_CANDY_POOL.length)];
+			spawnDrop(level, slime, new ItemStack(candy));
+		}
+	}
+
+	private static void spawnDrop(final ServerLevel level, final Slime slime, final ItemStack stack) {
+		ItemEntity entity = new ItemEntity(level, slime.getX(), slime.getY() + 0.25D, slime.getZ(), stack);
+		level.addFreshEntity(entity);
 	}
 
 	/**

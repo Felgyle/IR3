@@ -136,6 +136,7 @@ public final class ModItems {
 	public static final Item RAW_SILVER = registerItem("raw_silver", Item::new, new Item.Properties());
 	public static final Item SILVER_INGOT = registerItem("silver_ingot", Item::new, new Item.Properties());
 	public static final Item SILVER_NUGGET = registerItem("silver_nugget", Item::new, new Item.Properties());
+	public static final Item DIAMOND_NUGGET = registerItem("diamond_nugget", Item::new, new Item.Properties());
 	public static final Item SILVER_PLATE = registerItem("silver_plate", Item::new, new Item.Properties());
 	public static final Item SILVER_SHEET = registerItem("silver_sheet", Item::new, new Item.Properties());
 	public static final Item SILVER_DUST = registerItem("silver_dust", Item::new, new Item.Properties());
@@ -436,6 +437,7 @@ public final class ModItems {
 				output.accept(RAW_SILVER_BLOCK);
 				output.accept(SILVER_INGOT);
 				output.accept(SILVER_NUGGET);
+				output.accept(DIAMOND_NUGGET);
 				output.accept(SILVER_PLATE);
 				output.accept(SILVER_SHEET);
 				output.accept(SILVER_DUST);
@@ -700,6 +702,7 @@ public final class ModItems {
 			output.accept(RAW_SILVER);
 			output.accept(SILVER_INGOT);
 			output.accept(SILVER_NUGGET);
+			output.accept(DIAMOND_NUGGET);
 			output.accept(SILVER_PLATE);
 			output.accept(SILVER_SHEET);
 			output.accept(SILVER_DUST);
