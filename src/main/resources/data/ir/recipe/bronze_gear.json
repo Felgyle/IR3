@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " N ",
+    "NPN",
+    " N "
+  ],
+  "key": {
+    "P": "ir:bronze_plate",
+    "N": "ir:bronze_nugget"
+  },
+  "result": {
+    "id": "ir:bronze_gear",
+    "count": 16
+  }
+}

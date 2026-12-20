@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " N ",
+    "NPN",
+    " N "
+  ],
+  "key": {
+    "P": "ir:tin_plate",
+    "N": "ir:tin_nugget"
+  },
+  "result": {
+    "id": "ir:tin_gear",
+    "count": 16
+  }
+}

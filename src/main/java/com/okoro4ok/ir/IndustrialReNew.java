@@ -9,6 +9,7 @@ import com.okoro4ok.ir.registry.ModMenus;
 import com.okoro4ok.ir.registry.ModParticles;
 import com.okoro4ok.ir.registry.ModSounds;
 import com.okoro4ok.ir.registry.ModWorldgen;
+import com.okoro4ok.ir.world.level.block.BridgerBlockManager;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -24,6 +25,7 @@ public class IndustrialReNew implements ModInitializer {
 		ModSounds.initialize();
 		ModAttachments.initialize();
 		ModBlocks.initialize();
+		BridgerBlockManager.initialize();
 		ModBlockEntities.initialize();
 		ModMenus.initialize();
 		ModEntities.initialize();

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " N ",
+    "NPN",
+    " N "
+  ],
+  "key": {
+    "P": "ir:brass_plate",
+    "N": "ir:brass_nugget"
+  },
+  "result": {
+    "id": "ir:brass_gear",
+    "count": 16
+  }
+}

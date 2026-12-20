@@ -2,6 +2,7 @@ package com.okoro4ok.ir.registry;
 
 import com.okoro4ok.ir.IndustrialReNew;
 import com.okoro4ok.ir.world.level.block.BreakerBlock;
+import com.okoro4ok.ir.world.level.block.BridgerBlock;
 import com.okoro4ok.ir.world.level.block.CrucibleBlock;
 import com.okoro4ok.ir.world.level.block.HollowLogBlock;
 import com.okoro4ok.ir.world.level.block.PebbleBlock;
@@ -244,6 +245,17 @@ public final class ModBlocks {
 			.instrument(NoteBlockInstrument.BASEDRUM)
 			.requiresCorrectToolForDrops()
 			.strength(3.5F)
+	);
+
+	public static final Block BRIDGER = register(
+		"bridger",
+		BridgerBlock::new,
+		BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.instrument(NoteBlockInstrument.BASEDRUM)
+			.requiresCorrectToolForDrops()
+			.strength(3.5F)
+			.lightLevel(state -> state.getValue(BridgerBlock.ACTIVE) ? 7 : 0)
 	);
 
 	public static final Block SILICONE_BLOCK = register(

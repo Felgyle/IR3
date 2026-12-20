@@ -1,6 +1,7 @@
 package com.okoro4ok.ir.registry;
 
 import com.okoro4ok.ir.IndustrialReNew;
+import com.okoro4ok.ir.world.level.block.entity.BridgerBlockEntity;
 import com.okoro4ok.ir.world.level.block.entity.CrucibleBlockEntity;
 import com.okoro4ok.ir.world.level.block.entity.PlacerBlockEntity;
 import com.okoro4ok.ir.world.level.block.entity.SewingTableBlockEntity;
@@ -18,6 +19,11 @@ public final class ModBlockEntities {
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
 		IndustrialReNew.id("placer"),
 		FabricBlockEntityTypeBuilder.create(PlacerBlockEntity::new, ModBlocks.PLACER).build()
+	);
+	public static final BlockEntityType<BridgerBlockEntity> BRIDGER = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		IndustrialReNew.id("bridger"),
+		FabricBlockEntityTypeBuilder.create(BridgerBlockEntity::new, ModBlocks.BRIDGER).build()
 	);
 	public static final BlockEntityType<CrucibleBlockEntity> CRUCIBLE = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,

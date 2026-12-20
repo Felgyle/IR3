@@ -86,6 +86,7 @@ public final class ModItems {
 	public static final Item SILICONE = registerItem("silicone", Item::new, new Item.Properties());
 	public static final Item PLACER = registerBlock("placer", ModBlocks.PLACER, new Item.Properties());
 	public static final Item BREAKER = registerBlock("breaker", ModBlocks.BREAKER, new Item.Properties());
+	public static final Item BRIDGER = registerBlock("bridger", ModBlocks.BRIDGER, new Item.Properties());
 	public static final Item SILICONE_BLOCK = registerBlock("silicone_block", ModBlocks.SILICONE_BLOCK, new Item.Properties());
 
 	public static final Item BRASS_BLOCK = registerBlock("brass_block", ModBlocks.BRASS_BLOCK, new Item.Properties());
@@ -95,6 +96,7 @@ public final class ModItems {
 	public static final Item BRASS_SHEET = registerItem("brass_sheet", Item::new, new Item.Properties());
 	public static final Item BRASS_DUST = registerItem("brass_dust", Item::new, new Item.Properties());
 	public static final Item TINY_BRASS_DUST = registerItem("tiny_brass_dust", Item::new, new Item.Properties());
+	public static final Item BRASS_GEAR = registerItem("brass_gear", Item::new, new Item.Properties());
 
 	public static final Item BRONZE_BLOCK = registerBlock("bronze_block", ModBlocks.BRONZE_BLOCK, new Item.Properties());
 	public static final Item BRONZE_DUST_BLOCK = registerBlock("bronze_dust_block", ModBlocks.BRONZE_DUST_BLOCK, new Item.Properties());
@@ -104,6 +106,7 @@ public final class ModItems {
 	public static final Item BRONZE_SHEET = registerItem("bronze_sheet", Item::new, new Item.Properties());
 	public static final Item BRONZE_DUST = registerItem("bronze_dust", Item::new, new Item.Properties());
 	public static final Item TINY_BRONZE_DUST = registerItem("tiny_bronze_dust", Item::new, new Item.Properties());
+	public static final Item BRONZE_GEAR = registerItem("bronze_gear", Item::new, new Item.Properties());
 
 	public static final Item SILVER_ORE = registerBlock("silver_ore", ModBlocks.SILVER_ORE, new Item.Properties());
 	public static final Item DEEPSLATE_SILVER_ORE = registerBlock("deepslate_silver_ore", ModBlocks.DEEPSLATE_SILVER_ORE, new Item.Properties());
@@ -118,6 +121,7 @@ public final class ModItems {
 	public static final Item SILVER_SHEET = registerItem("silver_sheet", Item::new, new Item.Properties());
 	public static final Item SILVER_DUST = registerItem("silver_dust", Item::new, new Item.Properties());
 	public static final Item TINY_SILVER_DUST = registerItem("tiny_silver_dust", Item::new, new Item.Properties());
+	public static final Item SILVER_GEAR = registerItem("silver_gear", Item::new, new Item.Properties());
 
 	public static final Item TIN_ORE = registerBlock("tin_ore", ModBlocks.TIN_ORE, new Item.Properties());
 	public static final Item DEEPSLATE_TIN_ORE = registerBlock("deepslate_tin_ore", ModBlocks.DEEPSLATE_TIN_ORE, new Item.Properties());
@@ -130,6 +134,7 @@ public final class ModItems {
 	public static final Item TIN_SHEET = registerItem("tin_sheet", Item::new, new Item.Properties());
 	public static final Item TIN_DUST = registerItem("tin_dust", Item::new, new Item.Properties());
 	public static final Item TINY_TIN_DUST = registerItem("tiny_tin_dust", Item::new, new Item.Properties());
+	public static final Item TIN_GEAR = registerItem("tin_gear", Item::new, new Item.Properties());
 
 	public static final Item COPPER_PIPE = registerBlock("copper_pipe", ModBlocks.COPPER_PIPE, new Item.Properties());
 	public static final Item BRASS_PIPE = registerBlock("brass_pipe", ModBlocks.BRASS_PIPE, new Item.Properties());
@@ -639,6 +644,7 @@ public final class ModItems {
 			output.accept(RUBBER_TRAPDOOR);
 			output.accept(PLACER);
 			output.accept(BREAKER);
+			output.accept(BRIDGER);
 		});
 
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> {
@@ -652,6 +658,7 @@ public final class ModItems {
 			output.accept(TIN_SHEET);
 			output.accept(TIN_DUST);
 			output.accept(TINY_TIN_DUST);
+			output.accept(TIN_GEAR);
 			output.accept(RAW_SILVER);
 			output.accept(SILVER_INGOT);
 			output.accept(SILVER_NUGGET);
@@ -659,18 +666,21 @@ public final class ModItems {
 			output.accept(SILVER_SHEET);
 			output.accept(SILVER_DUST);
 			output.accept(TINY_SILVER_DUST);
+			output.accept(SILVER_GEAR);
 			output.accept(BRONZE_INGOT);
 			output.accept(BRONZE_NUGGET);
 			output.accept(BRONZE_PLATE);
 			output.accept(BRONZE_SHEET);
 			output.accept(BRONZE_DUST);
 			output.accept(TINY_BRONZE_DUST);
+			output.accept(BRONZE_GEAR);
 			output.accept(BRASS_INGOT);
 			output.accept(BRASS_NUGGET);
 			output.accept(BRASS_PLATE);
 			output.accept(BRASS_SHEET);
 			output.accept(BRASS_DUST);
 			output.accept(TINY_BRASS_DUST);
+			output.accept(BRASS_GEAR);
 		});
 
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output ->

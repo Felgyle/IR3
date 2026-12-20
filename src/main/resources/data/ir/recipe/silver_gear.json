@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " N ",
+    "NPN",
+    " N "
+  ],
+  "key": {
+    "P": "ir:silver_plate",
+    "N": "ir:silver_nugget"
+  },
+  "result": {
+    "id": "ir:silver_gear",
+    "count": 16
+  }
+}

@@ -3,7 +3,9 @@
 	"package": "com.okoro4ok.ir.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
+		"BlockDropAntiDupeMixin",
 		"InventoryMenuMixin",
+		"PistonPushAntiDupeMixin",
 		"PistonStructureResolverMixin",
 		"ServerGamePacketListenerImplMixin",
 		"TrunkPlacerTypeAccessor"

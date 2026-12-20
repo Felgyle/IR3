@@ -1,7 +1,12 @@
 package com.okoro4ok.ir.gametest;
 
+import com.okoro4ok.ir.registry.ModBlocks;
 import com.okoro4ok.ir.registry.ModItems;
+import com.okoro4ok.ir.world.level.block.BridgerBlock;
+import com.okoro4ok.ir.world.level.block.BridgerBlockManager;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
@@ -12,6 +17,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Collections;
 import java.util.List;
@@ -24,14 +33,15 @@ public final class MetalsGameTest {
 	public void allMetalComponentsRegisteredAndCraftable(final GameTestHelper helper) {
 		List<String> expectedIds = List.of(
 			"tin_ore", "deepslate_tin_ore", "raw_tin", "tin_block", "tin_dust_block",
-			"tin_ingot", "tin_nugget", "tin_plate", "tin_sheet", "tin_dust", "tiny_tin_dust",
+			"tin_ingot", "tin_nugget", "tin_plate", "tin_sheet", "tin_dust", "tiny_tin_dust", "tin_gear",
 			"silver_ore", "deepslate_silver_ore", "nether_silver_ore", "raw_silver", "raw_silver_block",
 			"silver_block", "silver_dust_block",
-			"silver_ingot", "silver_nugget", "silver_plate", "silver_sheet", "silver_dust", "tiny_silver_dust",
+			"silver_ingot", "silver_nugget", "silver_plate", "silver_sheet", "silver_dust", "tiny_silver_dust", "silver_gear",
 			"bronze_block", "bronze_dust_block",
-			"bronze_ingot", "bronze_nugget", "bronze_plate", "bronze_sheet", "bronze_dust", "tiny_bronze_dust",
+			"bronze_ingot", "bronze_nugget", "bronze_plate", "bronze_sheet", "bronze_dust", "tiny_bronze_dust", "bronze_gear",
 			"brass_block",
-			"brass_ingot", "brass_nugget", "brass_plate", "brass_sheet", "brass_dust", "tiny_brass_dust"
+			"brass_ingot", "brass_nugget", "brass_plate", "brass_sheet", "brass_dust", "tiny_brass_dust", "brass_gear",
+			"bridger"
 		);
 
 		for (String path : expectedIds) {
@@ -49,7 +59,98 @@ public final class MetalsGameTest {
 		assertMetalConversions(helper, level, ModItems.TINY_BRONZE_DUST, ModItems.BRONZE_DUST, ModItems.BRONZE_DUST_BLOCK, ModItems.BRONZE_NUGGET, ModItems.BRONZE_INGOT, ModItems.BRONZE_BLOCK);
 		assertMetalConversions(helper, level, ModItems.TINY_BRASS_DUST, ModItems.BRASS_DUST, null, ModItems.BRASS_NUGGET, ModItems.BRASS_INGOT, ModItems.BRASS_BLOCK);
 
+		// Verify 1 plate + 4 nuggets -> 16 gears for all 4 metals
+		assertGearRecipe(helper, level, ModItems.TIN_PLATE, ModItems.TIN_NUGGET, ModItems.TIN_GEAR);
+		assertGearRecipe(helper, level, ModItems.SILVER_PLATE, ModItems.SILVER_NUGGET, ModItems.SILVER_GEAR);
+		assertGearRecipe(helper, level, ModItems.BRONZE_PLATE, ModItems.BRONZE_NUGGET, ModItems.BRONZE_GEAR);
+		assertGearRecipe(helper, level, ModItems.BRASS_PLATE, ModItems.BRASS_NUGGET, ModItems.BRASS_GEAR);
+
 		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 40)
+	public void bridgerExtendsRetractsAndPreventsDuplication(final GameTestHelper helper) {
+		// Layout: [Oak Planks][Bridger SOUTH][Oak Planks] at z=1, gap at z=2..4 (3 blocks),
+		//         [Oak Planks][Bridger NORTH][Oak Planks] at z=5 (exact same Y=2!)
+		helper.setBlock(new BlockPos(1, 2, 1), Blocks.OAK_PLANKS);
+		helper.setBlock(new BlockPos(2, 2, 1), ModBlocks.BRIDGER.defaultBlockState().setValue(BridgerBlock.FACING, Direction.SOUTH));
+		helper.setBlock(new BlockPos(3, 2, 1), Blocks.OAK_PLANKS);
+
+		helper.setBlock(new BlockPos(1, 2, 5), Blocks.OAK_PLANKS);
+		helper.setBlock(new BlockPos(2, 2, 5), ModBlocks.BRIDGER.defaultBlockState().setValue(BridgerBlock.FACING, Direction.NORTH));
+		helper.setBlock(new BlockPos(3, 2, 5), Blocks.OAK_PLANKS);
+
+		// Power the first Bridger with a redstone block underneath (2, 1, 1)
+		helper.setBlock(new BlockPos(2, 1, 1), Blocks.REDSTONE_BLOCK);
+
+		ServerLevel level = helper.getLevel();
+		BlockPos absBridger1 = helper.absolutePos(new BlockPos(2, 2, 1));
+		BlockPos absBridger2 = helper.absolutePos(new BlockPos(2, 2, 5));
+		BlockPos absMidBridge = helper.absolutePos(new BlockPos(2, 2, 3));
+
+		// Verify both Bridgers turned ACTIVE and built the full 3x3 oak plank bridge!
+		if (!level.getBlockState(absBridger1).getValue(BridgerBlock.ACTIVE)
+			|| !level.getBlockState(absBridger2).getValue(BridgerBlock.ACTIVE)) {
+			helper.fail("Expected both paired Bridgers to activate on redstone power");
+		}
+		for (int z = 2; z <= 4; z++) {
+			for (int x = 1; x <= 3; x++) {
+				BlockPos absP = helper.absolutePos(new BlockPos(x, 2, z));
+				if (!level.getBlockState(absP).is(Blocks.OAK_PLANKS) || !BridgerBlockManager.isGenerated(level, absP)) {
+					helper.fail("Expected tracked oak_planks bridge block at " + absP);
+				}
+			}
+		}
+
+		// Verify ANTI-DUPLICATION: pistons cannot push generated bridge blocks, and Block.getDrops returns 0 items!
+		BlockState midState = level.getBlockState(absMidBridge);
+		if (PistonBaseBlock.isPushable(midState, level, absMidBridge, Direction.EAST, false, Direction.EAST)) {
+			helper.fail("Expected Bridger-generated block to be non-pushable by pistons");
+		}
+		List<ItemStack> drops = Block.getDrops(midState, level, absMidBridge, null);
+		if (!drops.isEmpty()) {
+			helper.fail("Expected ZERO drops from breaking Bridger-generated block (anti-dupe), got " + drops);
+		}
+
+		// Remove redstone power -> bridge must cleanly retract & both Bridgers return to ACTIVE=false!
+		helper.setBlock(new BlockPos(2, 1, 1), Blocks.AIR);
+		if (level.getBlockState(absBridger1).getValue(BridgerBlock.ACTIVE)
+			|| level.getBlockState(absBridger2).getValue(BridgerBlock.ACTIVE)) {
+			helper.fail("Expected both Bridgers to deactivate when unpowered");
+		}
+		for (int z = 2; z <= 4; z++) {
+			for (int x = 1; x <= 3; x++) {
+				BlockPos absP = helper.absolutePos(new BlockPos(x, 2, z));
+				if (absP.equals(absMidBridge)) {
+					continue;
+				}
+				if (!level.getBlockState(absP).isAir() || BridgerBlockManager.isGenerated(level, absP)) {
+					helper.fail("Expected retracted bridge block to be cleared at " + absP);
+				}
+			}
+		}
+		helper.succeed();
+	}
+
+	private static void assertGearRecipe(
+		final GameTestHelper helper,
+		final ServerLevel level,
+		final Item plate,
+		final Item nugget,
+		final Item expectedGear
+	) {
+		CraftingInput input = CraftingInput.of(3, 3, List.of(
+			ItemStack.EMPTY, new ItemStack(nugget), ItemStack.EMPTY,
+			new ItemStack(nugget), new ItemStack(plate), new ItemStack(nugget),
+			ItemStack.EMPTY, new ItemStack(nugget), ItemStack.EMPTY
+		));
+		var recipe = level.recipeAccess()
+			.getRecipeFor(RecipeType.CRAFTING, input, level)
+			.orElseThrow(() -> new AssertionError("Missing gear recipe for " + expectedGear));
+		ItemStack result = recipe.value().assemble(input);
+		if (!result.is(expectedGear) || result.getCount() != 16) {
+			helper.fail("Expected 16x " + expectedGear + ", got " + result.getCount() + "x " + result.getItem());
+		}
 	}
 
 	private static void assertMetalConversions(

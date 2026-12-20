@@ -239,5 +239,11 @@
   "block.ir.chiseled_soul_sandstone": "Chiseled Soul Sandstone",
   "block.ir.smooth_soul_sandstone": "Smooth Soul Sandstone",
   "block.ir.smooth_soul_sandstone_stairs": "Smooth Soul Sandstone Stairs",
-  "block.ir.smooth_soul_sandstone_slab": "Smooth Soul Sandstone Slab"
+  "block.ir.smooth_soul_sandstone_slab": "Smooth Soul Sandstone Slab",
+  "item.ir.brass_gear": "Brass Gear",
+  "item.ir.bronze_gear": "Bronze Gear",
+  "item.ir.silver_gear": "Silver Gear",
+  "item.ir.tin_gear": "Tin Gear",
+  "block.ir.bridger": "Bridger",
+  "item.ir.bridger": "Bridger"
 }
