@@ -3,6 +3,7 @@ package com.okoro4ok.ir.gametest;
 import com.okoro4ok.ir.registry.ModAttachments;
 import com.okoro4ok.ir.registry.ModBlocks;
 import com.okoro4ok.ir.registry.ModItems;
+import com.okoro4ok.ir.world.entity.SlimeVariantHelper;
 import com.okoro4ok.ir.world.level.block.BridgerBlock;
 import com.okoro4ok.ir.world.level.block.BridgerBlockManager;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -158,11 +159,19 @@ public final class MetalsGameTest {
 			helper.fail("Expected ir:red_redstone_lamp to light up when powered by redstone");
 		}
 
-		// 2. Verify spawned Slime gets assigned a random color variant (0..47) automatically!
+		// 2. Verify spawned Slime gets assigned a Sludgy Slime variant (0..29) + TNT embed & ignition!
 		Slime slime = helper.spawn(EntityTypes.SLIME, new BlockPos(3, 2, 3));
 		int variant = ModAttachments.getSlimeVariant(slime);
-		if (variant < 0 || variant >= ModAttachments.SLIME_VARIANT_COUNT) {
-			helper.fail("Expected Slime to receive a random color variant in [0..47], got " + variant);
+		if (variant < 0 || variant >= SlimeVariantHelper.VARIANT_COUNT) {
+			helper.fail("Expected Slime to receive a Sludgy Slime variant in [0..29], got " + variant);
+		}
+		SlimeVariantHelper.embedTnt(slime);
+		if (!ModAttachments.getSlimeHasTnt(slime) || slime.getCustomName() == null || !"TNT".equals(slime.getCustomName().getString())) {
+			helper.fail("Expected embedTnt to mark slime as TNT-loaded with red 'TNT' name");
+		}
+		SlimeVariantHelper.igniteTnt(slime);
+		if (ModAttachments.getSlimeTntFuse(slime) != SlimeVariantHelper.TNT_FUSE_TICKS) {
+			helper.fail("Expected igniteTnt to start 30-tick fuse");
 		}
 		helper.succeed();
 	}

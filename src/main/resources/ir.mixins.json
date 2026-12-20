@@ -8,6 +8,7 @@
 		"PistonPushAntiDupeMixin",
 		"PistonStructureResolverMixin",
 		"ServerGamePacketListenerImplMixin",
+		"SlimeTntMixin",
 		"TrunkPlacerTypeAccessor"
 	],
 	"injectors": {

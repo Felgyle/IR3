@@ -7,7 +7,6 @@ import net.minecraft.client.renderer.entity.state.SlimeRenderState;
 import net.minecraft.world.entity.monster.cubemob.AbstractCubeMob;
 import net.minecraft.world.entity.monster.cubemob.Slime;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -25,8 +24,10 @@ public abstract class AbstractCubeMobRendererMixin {
 		final CallbackInfo ci
 	) {
 		if (entity.getClass() == Slime.class) {
-			int variant = ModAttachments.getSlimeVariant((Slime) entity);
-			state.setData(SlimeVariantRenderData.KEY, variant);
+			Slime slime = (Slime) entity;
+			state.setData(SlimeVariantRenderData.KEY, ModAttachments.getSlimeVariant(slime));
+			state.setData(SlimeVariantRenderData.HAS_TNT_KEY, ModAttachments.getSlimeHasTnt(slime));
+			state.setData(SlimeVariantRenderData.TNT_FUSE_KEY, ModAttachments.getSlimeTntFuse(slime));
 		}
 	}
 }
