@@ -1,0 +1,10 @@
+{
+	"parent": "ir:block/mailbox",
+	"textures": {
+		"front": "ir:block/mailbox_front_open",
+		"side": "ir:block/mailbox_side",
+		"base": "ir:block/mailbox_base",
+		"roof": "ir:block/mailbox_roof",
+		"particle": "ir:block/mailbox_side"
+	}
+}

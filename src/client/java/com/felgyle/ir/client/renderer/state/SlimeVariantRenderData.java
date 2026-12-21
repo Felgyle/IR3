@@ -15,7 +15,7 @@ public final class SlimeVariantRenderData {
 	public static final RenderStateDataKey<Boolean> HAS_TNT_KEY = RenderStateDataKey.create(() -> "ir:slime_has_tnt");
 	public static final RenderStateDataKey<Integer> TNT_FUSE_KEY = RenderStateDataKey.create(() -> "ir:slime_tnt_fuse");
 
-	private static final Identifier TNT_CORE_TEXTURE = IndustrialReNew.id("textures/entity/slime/tnt_slime_core.png");
+	public static final Identifier TNT_CORE_TEXTURE = IndustrialReNew.id("textures/entity/slime/tnt_slime_core.png");
 	private static final Identifier[] TEXTURES = createTextures();
 
 	private SlimeVariantRenderData() {

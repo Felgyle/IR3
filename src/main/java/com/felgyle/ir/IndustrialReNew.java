@@ -1,5 +1,7 @@
 package com.felgyle.ir;
 
+import com.felgyle.ir.mail.MailDeliveryManager;
+import com.felgyle.ir.mail.MailNetworking;
 import com.felgyle.ir.registry.ModAttachments;
 import com.felgyle.ir.registry.ModBlockEntities;
 import com.felgyle.ir.registry.ModBlocks;
@@ -31,6 +33,8 @@ public class IndustrialReNew implements ModInitializer {
 		ModEntities.initialize();
 		ModWorldgen.initialize();
 		ModItems.initialize();
+		MailNetworking.initialize();
+		MailDeliveryManager.initialize();
 		LOGGER.info("Initializing Industrial ReNew ({})", MOD_ID);
 	}
 

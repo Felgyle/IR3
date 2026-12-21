@@ -1,9 +1,10 @@
 package com.felgyle.ir.client.mixin;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.felgyle.ir.client.model.SludgySlimeModels;
+import com.felgyle.ir.client.renderer.layer.SlimeTntLayer;
 import com.felgyle.ir.client.renderer.state.SlimeVariantRenderData;
 import com.felgyle.ir.world.entity.SlimeVariantHelper;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.monster.slime.SlimeModel;
 import net.minecraft.client.renderer.entity.AbstractCubeMobRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -31,6 +32,7 @@ public abstract class SlimeRendererMixin extends AbstractCubeMobRenderer<Slime, 
 	@Inject(method = "<init>", at = @At("TAIL"))
 	private void ir$captureVanillaSlimeModel(final EntityRendererProvider.Context context, final CallbackInfo ci) {
 		this.ir$vanillaModel = this.model;
+		this.addLayer(new SlimeTntLayer(this));
 	}
 
 	@Inject(
@@ -38,8 +40,8 @@ public abstract class SlimeRendererMixin extends AbstractCubeMobRenderer<Slime, 
 		at = @At("HEAD"),
 		cancellable = true
 	)
-	private void ir$useSludgyOrTntInnerTexture(final SlimeRenderState state, final CallbackInfoReturnable<Identifier> cir) {
-		Identifier tex = SlimeVariantRenderData.getInnerTextureOrDefault(state, SlimeRenderer.SLIME_LOCATION);
+	private void ir$useSludgyInnerTexture(final SlimeRenderState state, final CallbackInfoReturnable<Identifier> cir) {
+		Identifier tex = SlimeVariantRenderData.getTextureOrDefault(state, SlimeRenderer.SLIME_LOCATION);
 		if (tex != SlimeRenderer.SLIME_LOCATION) {
 			cir.setReturnValue(tex);
 		}
@@ -55,7 +57,7 @@ public abstract class SlimeRendererMixin extends AbstractCubeMobRenderer<Slime, 
 		int v = variant != null ? variant : -1;
 		if (v >= 0 && v < SludgySlimeModels.COUNT) {
 			if (Boolean.TRUE.equals(hasTnt) && SlimeVariantHelper.isTransparent(v)) {
-				this.model = this.ir$vanillaModel;
+				this.model = SludgySlimeModels.getTntAccessoriesModel(v);
 			} else {
 				this.model = SludgySlimeModels.getInnerModel(v);
 			}

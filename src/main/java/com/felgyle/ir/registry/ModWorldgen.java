@@ -302,5 +302,33 @@ public final class ModWorldgen {
 			2,
 			4
 		);
+		BiomeModifications.addSpawn(
+			BiomeSelectors.includeByKey(
+				Biomes.PLAINS,
+				Biomes.SUNFLOWER_PLAINS,
+				Biomes.MEADOW,
+				Biomes.FOREST,
+				Biomes.FLOWER_FOREST,
+				Biomes.BIRCH_FOREST,
+				Biomes.TAIGA
+			),
+			MobCategory.CREATURE,
+			ModEntities.PIGEON,
+			10,
+			2,
+			4
+		);
+		BiomeModifications.addSpawn(
+			BiomeSelectors.includeByKey(
+				Biomes.NETHER_WASTES,
+				Biomes.CRIMSON_FOREST,
+				Biomes.BASALT_DELTAS
+			),
+			MobCategory.CREATURE,
+			ModEntities.CHARRED_PIGEON,
+			4,
+			1,
+			2
+		);
 	}
 }

@@ -1,6 +1,10 @@
 package com.felgyle.ir.registry;
 
 import com.felgyle.ir.IndustrialReNew;
+import com.felgyle.ir.mail.block.LetterBlockEntity;
+import com.felgyle.ir.mail.block.MailboxBlockEntity;
+import com.felgyle.ir.mail.block.PackageBlockEntity;
+import com.felgyle.ir.mail.block.PigeonholeBlockEntity;
 import com.felgyle.ir.world.level.block.entity.BridgerBlockEntity;
 import com.felgyle.ir.world.level.block.entity.CrucibleBlockEntity;
 import com.felgyle.ir.world.level.block.entity.PlacerBlockEntity;
@@ -34,6 +38,39 @@ public final class ModBlockEntities {
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
 		IndustrialReNew.id("sewing_table"),
 		FabricBlockEntityTypeBuilder.create(SewingTableBlockEntity::new, ModBlocks.SEWING_TABLE).build()
+	);
+	public static final BlockEntityType<MailboxBlockEntity> MAILBOX = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		IndustrialReNew.id("mailbox"),
+		FabricBlockEntityTypeBuilder.create(MailboxBlockEntity::new, ModBlocks.MAILBOX).build()
+	);
+	public static final BlockEntityType<PigeonholeBlockEntity> PIGEONHOLE = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		IndustrialReNew.id("pigeonhole"),
+		FabricBlockEntityTypeBuilder.create(
+			PigeonholeBlockEntity::new,
+			ModBlocks.OAK_PIGEONHOLE,
+			ModBlocks.SPRUCE_PIGEONHOLE,
+			ModBlocks.BIRCH_PIGEONHOLE,
+			ModBlocks.JUNGLE_PIGEONHOLE,
+			ModBlocks.ACACIA_PIGEONHOLE,
+			ModBlocks.DARK_OAK_PIGEONHOLE,
+			ModBlocks.MANGROVE_PIGEONHOLE,
+			ModBlocks.CHERRY_PIGEONHOLE,
+			ModBlocks.BAMBOO_PIGEONHOLE,
+			ModBlocks.CRIMSON_PIGEONHOLE,
+			ModBlocks.WARPED_PIGEONHOLE
+		).build()
+	);
+	public static final BlockEntityType<PackageBlockEntity> PACKAGE = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		IndustrialReNew.id("package"),
+		FabricBlockEntityTypeBuilder.create(PackageBlockEntity::new, ModBlocks.PACKAGE, ModBlocks.SEALED_PACKAGE).build()
+	);
+	public static final BlockEntityType<LetterBlockEntity> LETTER = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		IndustrialReNew.id("letter"),
+		FabricBlockEntityTypeBuilder.create(LetterBlockEntity::new, ModBlocks.LETTER, ModBlocks.SERVICE_LETTER, ModBlocks.TATTERED_LETTER).build()
 	);
 
 	private ModBlockEntities() {

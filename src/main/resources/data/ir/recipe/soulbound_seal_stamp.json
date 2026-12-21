@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:seal_stamp",
+    "minecraft:echo_shard"
+  ],
+  "result": {
+    "id": "ir:soulbound_seal_stamp",
+    "count": 1
+  }
+}

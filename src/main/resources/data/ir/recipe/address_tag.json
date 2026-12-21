@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:paper",
+    "minecraft:ink_sac",
+    "minecraft:string"
+  ],
+  "result": {
+    "id": "ir:address_tag",
+    "count": 2
+  }
+}

@@ -1,6 +1,14 @@
 package com.felgyle.ir.registry;
 
 import com.felgyle.ir.IndustrialReNew;
+import com.felgyle.ir.mail.item.AddressTagItem;
+import com.felgyle.ir.mail.item.LetterAndQuillItem;
+import com.felgyle.ir.mail.item.LetterItem;
+import com.felgyle.ir.mail.item.LostMailItem;
+import com.felgyle.ir.mail.item.PackageItem;
+import com.felgyle.ir.mail.item.PaperBoxItem;
+import com.felgyle.ir.mail.item.SealStampItem;
+import com.felgyle.ir.mail.item.SealedLetterItem;
 import com.felgyle.ir.world.item.CosmeticAccessoryItem;
 import java.util.List;
 import java.util.function.BiFunction;
@@ -203,6 +211,59 @@ public final class ModItems {
 	public static final Item OTTER_SPAWN_EGG = registerSpawnEgg("otter_spawn_egg", ModEntities.OTTER);
 	public static final Item JUMPING_SPIDER_SPAWN_EGG = registerSpawnEgg("jumping_spider_spawn_egg", ModEntities.JUMPING_SPIDER);
 	public static final Item ROLY_POLY_SPAWN_EGG = registerSpawnEgg("roly_poly_spawn_egg", ModEntities.ROLY_POLY);
+	public static final Item PIGEON_SPAWN_EGG = registerSpawnEgg("pigeon_spawn_egg", ModEntities.PIGEON);
+	public static final Item CHARRED_PIGEON_SPAWN_EGG = registerSpawnEgg("charred_pigeon_spawn_egg", ModEntities.CHARRED_PIGEON);
+
+	// Envelope Mail & Pigeons blocks/items
+	public static final Item MAILBOX = registerBlock("mailbox", ModBlocks.MAILBOX, new Item.Properties());
+	public static final Item OAK_PIGEONHOLE = registerBlock("oak_pigeonhole", ModBlocks.OAK_PIGEONHOLE, new Item.Properties().cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS));
+	public static final Item SPRUCE_PIGEONHOLE = registerBlock("spruce_pigeonhole", ModBlocks.SPRUCE_PIGEONHOLE, new Item.Properties().cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS));
+	public static final Item BIRCH_PIGEONHOLE = registerBlock("birch_pigeonhole", ModBlocks.BIRCH_PIGEONHOLE, new Item.Properties().cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS));
+	public static final Item JUNGLE_PIGEONHOLE = registerBlock("jungle_pigeonhole", ModBlocks.JUNGLE_PIGEONHOLE, new Item.Properties().cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS));
+	public static final Item ACACIA_PIGEONHOLE = registerBlock("acacia_pigeonhole", ModBlocks.ACACIA_PIGEONHOLE, new Item.Properties().cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS));
+	public static final Item DARK_OAK_PIGEONHOLE = registerBlock("dark_oak_pigeonhole", ModBlocks.DARK_OAK_PIGEONHOLE, new Item.Properties().cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS));
+	public static final Item MANGROVE_PIGEONHOLE = registerBlock("mangrove_pigeonhole", ModBlocks.MANGROVE_PIGEONHOLE, new Item.Properties().cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS));
+	public static final Item CHERRY_PIGEONHOLE = registerBlock("cherry_pigeonhole", ModBlocks.CHERRY_PIGEONHOLE, new Item.Properties().cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS));
+	public static final Item BAMBOO_PIGEONHOLE = registerBlock("bamboo_pigeonhole", ModBlocks.BAMBOO_PIGEONHOLE, new Item.Properties().cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS));
+	public static final Item CRIMSON_PIGEONHOLE = registerBlock("crimson_pigeonhole", ModBlocks.CRIMSON_PIGEONHOLE, new Item.Properties());
+	public static final Item WARPED_PIGEONHOLE = registerBlock("warped_pigeonhole", ModBlocks.WARPED_PIGEONHOLE, new Item.Properties());
+
+	public static final Item LETTER_AND_QUILL = registerItem("letter_and_quill", LetterAndQuillItem::new, new Item.Properties().stacksTo(1));
+	public static final Item LETTER = registerBlock("letter", ModBlocks.LETTER, LetterItem::new, new Item.Properties().stacksTo(16));
+	public static final Item SEALED_LETTER = registerItem("sealed_letter", SealedLetterItem::new, new Item.Properties().stacksTo(16));
+	public static final Item SERVICE_LETTER = registerBlock("service_letter", ModBlocks.SERVICE_LETTER, LetterItem::new, new Item.Properties().stacksTo(16));
+	public static final Item SEALED_SERVICE_LETTER = registerItem("sealed_service_letter", SealedLetterItem::new, new Item.Properties().stacksTo(16));
+	public static final Item TATTERED_LETTER = registerBlock("tattered_letter", ModBlocks.TATTERED_LETTER, LetterItem::new, new Item.Properties().stacksTo(16));
+	public static final Item SEALED_TATTERED_LETTER = registerItem("sealed_tattered_letter", SealedLetterItem::new, new Item.Properties().stacksTo(16));
+
+	public static final Item PAPER_BOX = registerBlock("paper_box", ModBlocks.PAPER_BOX, (block, props) -> new PaperBoxItem(block, props, false), new Item.Properties());
+	public static final Item PACKAGE = registerBlock("package", ModBlocks.PACKAGE, (block, props) -> new PackageItem(block, props, false), new Item.Properties().stacksTo(1));
+	public static final Item SEALED_PACKAGE = registerBlock("sealed_package", ModBlocks.SEALED_PACKAGE, (block, props) -> new PackageItem(block, props, true), new Item.Properties().stacksTo(1));
+	public static final Item PAYBACK_BOX = registerItem("payback_box", props -> new PaperBoxItem(ModBlocks.PAPER_BOX, props, true), new Item.Properties());
+	public static final Item PAYBACK_PACKAGE = registerItem("payback_package", props -> new PackageItem(ModBlocks.PACKAGE, props, false), new Item.Properties().stacksTo(1));
+
+	public static final Item ADDRESS_TAG = registerItem("address_tag", props -> new AddressTagItem(props, false), new Item.Properties());
+	public static final Item PAYBACK_TAG = registerItem("payback_tag", props -> new AddressTagItem(props, true), new Item.Properties());
+	public static final Item LOST_MAIL = registerItem("lost_mail", LostMailItem::new, new Item.Properties().stacksTo(16));
+
+	public static final Item SEAL_STAMP = registerSealStamp("seal_stamp", "Воск", false);
+	public static final Item SOULBOUND_SEAL_STAMP = registerSealStamp("soulbound_seal_stamp", "Душевная", true);
+	public static final Item WHITE_SEAL_STAMP = registerSealStamp("white_seal_stamp", "Белый", false);
+	public static final Item LIGHT_GRAY_SEAL_STAMP = registerSealStamp("light_gray_seal_stamp", "Светло-серый", false);
+	public static final Item GRAY_SEAL_STAMP = registerSealStamp("gray_seal_stamp", "Серый", false);
+	public static final Item BLACK_SEAL_STAMP = registerSealStamp("black_seal_stamp", "Чёрный", false);
+	public static final Item BROWN_SEAL_STAMP = registerSealStamp("brown_seal_stamp", "Коричневый", false);
+	public static final Item RED_SEAL_STAMP = registerSealStamp("red_seal_stamp", "Красный", false);
+	public static final Item ORANGE_SEAL_STAMP = registerSealStamp("orange_seal_stamp", "Оранжевый", false);
+	public static final Item YELLOW_SEAL_STAMP = registerSealStamp("yellow_seal_stamp", "Жёлтый", false);
+	public static final Item LIME_SEAL_STAMP = registerSealStamp("lime_seal_stamp", "Лаймовый", false);
+	public static final Item GREEN_SEAL_STAMP = registerSealStamp("green_seal_stamp", "Зелёный", false);
+	public static final Item CYAN_SEAL_STAMP = registerSealStamp("cyan_seal_stamp", "Бирюзовый", false);
+	public static final Item LIGHT_BLUE_SEAL_STAMP = registerSealStamp("light_blue_seal_stamp", "Голубой", false);
+	public static final Item BLUE_SEAL_STAMP = registerSealStamp("blue_seal_stamp", "Синий", false);
+	public static final Item PURPLE_SEAL_STAMP = registerSealStamp("purple_seal_stamp", "Фиолетовый", false);
+	public static final Item MAGENTA_SEAL_STAMP = registerSealStamp("magenta_seal_stamp", "Пурпурный", false);
+	public static final Item PINK_SEAL_STAMP = registerSealStamp("pink_seal_stamp", "Розовый", false);
 
 	public static final Item APPLE_HAT = registerHat("apple_hat");
 	public static final Item APPLE_WITH_ARROW_HAT = registerHat("apple_with_arrow_hat");
@@ -381,6 +442,64 @@ public final class ModItems {
 		.flatMap(List::stream)
 		.toList();
 
+	public static final CreativeModeTab MAIL_TAB = Registry.register(
+		BuiltInRegistries.CREATIVE_MODE_TAB,
+		IndustrialReNew.id("mail"),
+		FabricCreativeModeTab.builder()
+			.title(Component.translatable("itemGroup.ir.mail"))
+			.icon(() -> new ItemStack(LETTER))
+			.displayItems((parameters, output) -> {
+				output.accept(MAILBOX);
+				output.accept(LETTER_AND_QUILL);
+				output.accept(LETTER);
+				output.accept(SEALED_LETTER);
+				output.accept(SERVICE_LETTER);
+				output.accept(SEALED_SERVICE_LETTER);
+				output.accept(TATTERED_LETTER);
+				output.accept(SEALED_TATTERED_LETTER);
+				output.accept(PAPER_BOX);
+				output.accept(PACKAGE);
+				output.accept(SEALED_PACKAGE);
+				output.accept(PAYBACK_BOX);
+				output.accept(PAYBACK_PACKAGE);
+				output.accept(ADDRESS_TAG);
+				output.accept(PAYBACK_TAG);
+				output.accept(LOST_MAIL);
+				output.accept(SEAL_STAMP);
+				output.accept(SOULBOUND_SEAL_STAMP);
+				output.accept(WHITE_SEAL_STAMP);
+				output.accept(LIGHT_GRAY_SEAL_STAMP);
+				output.accept(GRAY_SEAL_STAMP);
+				output.accept(BLACK_SEAL_STAMP);
+				output.accept(BROWN_SEAL_STAMP);
+				output.accept(RED_SEAL_STAMP);
+				output.accept(ORANGE_SEAL_STAMP);
+				output.accept(YELLOW_SEAL_STAMP);
+				output.accept(LIME_SEAL_STAMP);
+				output.accept(GREEN_SEAL_STAMP);
+				output.accept(CYAN_SEAL_STAMP);
+				output.accept(LIGHT_BLUE_SEAL_STAMP);
+				output.accept(BLUE_SEAL_STAMP);
+				output.accept(PURPLE_SEAL_STAMP);
+				output.accept(MAGENTA_SEAL_STAMP);
+				output.accept(PINK_SEAL_STAMP);
+				output.accept(OAK_PIGEONHOLE);
+				output.accept(SPRUCE_PIGEONHOLE);
+				output.accept(BIRCH_PIGEONHOLE);
+				output.accept(JUNGLE_PIGEONHOLE);
+				output.accept(ACACIA_PIGEONHOLE);
+				output.accept(DARK_OAK_PIGEONHOLE);
+				output.accept(MANGROVE_PIGEONHOLE);
+				output.accept(CHERRY_PIGEONHOLE);
+				output.accept(BAMBOO_PIGEONHOLE);
+				output.accept(CRIMSON_PIGEONHOLE);
+				output.accept(WARPED_PIGEONHOLE);
+				output.accept(PIGEON_SPAWN_EGG);
+				output.accept(CHARRED_PIGEON_SPAWN_EGG);
+			})
+			.build()
+	);
+
 	public static final CreativeModeTab INDUSTRIAL_RENEW_TAB = Registry.register(
 		BuiltInRegistries.CREATIVE_MODE_TAB,
 		IndustrialReNew.id("main"),
@@ -511,6 +630,10 @@ public final class ModItems {
 	);
 
 	private ModItems() {
+	}
+
+	private static Item registerSealStamp(final String name, final String colorLabel, final boolean soulbound) {
+		return registerItem(name, props -> new SealStampItem(props, colorLabel, soulbound), new Item.Properties().stacksTo(1));
 	}
 
 	private static Item registerHat(final String name) {
@@ -738,6 +861,8 @@ public final class ModItems {
 			output.accept(OTTER_SPAWN_EGG);
 			output.accept(JUMPING_SPIDER_SPAWN_EGG);
 			output.accept(ROLY_POLY_SPAWN_EGG);
+			output.accept(PIGEON_SPAWN_EGG);
+			output.accept(CHARRED_PIGEON_SPAWN_EGG);
 		});
 	}
 }

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "seal_stamp",
+  "ingredients": [
+    "ir:seal_stamp",
+    "minecraft:light_blue_dye"
+  ],
+  "result": {
+    "id": "ir:light_blue_seal_stamp",
+    "count": 1
+  }
+}

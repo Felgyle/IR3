@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "PTP",
+    "PPP"
+  ],
+  "key": {
+    "S": "#minecraft:wooden_slabs",
+    "P": "#minecraft:planks",
+    "T": "ir:address_tag"
+  },
+  "result": {
+    "id": "ir:mailbox",
+    "count": 1
+  }
+}

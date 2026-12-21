@@ -1,6 +1,11 @@
 package com.felgyle.ir.registry;
 
 import com.felgyle.ir.IndustrialReNew;
+import com.felgyle.ir.mail.block.LetterBlock;
+import com.felgyle.ir.mail.block.MailboxBlock;
+import com.felgyle.ir.mail.block.PackageBlock;
+import com.felgyle.ir.mail.block.PaperBoxBlock;
+import com.felgyle.ir.mail.block.PigeonholeBlock;
 import com.felgyle.ir.world.level.block.BreakerBlock;
 import com.felgyle.ir.world.level.block.BridgerBlock;
 import com.felgyle.ir.world.level.block.CrucibleBlock;
@@ -691,6 +696,98 @@ public final class ModBlocks {
 				.requiresCorrectToolForDrops()
 				.strength(destroyTime, 3.0F)
 				.sound(sound)
+		);
+	}
+
+	public static final Block MAILBOX = register(
+		"mailbox",
+		MailboxBlock::new,
+		BlockBehaviour.Properties.of()
+			.mapColor(MapColor.WOOD)
+			.instrument(NoteBlockInstrument.BASS)
+			.strength(2.0F, 3.0F)
+			.sound(SoundType.WOOD)
+			.noOcclusion()
+	);
+	public static final Block OAK_PIGEONHOLE = registerPigeonhole("oak_pigeonhole", MapColor.WOOD);
+	public static final Block SPRUCE_PIGEONHOLE = registerPigeonhole("spruce_pigeonhole", MapColor.PODZOL);
+	public static final Block BIRCH_PIGEONHOLE = registerPigeonhole("birch_pigeonhole", MapColor.SAND);
+	public static final Block JUNGLE_PIGEONHOLE = registerPigeonhole("jungle_pigeonhole", MapColor.DIRT);
+	public static final Block ACACIA_PIGEONHOLE = registerPigeonhole("acacia_pigeonhole", MapColor.COLOR_ORANGE);
+	public static final Block DARK_OAK_PIGEONHOLE = registerPigeonhole("dark_oak_pigeonhole", MapColor.COLOR_BROWN);
+	public static final Block MANGROVE_PIGEONHOLE = registerPigeonhole("mangrove_pigeonhole", MapColor.COLOR_RED);
+	public static final Block CHERRY_PIGEONHOLE = registerPigeonhole("cherry_pigeonhole", MapColor.TERRACOTTA_WHITE);
+	public static final Block BAMBOO_PIGEONHOLE = registerPigeonhole("bamboo_pigeonhole", MapColor.COLOR_YELLOW);
+	public static final Block CRIMSON_PIGEONHOLE = registerPigeonhole("crimson_pigeonhole", MapColor.CRIMSON_STEM);
+	public static final Block WARPED_PIGEONHOLE = registerPigeonhole("warped_pigeonhole", MapColor.WARPED_STEM);
+
+	public static final Block PAPER_BOX = register(
+		"paper_box",
+		PaperBoxBlock::new,
+		BlockBehaviour.Properties.of()
+			.mapColor(MapColor.SAND)
+			.strength(0.35F)
+			.sound(SoundType.WOOL)
+			.noOcclusion()
+	);
+	public static final Block PACKAGE = register(
+		"package",
+		PackageBlock::new,
+		BlockBehaviour.Properties.of()
+			.mapColor(MapColor.SAND)
+			.strength(0.5F)
+			.sound(SoundType.WOOL)
+			.noOcclusion()
+	);
+	public static final Block SEALED_PACKAGE = register(
+		"sealed_package",
+		PackageBlock::new,
+		BlockBehaviour.Properties.of()
+			.mapColor(MapColor.SAND)
+			.strength(0.6F)
+			.sound(SoundType.WOOL)
+			.noOcclusion()
+	);
+	public static final Block LETTER = register(
+		"letter",
+		LetterBlock::new,
+		BlockBehaviour.Properties.of()
+			.mapColor(MapColor.QUARTZ)
+			.strength(0.1F)
+			.sound(SoundType.WOOL)
+			.noCollision()
+			.noOcclusion()
+	);
+	public static final Block SERVICE_LETTER = register(
+		"service_letter",
+		LetterBlock::new,
+		BlockBehaviour.Properties.of()
+			.mapColor(MapColor.QUARTZ)
+			.strength(0.1F)
+			.sound(SoundType.WOOL)
+			.noCollision()
+			.noOcclusion()
+	);
+	public static final Block TATTERED_LETTER = register(
+		"tattered_letter",
+		LetterBlock::new,
+		BlockBehaviour.Properties.of()
+			.mapColor(MapColor.SAND)
+			.strength(0.1F)
+			.sound(SoundType.WOOL)
+			.noCollision()
+			.noOcclusion()
+	);
+
+	private static Block registerPigeonhole(final String name, final MapColor color) {
+		return register(
+			name,
+			PigeonholeBlock::new,
+			BlockBehaviour.Properties.of()
+				.mapColor(color)
+				.instrument(NoteBlockInstrument.BASS)
+				.strength(1.8F, 2.5F)
+				.sound(SoundType.WOOD)
 		);
 	}
 

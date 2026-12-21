@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "pigeonhole",
+  "pattern": [
+    "PPP",
+    "PHP",
+    "PPP"
+  ],
+  "key": {
+    "P": "minecraft:warped_planks",
+    "H": "minecraft:hay_block"
+  },
+  "result": {
+    "id": "ir:warped_pigeonhole",
+    "count": 1
+  }
+}

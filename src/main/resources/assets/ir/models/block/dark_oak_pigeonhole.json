@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "bottom": "ir:block/dark_oak_pigeonhole_end",
+    "front": "ir:block/dark_oak_pigeonhole_front",
+    "side": "ir:block/dark_oak_pigeonhole_side",
+    "top": "ir:block/dark_oak_pigeonhole_end"
+  }
+}

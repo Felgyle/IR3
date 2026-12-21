@@ -1,9 +1,11 @@
 package com.felgyle.ir.registry;
 
 import com.felgyle.ir.IndustrialReNew;
+import com.felgyle.ir.world.entity.CharredPigeonEntity;
 import com.felgyle.ir.world.entity.GeckoEntity;
 import com.felgyle.ir.world.entity.JumpingSpiderEntity;
 import com.felgyle.ir.world.entity.OtterEntity;
+import com.felgyle.ir.world.entity.PigeonEntity;
 import com.felgyle.ir.world.entity.RolyPolyEntity;
 import com.felgyle.ir.world.entity.ToucanEntity;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
@@ -32,6 +34,8 @@ public final class ModEntities {
 	private static final ResourceKey<EntityType<?>> OTTER_KEY = key("otter");
 	private static final ResourceKey<EntityType<?>> JUMPING_SPIDER_KEY = key("jumping_spider");
 	private static final ResourceKey<EntityType<?>> ROLY_POLY_KEY = key("roly_poly");
+	private static final ResourceKey<EntityType<?>> PIGEON_KEY = key("pigeon");
+	private static final ResourceKey<EntityType<?>> CHARRED_PIGEON_KEY = key("charred_pigeon");
 
 	public static final EntityType<Boat> RUBBER_BOAT = Registry.register(
 		BuiltInRegistries.ENTITY_TYPE,
@@ -95,6 +99,25 @@ public final class ModEntities {
 		0.20F
 	);
 
+	public static final EntityType<PigeonEntity> PIGEON = registerCreature(
+		PIGEON_KEY,
+		PigeonEntity::new,
+		0.50F,
+		0.62F,
+		0.48F
+	);
+
+	public static final EntityType<CharredPigeonEntity> CHARRED_PIGEON = Registry.register(
+		BuiltInRegistries.ENTITY_TYPE,
+		CHARRED_PIGEON_KEY,
+		EntityType.Builder.of(CharredPigeonEntity::new, MobCategory.CREATURE)
+			.fireImmune()
+			.sized(0.50F, 0.62F)
+			.eyeHeight(0.48F)
+			.clientTrackingRange(8)
+			.build(CHARRED_PIGEON_KEY)
+	);
+
 	private ModEntities() {
 	}
 
@@ -126,6 +149,8 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(OTTER, OtterEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(JUMPING_SPIDER, JumpingSpiderEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(ROLY_POLY, RolyPolyEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(PIGEON, PigeonEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(CHARRED_PIGEON, CharredPigeonEntity.createAttributes());
 
 		SpawnPlacements.register(
 			GECKO,
@@ -156,6 +181,18 @@ public final class ModEntities {
 			SpawnPlacementTypes.ON_GROUND,
 			Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
 			Animal::checkAnimalSpawnRules
+		);
+		SpawnPlacements.register(
+			PIGEON,
+			SpawnPlacementTypes.ON_GROUND,
+			Heightmap.Types.MOTION_BLOCKING,
+			PigeonEntity::checkPigeonSpawnRules
+		);
+		SpawnPlacements.register(
+			CHARRED_PIGEON,
+			SpawnPlacementTypes.ON_GROUND,
+			Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+			CharredPigeonEntity::checkCharredSpawnRules
 		);
 	}
 }

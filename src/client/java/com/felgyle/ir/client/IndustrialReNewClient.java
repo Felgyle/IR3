@@ -3,16 +3,21 @@ package com.felgyle.ir.client;
 import com.felgyle.ir.IndustrialReNew;
 import com.felgyle.ir.client.cosmetic.CosmeticHeadLayer;
 import com.felgyle.ir.client.gui.CrucibleScreen;
+import com.felgyle.ir.client.gui.MailboxScreen;
+import com.felgyle.ir.client.gui.PackageScreen;
 import com.felgyle.ir.client.gui.SewingTableScreen;
 import com.felgyle.ir.client.hat.SomieItemModel;
 import com.felgyle.ir.client.inventory.ExpandableInventoryController;
+import com.felgyle.ir.client.mail.MailClientNetworking;
 import com.felgyle.ir.client.model.GeckoModel;
 import com.felgyle.ir.client.model.JumpingSpiderModel;
 import com.felgyle.ir.client.model.OtterModel;
+import com.felgyle.ir.client.model.PigeonModel;
 import com.felgyle.ir.client.model.RolyPolyModel;
 import com.felgyle.ir.client.model.ToucanModel;
 import com.felgyle.ir.client.particle.RubberLeavesParticle;
 import com.felgyle.ir.client.renderer.CritterRenderer;
+import com.felgyle.ir.client.renderer.PigeonRenderer;
 import com.felgyle.ir.client.renderer.SewingTableRenderer;
 import com.felgyle.ir.client.sound.SewingTableSoundController;
 import com.felgyle.ir.cosmetic.CosmeticSlot;
@@ -76,6 +81,7 @@ public class IndustrialReNewClient implements ClientModInitializer {
 		ModelLayerRegistry.registerModelLayer(OtterModel.LAYER_LOCATION, OtterModel::createBodyLayer);
 		ModelLayerRegistry.registerModelLayer(JumpingSpiderModel.LAYER_LOCATION, JumpingSpiderModel::createBodyLayer);
 		ModelLayerRegistry.registerModelLayer(RolyPolyModel.LAYER_LOCATION, RolyPolyModel::createBodyLayer);
+		ModelLayerRegistry.registerModelLayer(PigeonModel.LAYER_LOCATION, PigeonModel::createBodyLayer);
 		EntityRenderers.register(ModEntities.RUBBER_BOAT, context -> new BoatRenderer(context, RUBBER_BOAT_LAYER));
 		EntityRenderers.register(ModEntities.RUBBER_CHEST_BOAT, context -> new BoatRenderer(context, RUBBER_CHEST_BOAT_LAYER));
 		Identifier geckoTex = IndustrialReNew.id("textures/entity/gecko/gecko.png");
@@ -140,10 +146,15 @@ public class IndustrialReNewClient implements ClientModInitializer {
 				state -> ROLY_POLY_TEXTURES[Mth.clamp(state.variant, 0, ROLY_POLY_TEXTURES.length - 1)][state.animFrame & 3]
 			)
 		);
+		EntityRenderers.register(ModEntities.PIGEON, PigeonRenderer::new);
+		EntityRenderers.register(ModEntities.CHARRED_PIGEON, PigeonRenderer::new);
 		BlockEntityRenderers.register(ModBlockEntities.SEWING_TABLE, SewingTableRenderer::new);
 		ParticleProviderRegistry.getInstance().register(ModParticles.RUBBER_LEAVES, RubberLeavesParticle.Provider::new);
 		MenuScreens.register(ModMenus.CRUCIBLE, CrucibleScreen::new);
 		MenuScreens.register(ModMenus.SEWING_TABLE, SewingTableScreen::new);
+		MenuScreens.register(ModMenus.MAILBOX, MailboxScreen::new);
+		MenuScreens.register(ModMenus.PACKAGE_PACKING, PackageScreen::new);
+		MailClientNetworking.initialize();
 		BlockColorRegistry.register(
 			List.of(new BlockTintSource() {
 				@Override

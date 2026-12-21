@@ -1,0 +1,8 @@
+{
+	"parent": "ir:block/tattered_letter",
+	"textures": {
+		"texture": "ir:block/tattered_letter_content",
+		"pin": "ir:block/letter_pin",
+		"particle": "ir:block/tattered_letter_content"
+	}
+}

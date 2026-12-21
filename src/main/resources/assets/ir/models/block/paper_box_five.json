@@ -1,0 +1,9 @@
+{
+	"parent": "minecraft:block/cube_bottom_top",
+	"textures": {
+		"side": "ir:block/paper_box_full_side",
+		"top": "ir:block/paper_box_full_top",
+		"bottom": "ir:block/paper_box_full_bottom",
+		"particle": "ir:block/paper_box_full_side"
+	}
+}

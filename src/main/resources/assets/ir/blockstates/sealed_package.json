@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "ir:block/sealed_package",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "ir:block/sealed_package"
+    },
+    "facing=south": {
+      "model": "ir:block/sealed_package",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "ir:block/sealed_package",
+      "y": 270
+    }
+  }
+}

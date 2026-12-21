@@ -1,0 +1,8 @@
+{
+	"parent": "ir:block/letter",
+	"textures": {
+		"texture": "ir:block/letter_content",
+		"pin": "ir:block/letter_pin",
+		"particle": "ir:block/letter_content"
+	}
+}
