@@ -32,23 +32,33 @@ import org.jspecify.annotations.Nullable;
 /**
  * Global postal delivery system for Envelope:
  * - Tracks all named mailboxes across all dimensions
- * - Consumes food from Mailbox Sun (day seeds) / Moon (night bat food) slots to boost delivery speed 2.5x
- * - ALWAYS dispatches a visible courier (Pigeon daytime Overworld, Courier Bat night/underground, Charred Pigeon in Nether)
- *   to swoop down, pick up the letter/package from the origin mailbox, and swoop down to deliver it at the target mailbox!
+ * - Smart food-slot tracking: putting food in the Moon slot ALWAYS summons & feeds a Courier Bat
+ *   (even during the day!), putting food in the Sun slot ALWAYS summons & feeds a Pigeon (even at night!),
+ *   and both slots give a 2.5x speed boost
+ * - Preserves the EXACT courier identity & pigeon plumage variant from pickup through delivery!
  */
 public final class MailDeliveryManager {
+	public static final int COURIER_PIGEON = 0;
+	public static final int COURIER_BAT = 1;
+	public static final int COURIER_CHARRED = 2;
+
 	public record MailboxRecord(ResourceKey<Level> dimension, BlockPos pos, String displayAddress) {
+	}
+
+	public record CourierInfo(int kind, int variant) {
 	}
 
 	private static final class PendingDelivery {
 		final String normalizedAddress;
 		final ItemStack mail;
 		final long deliverTick;
+		final CourierInfo courier;
 
-		PendingDelivery(final String normalizedAddress, final ItemStack mail, final long deliverTick) {
+		PendingDelivery(final String normalizedAddress, final ItemStack mail, final long deliverTick, final CourierInfo courier) {
 			this.normalizedAddress = normalizedAddress;
 			this.mail = mail;
 			this.deliverTick = deliverTick;
+			this.courier = courier;
 		}
 	}
 
@@ -106,29 +116,98 @@ public final class MailDeliveryManager {
 	}
 
 	public static void queueDirectDelivery(final String targetAddress, final ItemStack mailStack, final long delayTicks) {
-		PENDING.add(new PendingDelivery(normalize(targetAddress), mailStack.copy(), serverTickCounter + delayTicks));
+		queueDirectDelivery(targetAddress, mailStack, delayTicks, new CourierInfo(COURIER_PIGEON, 0));
+	}
+
+	public static void queueDirectDelivery(
+		final String targetAddress,
+		final ItemStack mailStack,
+		final long delayTicks,
+		final CourierInfo courier
+	) {
+		PENDING.add(new PendingDelivery(normalize(targetAddress), mailStack.copy(), serverTickCounter + delayTicks, courier));
 	}
 
 	/**
-	 * Used when handing mail directly to a live Pigeon via right-click (skip spawning a second pickup courier!).
+	 * Used when handing mail directly to a live Pigeon via right-click (skips spawning a second pickup courier,
+	 * and guarantees the exact same pigeon variant delivers the mail!).
 	 */
-	public static boolean dispatchMailDirectFromCourier(final ServerLevel originLevel, final BlockPos originPos, final ItemStack mailStack) {
-		return dispatchInternal(originLevel, originPos, mailStack, false);
+	public static boolean dispatchMailDirectFromCourier(
+		final ServerLevel originLevel,
+		final BlockPos originPos,
+		final ItemStack mailStack,
+		final int pigeonVariant
+	) {
+		return dispatchInternal(originLevel, originPos, mailStack, false, new CourierInfo(COURIER_PIGEON, pigeonVariant));
 	}
 
 	/**
-	 * Dispatches mail from a Mailbox: consumes optional Sun/Moon courier food for 2.5x speed,
-	 * summons a visible swoop-down courier to pick up the letter/package, and queues arrival delivery!
+	 * Dispatches mail from a Mailbox with smart food-slot courier selection and consistent courier identity.
 	 */
 	public static boolean dispatchMail(final ServerLevel originLevel, final BlockPos originPos, final ItemStack mailStack) {
-		return dispatchInternal(originLevel, originPos, mailStack, true);
+		return dispatchInternal(originLevel, originPos, mailStack, true, null);
+	}
+
+	private record DispatchDecision(int courierKind, boolean foodBoosted) {
+	}
+
+	private static DispatchDecision chooseCourierAndConsumeFood(
+		final ServerLevel level,
+		final BlockPos pos,
+		final boolean isNether,
+		final boolean isNightOrUnderground
+	) {
+		MailboxBlockEntity mailbox = level.getBlockEntity(pos) instanceof MailboxBlockEntity m ? m : null;
+		ItemStack dayFood = mailbox != null ? mailbox.getItem(MailboxBlockEntity.DAY_FOOD_SLOT) : ItemStack.EMPTY;
+		ItemStack nightFood = mailbox != null ? mailbox.getItem(MailboxBlockEntity.NIGHT_FOOD_SLOT) : ItemStack.EMPTY;
+		boolean hasDay = !dayFood.isEmpty();
+		boolean hasNight = !nightFood.isEmpty();
+
+		if (isNether) {
+			if (hasNight) {
+				nightFood.shrink(1);
+				mailbox.setChanged();
+				return new DispatchDecision(COURIER_CHARRED, true);
+			}
+			if (hasDay) {
+				dayFood.shrink(1);
+				mailbox.setChanged();
+				return new DispatchDecision(COURIER_CHARRED, true);
+			}
+			return new DispatchDecision(COURIER_CHARRED, false);
+		}
+
+		// Food-driven selection: allows dispatching Courier Bats even in broad daylight when Moon slot has bat food!
+		if (hasNight && !hasDay) {
+			nightFood.shrink(1);
+			mailbox.setChanged();
+			return new DispatchDecision(COURIER_BAT, true);
+		}
+		if (hasDay && !hasNight) {
+			dayFood.shrink(1);
+			mailbox.setChanged();
+			return new DispatchDecision(COURIER_PIGEON, true);
+		}
+		if (hasDay && hasNight) {
+			if (isNightOrUnderground) {
+				nightFood.shrink(1);
+				mailbox.setChanged();
+				return new DispatchDecision(COURIER_BAT, true);
+			}
+			dayFood.shrink(1);
+			mailbox.setChanged();
+			return new DispatchDecision(COURIER_PIGEON, true);
+		}
+		// Neither food slot has food -> follow time/sky at normal delivery speed
+		return new DispatchDecision(isNightOrUnderground ? COURIER_BAT : COURIER_PIGEON, false);
 	}
 
 	private static boolean dispatchInternal(
 		final ServerLevel originLevel,
 		final BlockPos originPos,
 		final ItemStack mailStack,
-		final boolean spawnPickupCourier
+		final boolean spawnPickupCourier,
+		final @Nullable CourierInfo forcedCourier
 	) {
 		String address = MailData.getAddress(mailStack);
 		if (address.isEmpty()) {
@@ -137,78 +216,61 @@ public final class MailDeliveryManager {
 
 		boolean isNether = originLevel.dimension().equals(Level.NETHER);
 		boolean isNightOrUnderground = !isNether && (!originLevel.canSeeSky(originPos.above()) || originLevel.isDarkOutside());
-		boolean foodBoosted = consumeMailboxFood(originLevel, originPos, isNether, isNightOrUnderground);
-		long flightDelay = foodBoosted ? 45L : 100L;
 		int cargoType = MailData.isPackage(mailStack) ? PigeonEntity.CARGO_PACKAGE : PigeonEntity.CARGO_LETTER;
 
-		// 1. Built-in Envelope Service Addresses
-		if (PostalServiceHandler.isServiceAddress(address)) {
-			String returnAddr = MailData.getSender(mailStack);
+		// Validate destination BEFORE consuming food or launching any courier!
+		boolean isService = PostalServiceHandler.isServiceAddress(address);
+		String returnAddr = "";
+		if (isService) {
+			returnAddr = MailData.getSender(mailStack);
 			if (returnAddr.isEmpty() && originLevel.getBlockEntity(originPos) instanceof MailboxBlockEntity originBox) {
 				returnAddr = originBox.getAddress();
 			}
 			if (findMailbox(returnAddr) == null && !MAILBOXES.isEmpty()) {
 				returnAddr = MAILBOXES.values().iterator().next().displayAddress();
 			}
-			if (spawnPickupCourier) {
-				summonPickupCourier(originLevel, originPos, cargoType, isNether, isNightOrUnderground, foodBoosted);
-			}
+		} else if (findMailbox(address) == null) {
+			return false;
+		}
+
+		DispatchDecision decision;
+		CourierInfo actualCourier;
+		if (forcedCourier != null) {
+			decision = new DispatchDecision(forcedCourier.kind(), false);
+			actualCourier = forcedCourier;
+		} else {
+			decision = chooseCourierAndConsumeFood(originLevel, originPos, isNether, isNightOrUnderground);
+			actualCourier = spawnPickupCourier
+				? summonPickupCourier(originLevel, originPos, cargoType, decision.courierKind(), decision.foodBoosted())
+				: new CourierInfo(decision.courierKind(), 0);
+		}
+		long flightDelay = decision.foodBoosted() ? 45L : 100L;
+
+		if (isService) {
 			List<ItemStack> responses = PostalServiceHandler.processServiceMail(originLevel, address, mailStack, returnAddr);
 			for (ItemStack resp : responses) {
-				queueDirectDelivery(returnAddr, resp, flightDelay + 35L);
+				queueDirectDelivery(returnAddr, resp, flightDelay + 35L, actualCourier);
 			}
 			return true;
 		}
 
-		// 2. Player Mailbox-to-Mailbox delivery
-		MailboxRecord target = findMailbox(address);
-		if (target == null) {
-			return false;
-		}
-		if (spawnPickupCourier) {
-			summonPickupCourier(originLevel, originPos, cargoType, isNether, isNightOrUnderground, foodBoosted);
-		}
-		PENDING.add(new PendingDelivery(normalize(address), mailStack.copy(), serverTickCounter + flightDelay));
+		PENDING.add(new PendingDelivery(normalize(address), mailStack.copy(), serverTickCounter + flightDelay, actualCourier));
 		return true;
 	}
 
-	private static boolean consumeMailboxFood(
-		final ServerLevel level,
-		final BlockPos pos,
-		final boolean isNether,
-		final boolean isNightOrUnderground
-	) {
-		if (!(level.getBlockEntity(pos) instanceof MailboxBlockEntity mailbox)) {
-			return false;
-		}
-		int preferredSlot = isNightOrUnderground ? MailboxBlockEntity.NIGHT_FOOD_SLOT : MailboxBlockEntity.DAY_FOOD_SLOT;
-		ItemStack food = mailbox.getItem(preferredSlot);
-		if (food.isEmpty() && isNether) {
-			preferredSlot = MailboxBlockEntity.NIGHT_FOOD_SLOT;
-			food = mailbox.getItem(preferredSlot);
-		}
-		if (!food.isEmpty()) {
-			food.shrink(1);
-			mailbox.setChanged();
-			return true;
-		}
-		return false;
-	}
-
-	private static void summonPickupCourier(
+	private static CourierInfo summonPickupCourier(
 		final ServerLevel level,
 		final BlockPos originPos,
 		final int cargoType,
-		final boolean isNether,
-		final boolean isNightOrUnderground,
+		final int courierKind,
 		final boolean foodBoosted
 	) {
 		double ox = (level.getRandom().nextDouble() - 0.5D) * 5.0D;
 		double oz = (level.getRandom().nextDouble() - 0.5D) * 5.0D;
-		double spawnY = findClearAirY(level, originPos, isNightOrUnderground ? 3.5D : 6.0D);
+		double spawnY = findClearAirY(level, originPos, courierKind == COURIER_BAT ? 3.5D : 6.0D);
 
-		// A. Nether -> Charred Pigeon courier!
-		if (isNether) {
+		// A. Charred Pigeon courier (Nether)
+		if (courierKind == COURIER_CHARRED) {
 			CharredPigeonEntity charred = ModEntities.CHARRED_PIGEON.create(level, EntitySpawnReason.EVENT);
 			if (charred != null) {
 				charred.setPos(originPos.getX() + 0.5D + ox, spawnY, originPos.getZ() + 0.5D + oz);
@@ -216,22 +278,22 @@ public final class MailDeliveryManager {
 				level.addFreshEntity(charred);
 				level.playSound(null, originPos, ModSounds.CHARRED_PIGEON_FLY, SoundSource.NEUTRAL, 0.85F, 1.0F);
 			}
-			return;
+			return new CourierInfo(COURIER_CHARRED, 6);
 		}
 
-		// B. Night or Underground -> Night Courier Bat!
-		if (isNightOrUnderground) {
+		// B. Courier Bat (night, underground, OR daytime when Moon food slot has bat food!)
+		if (courierKind == COURIER_BAT) {
 			CourierBatEntity bat = ModEntities.COURIER_BAT.create(level, EntitySpawnReason.EVENT);
 			if (bat != null) {
 				bat.setPos(originPos.getX() + 0.5D + ox * 0.5D, spawnY, originPos.getZ() + 0.5D + oz * 0.5D);
 				bat.startPickupMission(originPos, cargoType, foodBoosted);
 				level.addFreshEntity(bat);
 			}
-			return;
+			return new CourierInfo(COURIER_BAT, 0);
 		}
 
-		// C. Daytime Overworld:
-		// 1. Search all loaded chunks within +/-3 chunks (~48 blocks) for the closest Pigeonhole with a pigeon inside!
+		// C. Pigeon courier:
+		// 1. Search all loaded chunks within +/-3 chunks (~48 blocks) for the closest Pigeonhole with a pigeon inside
 		int centerCx = originPos.getX() >> 4;
 		int centerCz = originPos.getZ() >> 4;
 		int chunkRadius = 3;
@@ -254,39 +316,48 @@ public final class MailDeliveryManager {
 				}
 			}
 		}
-		if (bestHole != null && bestHole.releaseCourier(level, originPos, cargoType, foodBoosted)) {
-			return;
+		if (bestHole != null) {
+			int releasedVariant = bestHole.releaseCourier(level, originPos, cargoType, foodBoosted);
+			if (releasedVariant >= 0) {
+				return new CourierInfo(COURIER_PIGEON, releasedVariant);
+			}
 		}
 
 		// 2. Check any free nearby pigeon within 12 blocks
 		List<PigeonEntity> pigeons = level.getEntitiesOfClass(PigeonEntity.class, new AABB(originPos).inflate(12.0D));
 		for (PigeonEntity pigeon : pigeons) {
 			if (!pigeon.isBaby() && !pigeon.isInCourierMission()) {
+				int v = pigeon.getVariant();
 				pigeon.startPickupMission(originPos, cargoType, foodBoosted, false);
-				return;
+				return new CourierInfo(COURIER_PIGEON, v);
 			}
 		}
 
-		// 3. Always summon an automatic courier pigeon swooping in from the sky!
+		// 3. Always summon an automatic courier pigeon swooping in from the sky and remember its exact color!
+		int variant = level.getRandom().nextInt(6);
 		PigeonEntity courier = ModEntities.PIGEON.create(level, EntitySpawnReason.EVENT);
 		if (courier != null) {
-			courier.setVariant(level.getRandom().nextInt(6));
+			courier.setVariant(variant);
 			courier.setPos(originPos.getX() + 0.5D + ox, spawnY, originPos.getZ() + 0.5D + oz);
 			courier.startPickupMission(originPos, cargoType, foodBoosted, true);
 			level.addFreshEntity(courier);
 			level.playSound(null, originPos, ModSounds.PIGEON_FLY, SoundSource.NEUTRAL, 0.85F, 1.0F);
 		}
+		return new CourierInfo(COURIER_PIGEON, variant);
 	}
 
-	private static boolean summonDeliveryCourier(final ServerLevel level, final BlockPos targetPos, final ItemStack mailStack) {
-		boolean isNether = level.dimension().equals(Level.NETHER);
-		boolean isNightOrUnderground = !isNether && (!level.canSeeSky(targetPos.above()) || level.isDarkOutside());
+	private static boolean summonDeliveryCourier(
+		final ServerLevel level,
+		final BlockPos targetPos,
+		final ItemStack mailStack,
+		final CourierInfo courierInfo
+	) {
 		int cargoType = MailData.isPackage(mailStack) ? PigeonEntity.CARGO_PACKAGE : PigeonEntity.CARGO_LETTER;
 		double ox = (level.getRandom().nextDouble() - 0.5D) * 5.0D;
 		double oz = (level.getRandom().nextDouble() - 0.5D) * 5.0D;
-		double spawnY = findClearAirY(level, targetPos, isNightOrUnderground ? 3.5D : 6.5D);
+		double spawnY = findClearAirY(level, targetPos, courierInfo.kind() == COURIER_BAT ? 3.5D : 6.5D);
 
-		if (isNether) {
+		if (courierInfo.kind() == COURIER_CHARRED) {
 			CharredPigeonEntity charred = ModEntities.CHARRED_PIGEON.create(level, EntitySpawnReason.EVENT);
 			if (charred != null) {
 				charred.setPos(targetPos.getX() + 0.5D + ox, spawnY, targetPos.getZ() + 0.5D + oz);
@@ -296,7 +367,7 @@ public final class MailDeliveryManager {
 			}
 			return false;
 		}
-		if (isNightOrUnderground) {
+		if (courierInfo.kind() == COURIER_BAT) {
 			CourierBatEntity bat = ModEntities.COURIER_BAT.create(level, EntitySpawnReason.EVENT);
 			if (bat != null) {
 				bat.setPos(targetPos.getX() + 0.5D + ox * 0.5D, spawnY, targetPos.getZ() + 0.5D + oz * 0.5D);
@@ -308,7 +379,8 @@ public final class MailDeliveryManager {
 		}
 		PigeonEntity courier = ModEntities.PIGEON.create(level, EntitySpawnReason.EVENT);
 		if (courier != null) {
-			courier.setVariant(level.getRandom().nextInt(6));
+			// Exact same plumage color as the pigeon that picked up the mail!
+			courier.setVariant(courierInfo.variant());
 			courier.setPos(targetPos.getX() + 0.5D + ox, spawnY, targetPos.getZ() + 0.5D + oz);
 			courier.startDeliveryMission(targetPos, mailStack, cargoType);
 			level.addFreshEntity(courier);
@@ -367,8 +439,8 @@ public final class MailDeliveryManager {
 			}
 			BlockEntity be = targetLevel.getBlockEntity(rec.pos());
 			if (be instanceof MailboxBlockEntity mailbox) {
-				// Spawn a visible delivery courier swooping down to drop the mail into the target mailbox!
-				if (summonDeliveryCourier(targetLevel, rec.pos(), delivery.mail)) {
+				// Spawn the EXACT SAME courier type & plumage color that picked up the mail!
+				if (summonDeliveryCourier(targetLevel, rec.pos(), delivery.mail, delivery.courier)) {
 					it.remove();
 				} else if (mailbox.receiveMail(delivery.mail)) {
 					it.remove();

@@ -58,9 +58,13 @@ public class PigeonholeBlockEntity extends BlockEntity {
 		return true;
 	}
 
-	public boolean releaseCourier(final ServerLevel level, final BlockPos mailboxPos, final int cargoType, final boolean foodBoosted) {
+	/**
+	 * Releases one stored pigeon for a mail pickup mission.
+	 * @return the released pigeon's plumage variant (0..6), or -1 if the pigeonhole is empty.
+	 */
+	public int releaseCourier(final ServerLevel level, final BlockPos mailboxPos, final int cargoType, final boolean foodBoosted) {
 		if (this.storedVariants.isEmpty()) {
-			return false;
+			return -1;
 		}
 		int variant = this.storedVariants.remove(this.storedVariants.size() - 1);
 		this.setChanged();
@@ -86,9 +90,9 @@ public class PigeonholeBlockEntity extends BlockEntity {
 				}
 			}
 			level.playSound(null, this.worldPosition, ModSounds.PIGEONHOLE_EXIT, SoundSource.BLOCKS, 0.85F, 1.0F);
-			return true;
+			return variant;
 		}
-		return false;
+		return -1;
 	}
 
 	public boolean releaseOnePigeon(final ServerLevel level, final boolean asCourier) {

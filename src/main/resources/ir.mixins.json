@@ -3,6 +3,7 @@
 	"package": "com.felgyle.ir.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
+		"BatEntityMixin",
 		"BlockDropAntiDupeMixin",
 		"InventoryMenuMixin",
 		"PistonPushAntiDupeMixin",

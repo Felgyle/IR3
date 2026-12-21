@@ -7,6 +7,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
@@ -15,21 +16,22 @@ import net.minecraft.util.Mth;
 
 /**
  * Authentic Envelope parchment letter writing screen using letter_and_quill.png (176x192)
- * with a custom parchment-and-brass scrollbar that hides when text fits and stops above the folded corner.
+ * with a clean closed parchment-and-brass scrollbar supporting drag, click-to-jump,
+ * mouse-wheel scrolling anywhere on the page, and Up/Down arrow keys.
  */
 public class LetterEditScreen extends Screen {
 	private static final Identifier TEXTURE = IndustrialReNew.id("textures/gui/letter_and_quill.png");
 	private static final int BG_W = 176;
 	private static final int BG_H = 192;
 
-	// Custom scrollbar layout (in GUI-local coords, stops cleanly above the folded corner)
+	// Custom scrollbar layout (stops cleanly above the folded corner)
 	private static final int TRACK_X_OFF = 162;
 	private static final int TRACK_W = 5;
 	private static final int TRACK_Y_TOP_OFF = 18;
 	private static final int TRACK_Y_BOT_OFF = 164;
 	private static final int THUMB_MIN_H = 16;
 
-	// Track colors (visible recessed groove on cream parchment)
+	// Track colors (crisp symmetrical closed recessed groove)
 	private static final int TRACK_FILL = 0xFFD6B686;
 	private static final int TRACK_EDGE_DARK = 0xFFA0794C;
 	private static final int TRACK_EDGE_RIGHT = 0xFFB08A5C;
@@ -111,9 +113,15 @@ public class LetterEditScreen extends Screen {
 	}
 
 	private boolean isOverTrack(final double mouseX, final double mouseY) {
-		int tx = getTrackX() - 2;
-		return mouseX >= tx && mouseX <= tx + TRACK_W + 4
+		int tx = getTrackX() - 3;
+		return mouseX >= tx && mouseX <= tx + TRACK_W + 6
 			&& mouseY >= getTrackTop() - 2 && mouseY <= getTrackBottom() + 2;
+	}
+
+	private boolean isOverPage(final double mouseX, final double mouseY) {
+		int left = (this.width - BG_W) / 2;
+		int top = (this.height - BG_H) / 2 - 12;
+		return mouseX >= left && mouseX <= left + BG_W && mouseY >= top && mouseY <= top + BG_H;
 	}
 
 	private void setScrollFromThumbY(final double desiredThumbY, final int thumbH) {
@@ -129,13 +137,13 @@ public class LetterEditScreen extends Screen {
 			int thumbH = getThumbHeight();
 			int thumbY = getThumbY(thumbH);
 			if (event.y() >= thumbY && event.y() <= thumbY + thumbH) {
-				this.draggingScrollbar = true;
 				this.dragOffsetY = event.y() - thumbY;
 			} else {
 				setScrollFromThumbY(event.y() - thumbH / 2.0D, thumbH);
-				this.draggingScrollbar = true;
 				this.dragOffsetY = thumbH / 2.0D;
 			}
+			this.draggingScrollbar = true;
+			this.setDragging(true);
 			return true;
 		}
 		return super.mouseClicked(event, doubleClick);
@@ -155,9 +163,35 @@ public class LetterEditScreen extends Screen {
 	public boolean mouseReleased(final MouseButtonEvent event) {
 		if (this.draggingScrollbar) {
 			this.draggingScrollbar = false;
+			this.setDragging(false);
 			return true;
 		}
 		return super.mouseReleased(event);
+	}
+
+	@Override
+	public boolean mouseScrolled(final double mouseX, final double mouseY, final double scrollX, final double scrollY) {
+		if (this.editor != null && this.editor.maxScrollAmount() > 0 && isOverPage(mouseX, mouseY)) {
+			double next = Mth.clamp(this.editor.scrollAmount() - scrollY * 9.0D, 0.0D, this.editor.maxScrollAmount());
+			this.editor.setScrollAmount(next);
+			return true;
+		}
+		return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+	}
+
+	@Override
+	public boolean keyPressed(final KeyEvent event) {
+		if (this.editor != null && this.editor.isFocused() && (event.key() == 265 || event.key() == 264)) {
+			double before = this.editor.scrollAmount();
+			boolean handled = this.editor.keyPressed(event);
+			if (this.editor.maxScrollAmount() > 0 && this.editor.scrollAmount() == before) {
+				double delta = event.key() == 265 ? -9.0D : 9.0D;
+				this.editor.setScrollAmount(Mth.clamp(before + delta, 0.0D, this.editor.maxScrollAmount()));
+				return true;
+			}
+			return handled;
+		}
+		return super.keyPressed(event);
 	}
 
 	private void drawParchmentScrollbar(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY) {
@@ -168,15 +202,12 @@ public class LetterEditScreen extends Screen {
 		int yTop = getTrackTop();
 		int yBot = getTrackBottom();
 
-		// Recessed parchment track groove with clearly visible borders on all 4 sides
+		// Clean closed recessed parchment track groove (no floating end-cap nubs!)
 		graphics.fill(trackX, yTop, trackX + TRACK_W, yBot + 1, TRACK_FILL);
 		graphics.fill(trackX, yTop, trackX + TRACK_W, yTop + 1, TRACK_EDGE_DARK);
 		graphics.fill(trackX, yTop, trackX + 1, yBot + 1, TRACK_EDGE_DARK);
 		graphics.fill(trackX + TRACK_W - 1, yTop + 1, trackX + TRACK_W, yBot + 1, TRACK_EDGE_RIGHT);
 		graphics.fill(trackX + 1, yBot, trackX + TRACK_W, yBot + 1, TRACK_EDGE_RIGHT);
-		// Symmetrical top/bottom rounded end caps
-		graphics.fill(trackX + 1, yTop - 1, trackX + TRACK_W - 1, yTop, TRACK_EDGE_DARK);
-		graphics.fill(trackX + 1, yBot + 1, trackX + TRACK_W - 1, yBot + 2, TRACK_EDGE_RIGHT);
 
 		int th = getThumbHeight();
 		int ty = getThumbY(th);
@@ -212,8 +243,10 @@ public class LetterEditScreen extends Screen {
 			gripHi = 0xFFE0C090;
 		}
 
-		// Symmetrical soft drop shadow strictly inside the 5px track width (no stray corner pixel)
-		graphics.fill(trackX, y1 + 1, trackX + TRACK_W, y1 + 2, THUMB_SHADOW);
+		// Symmetrical soft drop shadow strictly inside the 5px track width
+		if (y1 + 1 < yBot) {
+			graphics.fill(trackX, y1 + 1, trackX + TRACK_W, y1 + 2, THUMB_SHADOW);
+		}
 
 		// Symmetrical 1px chamfered outline on all 4 corners
 		graphics.fill(x0 + 1, y0, x1, y0 + 1, outline);

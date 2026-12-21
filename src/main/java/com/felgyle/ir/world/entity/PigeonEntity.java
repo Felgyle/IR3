@@ -245,7 +245,7 @@ public class PigeonEntity extends Animal {
 					MailData.setSender(toSend, player.getName().getString());
 				}
 				int cargo = MailData.isPackage(toSend) ? CARGO_PACKAGE : CARGO_LETTER;
-				if (MailDeliveryManager.dispatchMailDirectFromCourier(serverLevel, this.blockPosition(), toSend)) {
+				if (MailDeliveryManager.dispatchMailDirectFromCourier(serverLevel, this.blockPosition(), toSend, this.getVariant())) {
 					if (!player.isCreative()) {
 						stack.shrink(1);
 					}
