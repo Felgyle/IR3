@@ -2,6 +2,7 @@ package com.felgyle.ir.mail.item;
 
 import com.felgyle.ir.mail.MailData;
 import com.felgyle.ir.mail.MailNetworking;
+import com.felgyle.ir.registry.ModItems;
 import com.felgyle.ir.registry.ModSounds;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
@@ -45,10 +46,10 @@ public class LetterItem extends BlockItem {
 		ItemStack stack = player.getItemInHand(hand);
 		if (!level.isClientSide() && player instanceof ServerPlayer sp) {
 			level.playSound(null, player.blockPosition(), ModSounds.ITEM_PAPER_CRACKLE, SoundSource.PLAYERS, 0.8F, 1.0F);
-			MailNetworking.sendOpenScreen(
+			int style = stack.is(ModItems.SERVICE_LETTER) ? 1 : (stack.is(ModItems.TATTERED_LETTER) ? 2 : 0);
+			MailNetworking.sendOpenLetterView(
 				sp,
-				MailNetworking.OpenScreenPayload.KIND_LETTER_VIEW,
-				hand,
+				style,
 				MailData.getText(stack),
 				MailData.getAuthor(stack),
 				MailData.getAddress(stack)

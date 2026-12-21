@@ -22,7 +22,7 @@ public final class MailClientNetworking {
 					case MailNetworking.OpenScreenPayload.KIND_LETTER_EDIT ->
 						mc.gui.setScreen(new LetterEditScreen(payload.handOrdinal(), payload.text()));
 					case MailNetworking.OpenScreenPayload.KIND_LETTER_VIEW ->
-						mc.gui.setScreen(new LetterViewScreen(payload.text(), payload.author(), payload.address()));
+						mc.gui.setScreen(new LetterViewScreen(payload.text(), payload.author(), payload.address(), payload.handOrdinal()));
 					case MailNetworking.OpenScreenPayload.KIND_ADDRESS_TAG ->
 						mc.gui.setScreen(new AddressTagScreen(
 							payload.handOrdinal(),

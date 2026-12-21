@@ -39,10 +39,10 @@ public class PackageMenu extends AbstractContainerMenu {
 		this.sourceHand = sourceHand;
 		this.paybackMode = paybackMode;
 
-		// 2x3 packing grid centered cleanly
+		// 2x3 packing grid aligned pixel-perfectly to Envelope's packing.png (62, 33)
 		for (int row = 0; row < 2; row++) {
 			for (int col = 0; col < 3; col++) {
-				this.addSlot(new Slot(this.container, col + row * 3, 62 + col * 18, 26 + row * 18) {
+				this.addSlot(new Slot(this.container, col + row * 3, 62 + col * 18, 33 + row * 18) {
 					@Override
 					public boolean mayPlace(final ItemStack stack) {
 						return stack.getItem() != ModItems.PACKAGE
@@ -53,14 +53,14 @@ public class PackageMenu extends AbstractContainerMenu {
 			}
 		}
 
-		// Player inventory
+		// Player inventory aligned to packing.png (y=96 / hotbar y=154)
 		for (int row = 0; row < 3; row++) {
 			for (int col = 0; col < 9; col++) {
-				this.addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 84 + row * 18));
+				this.addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 96 + row * 18));
 			}
 		}
 		for (int col = 0; col < 9; col++) {
-			this.addSlot(new Slot(playerInventory, col, 8 + col * 18, 142));
+			this.addSlot(new Slot(playerInventory, col, 8 + col * 18, 154));
 		}
 	}
 

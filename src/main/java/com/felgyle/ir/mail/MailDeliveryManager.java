@@ -2,7 +2,9 @@ package com.felgyle.ir.mail;
 
 import com.felgyle.ir.mail.block.MailboxBlockEntity;
 import com.felgyle.ir.mail.block.PigeonholeBlockEntity;
+import com.felgyle.ir.registry.ModEntities;
 import com.felgyle.ir.registry.ModSounds;
+import com.felgyle.ir.world.entity.CourierBatEntity;
 import com.felgyle.ir.world.entity.PigeonEntity;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -18,6 +20,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -25,8 +28,9 @@ import net.minecraft.world.phys.AABB;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Tracks all named mailboxes in the active server world and delivers in-transit mail items
- * (including across unloaded chunks via pending delivery queue) with pigeon courier support.
+ * Tracks all named mailboxes in the active server world, delivers in-transit mail items
+ * (including across unloaded chunks and dimensions), launches Pigeon or Night Courier Bat visual couriers,
+ * and routes orders addressed to Envelope's built-in Postal Services!
  */
 public final class MailDeliveryManager {
 	public record MailboxRecord(ResourceKey<Level> dimension, BlockPos pos, String displayAddress) {
@@ -55,11 +59,13 @@ public final class MailDeliveryManager {
 		ServerLifecycleEvents.SERVER_STARTING.register(server -> {
 			MAILBOXES.clear();
 			PENDING.clear();
+			PostalServiceHandler.clearCloudStorage();
 			serverTickCounter = 0L;
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			MAILBOXES.clear();
 			PENDING.clear();
+			PostalServiceHandler.clearCloudStorage();
 		});
 		ServerTickEvents.END_SERVER_TICK.register(MailDeliveryManager::onServerTick);
 	}
@@ -95,27 +101,62 @@ public final class MailDeliveryManager {
 		return list;
 	}
 
+	public static void queueDirectDelivery(final String targetAddress, final ItemStack mailStack, final long delayTicks) {
+		PENDING.add(new PendingDelivery(normalize(targetAddress), mailStack.copy(), serverTickCounter + delayTicks));
+	}
+
 	/**
-	 * Queues a mail item for delivery to the named mailbox after a short courier flight delay.
-	 * Returns true if the target mailbox address exists in the world.
+	 * Queues a mail item for delivery to a player Mailbox OR processes it through Envelope's Postal Services
+	 * (Mail Service, Automated Supply Service, Cloud Depository, Equine Assurance Bureau)!
 	 */
 	public static boolean dispatchMail(final ServerLevel originLevel, final BlockPos originPos, final ItemStack mailStack) {
 		String address = MailData.getAddress(mailStack);
+		if (address.isEmpty()) {
+			return false;
+		}
+
+		// Check built-in Envelope Service Addresses first!
+		if (PostalServiceHandler.isServiceAddress(address)) {
+			String returnAddr = MailData.getSender(mailStack);
+			if (returnAddr.isEmpty() && originLevel.getBlockEntity(originPos) instanceof MailboxBlockEntity originBox) {
+				returnAddr = originBox.getAddress();
+			}
+			// Fallback to any registered mailbox if sender didn't specify one
+			if (findMailbox(returnAddr) == null && !MAILBOXES.isEmpty()) {
+				returnAddr = MAILBOXES.values().iterator().next().displayAddress();
+			}
+			launchNearbyCourier(originLevel, originPos);
+			originLevel.playSound(null, originPos, ModSounds.COURIER_MAIL_PICKUP, SoundSource.BLOCKS, 0.9F, 1.0F);
+			List<ItemStack> responses = PostalServiceHandler.processServiceMail(originLevel, address, mailStack, returnAddr);
+			for (ItemStack resp : responses) {
+				queueDirectDelivery(returnAddr, resp, 60L);
+			}
+			return true;
+		}
+
 		MailboxRecord target = findMailbox(address);
 		if (target == null) {
 			return false;
 		}
 
-		// Try to launch a visual courier pigeon from a nearby pigeonhole or nearby tame/wild pigeon!
 		launchNearbyCourier(originLevel, originPos);
-
-		// Delivery arrives after 4 seconds (80 ticks) so you can watch the pigeon fly off
 		PENDING.add(new PendingDelivery(normalize(address), mailStack.copy(), serverTickCounter + 80L));
 		originLevel.playSound(null, originPos, ModSounds.COURIER_MAIL_PICKUP, SoundSource.BLOCKS, 0.9F, 1.0F);
 		return true;
 	}
 
 	private static void launchNearbyCourier(final ServerLevel level, final BlockPos originPos) {
+		// At night or underground (can't see sky), dispatch a Night Courier Bat!
+		boolean isDarkOrUnderground = !level.canSeeSky(originPos.above()) || level.isDarkOutside();
+		if (isDarkOrUnderground) {
+			CourierBatEntity bat = ModEntities.COURIER_BAT.create(level, EntitySpawnReason.EVENT);
+			if (bat != null) {
+				bat.setPos(originPos.getX() + 0.5D, originPos.getY() + 1.1D, originPos.getZ() + 0.5D);
+				level.addFreshEntity(bat);
+				return;
+			}
+		}
+
 		// 1. Check nearby pigeonholes within 8 blocks
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 		for (int dx = -8; dx <= 8; dx++) {
@@ -139,9 +180,6 @@ public final class MailDeliveryManager {
 		}
 	}
 
-	/**
-	 * Immediately flushes any pending deliveries destined for this freshly loaded/opened mailbox.
-	 */
 	public static void flushForMailbox(final MailboxBlockEntity mailbox) {
 		String norm = normalize(mailbox.getAddress());
 		if (norm.isEmpty() || PENDING.isEmpty()) {

@@ -10,10 +10,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Container menu for MailboxBlock: 18 inbox slots (2x9 grid) + 1 outgoing mail dispatch slot.
+ * Container menu aligned pixel-perfectly to Envelope's mailbox.png (308x170):
+ * - Slots 0..17: 6x3 inbox inside the left mail list panel
+ * - Slot 18: Outgoing dispatch slot (222, 37)
+ * - Slot 19: Daytime Pigeon Food slot (194, 21)
+ * - Slot 20: Nighttime Courier Bat Food slot (194, 53)
  */
 public class MailboxMenu extends AbstractContainerMenu {
 	private final Container container;
@@ -38,29 +43,46 @@ public class MailboxMenu extends AbstractContainerMenu {
 		this.mailbox = mailbox;
 		container.startOpen(playerInventory.player);
 
-		// 18 inbox slots (2 rows of 9)
-		for (int row = 0; row < 2; row++) {
-			for (int col = 0; col < 9; col++) {
-				this.addSlot(new Slot(container, col + row * 9, 8 + col * 18, 36 + row * 18));
+		// 18 inbox slots (6 cols x 3 rows) inside left inbox panel
+		for (int row = 0; row < 3; row++) {
+			for (int col = 0; col < 6; col++) {
+				this.addSlot(new Slot(container, col + row * 6, 14 + col * 18, 26 + row * 18));
 			}
 		}
 
-		// Slot 18: Outgoing dispatch slot (accepts letters & packages)
-		this.addSlot(new Slot(container, MailboxBlockEntity.OUTGOING_SLOT, 8, 82) {
+		// Slot 18: Outgoing mail dispatch slot (aligned to mailbox.png dispatch box)
+		this.addSlot(new Slot(container, MailboxBlockEntity.OUTGOING_SLOT, 222, 37) {
 			@Override
 			public boolean mayPlace(final ItemStack stack) {
 				return MailData.isMailable(stack);
 			}
 		});
 
-		// Player inventory
+		// Slot 19: Daytime Pigeon Food (Sun slot at 194, 21)
+		this.addSlot(new Slot(container, MailboxBlockEntity.DAY_FOOD_SLOT, 194, 21) {
+			@Override
+			public boolean mayPlace(final ItemStack stack) {
+				return stack.is(Items.WHEAT_SEEDS) || stack.is(Items.PUMPKIN_SEEDS)
+					|| stack.is(Items.MELON_SEEDS) || stack.is(Items.BEETROOT_SEEDS);
+			}
+		});
+
+		// Slot 20: Nighttime Courier Bat Food (Moon slot at 194, 53)
+		this.addSlot(new Slot(container, MailboxBlockEntity.NIGHT_FOOD_SLOT, 194, 53) {
+			@Override
+			public boolean mayPlace(final ItemStack stack) {
+				return stack.is(Items.SPIDER_EYE) || stack.is(Items.SWEET_BERRIES) || stack.is(Items.GLOW_BERRIES);
+			}
+		});
+
+		// Player inventory (aligned to mailbox.png at x=140, y=88 / hotbar y=146)
 		for (int row = 0; row < 3; row++) {
 			for (int col = 0; col < 9; col++) {
-				this.addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 114 + row * 18));
+				this.addSlot(new Slot(playerInventory, col + row * 9 + 9, 140 + col * 18, 88 + row * 18));
 			}
 		}
 		for (int col = 0; col < 9; col++) {
-			this.addSlot(new Slot(playerInventory, col, 8 + col * 18, 172));
+			this.addSlot(new Slot(playerInventory, col, 140 + col * 18, 146));
 		}
 	}
 
@@ -85,7 +107,7 @@ public class MailboxMenu extends AbstractContainerMenu {
 					return ItemStack.EMPTY;
 				}
 			} else if (MailData.isMailable(stack)) {
-				if (!this.moveItemStackTo(stack, MailboxBlockEntity.OUTGOING_SLOT, MailboxBlockEntity.CONTAINER_SIZE, false)) {
+				if (!this.moveItemStackTo(stack, MailboxBlockEntity.OUTGOING_SLOT, MailboxBlockEntity.OUTGOING_SLOT + 1, false)) {
 					if (!this.moveItemStackTo(stack, 0, MailboxBlockEntity.INBOX_SIZE, false)) {
 						return ItemStack.EMPTY;
 					}

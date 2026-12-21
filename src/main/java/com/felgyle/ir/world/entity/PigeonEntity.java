@@ -201,6 +201,21 @@ public class PigeonEntity extends Animal {
 		super.aiStep();
 		this.calculateFlapping();
 
+		if (!this.level().isClientSide() && this.isOnFire() && !(this instanceof CharredPigeonEntity) && this.level() instanceof ServerLevel sl) {
+			// Envelope signature mechanic: burning a pigeon chars it into a fire-immune Charred Pigeon!
+			CharredPigeonEntity charred = ModEntities.CHARRED_PIGEON.create(sl, EntitySpawnReason.CONVERSION);
+			if (charred != null) {
+				charred.setPos(this.getX(), this.getY(), this.getZ());
+				charred.setYRot(this.getYRot());
+				charred.setXRot(this.getXRot());
+				charred.setBaby(this.isBaby());
+				sl.addFreshEntity(charred);
+				sl.playSound(null, this.blockPosition(), ModSounds.CHARRED_PIGEON_AMBIENT, SoundSource.NEUTRAL, 0.9F, 1.0F);
+				this.discard();
+				return;
+			}
+		}
+
 		// Slow gentle descent instead of taking fall damage
 		Vec3 vel = this.getDeltaMovement();
 		if (!this.onGround() && vel.y < 0.0D && !this.isDelivering()) {

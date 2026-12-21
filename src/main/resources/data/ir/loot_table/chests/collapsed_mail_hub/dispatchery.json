@@ -1,0 +1,55 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": {
+        "min": 2.0,
+        "max": 5.0,
+        "type": "minecraft:uniform"
+      },
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ir:mailbox",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "ir:letter_and_quill",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "ir:address_tag",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "ir:payback_tag",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "ir:seal_stamp",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "ir:red_seal_stamp",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "ir:blue_seal_stamp",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "ir:lost_mail",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

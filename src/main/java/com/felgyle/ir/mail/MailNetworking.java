@@ -222,6 +222,26 @@ public final class MailNetworking {
 		});
 	}
 
+	public static void sendOpenLetterView(
+		final ServerPlayer player,
+		final int letterStyle,
+		final String text,
+		final String author,
+		final String address
+	) {
+		ServerPlayNetworking.send(
+			player,
+			new OpenScreenPayload(
+				OpenScreenPayload.KIND_LETTER_VIEW,
+				letterStyle,
+				text == null ? "" : text,
+				author == null ? "" : author,
+				address == null ? "" : address,
+				List.of()
+			)
+		);
+	}
+
 	public static void sendOpenScreen(
 		final ServerPlayer player,
 		final int kind,

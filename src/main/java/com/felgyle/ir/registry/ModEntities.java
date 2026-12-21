@@ -2,6 +2,7 @@ package com.felgyle.ir.registry;
 
 import com.felgyle.ir.IndustrialReNew;
 import com.felgyle.ir.world.entity.CharredPigeonEntity;
+import com.felgyle.ir.world.entity.CourierBatEntity;
 import com.felgyle.ir.world.entity.GeckoEntity;
 import com.felgyle.ir.world.entity.JumpingSpiderEntity;
 import com.felgyle.ir.world.entity.OtterEntity;
@@ -36,6 +37,7 @@ public final class ModEntities {
 	private static final ResourceKey<EntityType<?>> ROLY_POLY_KEY = key("roly_poly");
 	private static final ResourceKey<EntityType<?>> PIGEON_KEY = key("pigeon");
 	private static final ResourceKey<EntityType<?>> CHARRED_PIGEON_KEY = key("charred_pigeon");
+	private static final ResourceKey<EntityType<?>> COURIER_BAT_KEY = key("courier_bat");
 
 	public static final EntityType<Boat> RUBBER_BOAT = Registry.register(
 		BuiltInRegistries.ENTITY_TYPE,
@@ -118,6 +120,16 @@ public final class ModEntities {
 			.build(CHARRED_PIGEON_KEY)
 	);
 
+	public static final EntityType<CourierBatEntity> COURIER_BAT = Registry.register(
+		BuiltInRegistries.ENTITY_TYPE,
+		COURIER_BAT_KEY,
+		EntityType.Builder.of(CourierBatEntity::new, MobCategory.AMBIENT)
+			.sized(0.5F, 0.9F)
+			.eyeHeight(0.45F)
+			.clientTrackingRange(8)
+			.build(COURIER_BAT_KEY)
+	);
+
 	private ModEntities() {
 	}
 
@@ -151,6 +163,7 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(ROLY_POLY, RolyPolyEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(PIGEON, PigeonEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(CHARRED_PIGEON, CharredPigeonEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(COURIER_BAT, CourierBatEntity.createAttributes());
 
 		SpawnPlacements.register(
 			GECKO,

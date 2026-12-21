@@ -2,6 +2,7 @@ package com.felgyle.ir.client.renderer;
 
 import com.felgyle.ir.IndustrialReNew;
 import com.felgyle.ir.client.model.PigeonModel;
+import com.felgyle.ir.client.renderer.layer.PigeonAccessoryLayer;
 import com.felgyle.ir.client.renderer.state.PigeonRenderState;
 import com.felgyle.ir.world.entity.CharredPigeonEntity;
 import com.felgyle.ir.world.entity.PigeonEntity;
@@ -29,6 +30,7 @@ public class PigeonRenderer extends MobRenderer<PigeonEntity, PigeonRenderState,
 
 	public PigeonRenderer(final EntityRendererProvider.Context context) {
 		super(context, new PigeonModel(context.bakeLayer(PigeonModel.LAYER_LOCATION)), 0.30F);
+		this.addLayer(new PigeonAccessoryLayer(this));
 	}
 
 	@Override

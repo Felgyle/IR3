@@ -1,0 +1,50 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": {
+        "min": 2.0,
+        "max": 5.0,
+        "type": "minecraft:uniform"
+      },
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ir:lost_mail",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "ir:package",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "ir:paper_box",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "ir:address_tag",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "ir:tattered_letter",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:emerald",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "ir:diamond_nugget",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

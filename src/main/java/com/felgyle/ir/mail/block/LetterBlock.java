@@ -2,6 +2,7 @@ package com.felgyle.ir.mail.block;
 
 import com.felgyle.ir.mail.MailData;
 import com.felgyle.ir.mail.MailNetworking;
+import com.felgyle.ir.registry.ModBlocks;
 import com.felgyle.ir.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -85,10 +86,10 @@ public class LetterBlock extends BaseEntityBlock {
 		if (!level.isClientSide() && player instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof LetterBlockEntity be) {
 			ItemStack letter = be.getStoredLetter();
 			level.playSound(null, pos, ModSounds.ITEM_PAPER_CRACKLE, SoundSource.BLOCKS, 0.8F, 1.0F);
-			MailNetworking.sendOpenScreen(
+			int style = state.is(ModBlocks.SERVICE_LETTER) ? 1 : (state.is(ModBlocks.TATTERED_LETTER) ? 2 : 0);
+			MailNetworking.sendOpenLetterView(
 				sp,
-				MailNetworking.OpenScreenPayload.KIND_LETTER_VIEW,
-				InteractionHand.MAIN_HAND,
+				style,
 				MailData.getText(letter),
 				MailData.getAuthor(letter),
 				MailData.getAddress(letter)
