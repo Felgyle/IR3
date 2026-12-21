@@ -25,6 +25,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import org.jspecify.annotations.Nullable;
 
@@ -230,18 +231,31 @@ public final class MailDeliveryManager {
 		}
 
 		// C. Daytime Overworld:
-		// 1. Check nearby pigeonholes within 10 blocks that have a pigeon inside
-		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-		for (int dx = -10; dx <= 10; dx++) {
-			for (int dy = -4; dy <= 5; dy++) {
-				for (int dz = -10; dz <= 10; dz++) {
-					cursor.set(originPos.getX() + dx, originPos.getY() + dy, originPos.getZ() + dz);
-					BlockEntity be = level.getBlockEntity(cursor);
-					if (be instanceof PigeonholeBlockEntity hole && hole.releaseCourier(level, originPos, cargoType, foodBoosted)) {
-						return;
+		// 1. Search all loaded chunks within +/-3 chunks (~48 blocks) for the closest Pigeonhole with a pigeon inside!
+		int centerCx = originPos.getX() >> 4;
+		int centerCz = originPos.getZ() >> 4;
+		int chunkRadius = 3;
+		PigeonholeBlockEntity bestHole = null;
+		double bestDistSq = Double.MAX_VALUE;
+		for (int cx = centerCx - chunkRadius; cx <= centerCx + chunkRadius; cx++) {
+			for (int cz = centerCz - chunkRadius; cz <= centerCz + chunkRadius; cz++) {
+				LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+				if (chunk == null) {
+					continue;
+				}
+				for (BlockEntity be : chunk.getBlockEntities().values()) {
+					if (be instanceof PigeonholeBlockEntity hole && hole.getPigeonCount() > 0) {
+						double dSq = hole.getBlockPos().distSqr(originPos);
+						if (dSq < bestDistSq) {
+							bestDistSq = dSq;
+							bestHole = hole;
+						}
 					}
 				}
 			}
+		}
+		if (bestHole != null && bestHole.releaseCourier(level, originPos, cargoType, foodBoosted)) {
+			return;
 		}
 
 		// 2. Check any free nearby pigeon within 12 blocks

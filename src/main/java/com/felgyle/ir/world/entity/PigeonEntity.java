@@ -172,7 +172,8 @@ public class PigeonEntity extends Animal {
 		this.foodBoosted = foodBoosted;
 		this.despawnAfterMission = despawnAfter;
 		this.missionState = MISSION_PICKUP_APPROACH;
-		this.missionTimer = 34;
+		double dist = this.position().distanceTo(Vec3.atCenterOf(mailboxPos));
+		this.missionTimer = Mth.clamp((int) Math.ceil(dist / 0.28D) + 12, 34, 180);
 		this.setNoGravity(true);
 		this.setCargoType(CARGO_NONE);
 	}

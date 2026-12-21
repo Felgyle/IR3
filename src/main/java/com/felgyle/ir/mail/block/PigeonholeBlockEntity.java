@@ -47,6 +47,13 @@ public class PigeonholeBlockEntity extends BlockEntity {
 		this.storedVariants.add(pigeon.getVariant());
 		pigeon.discard();
 		this.setChanged();
+		BlockState state = this.getBlockState();
+		if (state.hasProperty(PigeonholeBlock.WASTE_LEVEL)) {
+			int waste = state.getValue(PigeonholeBlock.WASTE_LEVEL);
+			if (waste < 5 && level.getRandom().nextFloat() < 0.50F) {
+				level.setBlock(this.worldPosition, state.setValue(PigeonholeBlock.WASTE_LEVEL, waste + 1), 3);
+			}
+		}
 		level.playSound(null, this.worldPosition, ModSounds.PIGEONHOLE_ENTER, SoundSource.BLOCKS, 0.8F, 1.0F);
 		return true;
 	}
@@ -71,6 +78,13 @@ public class PigeonholeBlockEntity extends BlockEntity {
 			);
 			pigeon.startPickupMission(mailboxPos, cargoType, foodBoosted, false);
 			level.addFreshEntity(pigeon);
+			BlockState state = this.getBlockState();
+			if (state.hasProperty(PigeonholeBlock.WASTE_LEVEL)) {
+				int waste = state.getValue(PigeonholeBlock.WASTE_LEVEL);
+				if (waste < 5 && level.getRandom().nextFloat() < 0.45F) {
+					level.setBlock(this.worldPosition, state.setValue(PigeonholeBlock.WASTE_LEVEL, waste + 1), 3);
+				}
+			}
 			level.playSound(null, this.worldPosition, ModSounds.PIGEONHOLE_EXIT, SoundSource.BLOCKS, 0.85F, 1.0F);
 			return true;
 		}
