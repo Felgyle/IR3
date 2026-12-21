@@ -4,6 +4,7 @@ import com.felgyle.ir.mail.MailData;
 import com.felgyle.ir.mail.MailDeliveryManager;
 import com.felgyle.ir.mail.block.MailboxBlockEntity;
 import com.felgyle.ir.mail.block.PigeonholeBlockEntity;
+import com.felgyle.ir.mail.inventory.MailboxMenu;
 import com.felgyle.ir.registry.ModEntities;
 import com.felgyle.ir.registry.ModSounds;
 import net.minecraft.ChatFormatting;
@@ -225,10 +226,7 @@ public class PigeonEntity extends Animal {
 
 	@Override
 	public boolean isFood(final ItemStack stack) {
-		return stack.is(Items.WHEAT_SEEDS)
-			|| stack.is(Items.PUMPKIN_SEEDS)
-			|| stack.is(Items.MELON_SEEDS)
-			|| stack.is(Items.BEETROOT_SEEDS);
+		return MailboxMenu.isDayFood(stack);
 	}
 
 	@Override

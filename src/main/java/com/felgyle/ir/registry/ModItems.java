@@ -10,6 +10,7 @@ import com.felgyle.ir.mail.item.PaperBoxItem;
 import com.felgyle.ir.mail.item.SealStampItem;
 import com.felgyle.ir.mail.item.SealedLetterItem;
 import com.felgyle.ir.world.item.CosmeticAccessoryItem;
+import com.felgyle.ir.world.item.PhantomEyeItem;
 import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -92,6 +93,7 @@ public final class ModItems {
 	public static final Item SIMPLE_MANIPULATOR = registerItem("simple_manipulator", Item::new, new Item.Properties());
 	public static final Item RUBBER_RESIN = registerItem("rubber_resin", Item::new, new Item.Properties());
 	public static final Item SILICONE = registerItem("silicone", Item::new, new Item.Properties());
+	public static final Item PHANTOM_EYE = registerItem("phantom_eye", PhantomEyeItem::new, new Item.Properties());
 	public static final Item PLACER = registerBlock("placer", ModBlocks.PLACER, new Item.Properties());
 	public static final Item BREAKER = registerBlock("breaker", ModBlocks.BREAKER, new Item.Properties());
 	public static final Item BRIDGER = registerBlock("bridger", ModBlocks.BRIDGER, new Item.Properties());
@@ -536,6 +538,7 @@ public final class ModItems {
 				output.accept(SIMPLE_MANIPULATOR);
 				output.accept(SILICONE);
 				output.accept(SILICONE_BLOCK);
+				output.accept(PHANTOM_EYE);
 				output.accept(PLACER);
 				output.accept(BREAKER);
 				output.accept(TIN_ORE);
@@ -814,6 +817,7 @@ public final class ModItems {
 			output.accept(SIMPLE_MANIPULATOR);
 			output.accept(RUBBER_RESIN);
 			output.accept(SILICONE);
+			output.accept(PHANTOM_EYE);
 			output.accept(RAW_TIN);
 			output.accept(TIN_INGOT);
 			output.accept(TIN_NUGGET);
@@ -846,6 +850,10 @@ public final class ModItems {
 			output.accept(TINY_BRASS_DUST);
 			output.accept(BRASS_GEAR);
 		});
+
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FOOD_AND_DRINKS).register(output ->
+			output.accept(PHANTOM_EYE)
+		);
 
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output ->
 			output.insertAfter(Items.PALE_OAK_CHEST_BOAT, RUBBER_BOAT, RUBBER_CHEST_BOAT)

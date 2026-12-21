@@ -2,7 +2,10 @@ package com.felgyle.ir.mail.inventory;
 
 import com.felgyle.ir.mail.MailData;
 import com.felgyle.ir.mail.block.MailboxBlockEntity;
+import com.felgyle.ir.registry.ModItems;
 import com.felgyle.ir.registry.ModMenus;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -95,12 +98,23 @@ public class MailboxMenu extends AbstractContainerMenu {
 	}
 
 	public static boolean isDayFood(final ItemStack stack) {
-		return stack.is(Items.WHEAT_SEEDS) || stack.is(Items.PUMPKIN_SEEDS)
-			|| stack.is(Items.MELON_SEEDS) || stack.is(Items.BEETROOT_SEEDS);
+		return stack.is(ConventionalItemTags.SEEDS)
+			|| stack.is(ItemTags.CHICKEN_FOOD)
+			|| stack.is(Items.WHEAT_SEEDS)
+			|| stack.is(Items.PUMPKIN_SEEDS)
+			|| stack.is(Items.MELON_SEEDS)
+			|| stack.is(Items.BEETROOT_SEEDS)
+			|| stack.is(Items.TORCHFLOWER_SEEDS)
+			|| stack.is(Items.PITCHER_POD)
+			|| stack.is(Items.BREAD)
+			|| stack.is(ConventionalItemTags.BREAD_FOODS);
 	}
 
 	public static boolean isNightFood(final ItemStack stack) {
-		return stack.is(Items.SPIDER_EYE) || stack.is(Items.SWEET_BERRIES) || stack.is(Items.GLOW_BERRIES);
+		return stack.is(Items.SWEET_BERRIES)
+			|| stack.is(Items.GLOW_BERRIES)
+			|| stack.is(Items.SPIDER_EYE)
+			|| stack.is(ModItems.PHANTOM_EYE);
 	}
 
 	@Override

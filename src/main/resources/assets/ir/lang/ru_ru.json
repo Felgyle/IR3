@@ -737,5 +737,10 @@
   "mark_symbol.ir.package": "Посылка",
   "mark_symbol.ir.bird": "Птица",
   "mark_symbol.ir.bat": "Летучая мышь",
-  "itemGroup.ir.mail": "Почта"
+  "itemGroup.ir.mail": "Почта",
+  "item.ir.phantom_eye": "Глаз фантома",
+  "item.minecraft.potion.effect.levitation": "Зелье левитации",
+  "item.minecraft.splash_potion.effect.levitation": "Взрывное зелье левитации",
+  "item.minecraft.lingering_potion.effect.levitation": "Туманное зелье левитации",
+  "item.minecraft.tipped_arrow.effect.levitation": "Стрела левитации"
 }

@@ -9,6 +9,7 @@ import com.felgyle.ir.registry.ModEntities;
 import com.felgyle.ir.registry.ModItems;
 import com.felgyle.ir.registry.ModMenus;
 import com.felgyle.ir.registry.ModParticles;
+import com.felgyle.ir.registry.ModPotions;
 import com.felgyle.ir.registry.ModSounds;
 import com.felgyle.ir.registry.ModWorldgen;
 import com.felgyle.ir.world.level.block.BridgerBlockManager;
@@ -33,6 +34,7 @@ public class IndustrialReNew implements ModInitializer {
 		ModEntities.initialize();
 		ModWorldgen.initialize();
 		ModItems.initialize();
+		ModPotions.initialize();
 		MailNetworking.initialize();
 		MailDeliveryManager.initialize();
 		LOGGER.info("Initializing Industrial ReNew ({})", MOD_ID);

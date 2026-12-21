@@ -737,5 +737,10 @@
   "mark_symbol.ir.package": "Package",
   "mark_symbol.ir.bird": "Bird",
   "mark_symbol.ir.bat": "Bat",
-  "itemGroup.ir.mail": "Mail & Letters"
+  "itemGroup.ir.mail": "Mail & Letters",
+  "item.ir.phantom_eye": "Phantom Eye",
+  "item.minecraft.potion.effect.levitation": "Potion of Levitation",
+  "item.minecraft.splash_potion.effect.levitation": "Splash Potion of Levitation",
+  "item.minecraft.lingering_potion.effect.levitation": "Lingering Potion of Levitation",
+  "item.minecraft.tipped_arrow.effect.levitation": "Arrow of Levitation"
 }
