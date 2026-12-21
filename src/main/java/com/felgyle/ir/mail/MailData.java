@@ -15,6 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.component.ItemContainerContents;
 
@@ -165,9 +166,15 @@ public final class MailData {
 		}
 		sealed.set(DataComponents.DYED_COLOR, new DyedItemColor(sealRgb & 0xFFFFFF));
 		setSealColor(sealed, sealColor);
-		if (soulbound && sealer != null) {
-			String addr = getAddress(sealed);
-			setSoulboundOwner(sealed, addr.isEmpty() ? sealer.getName().getString() : addr);
+		if (soulbound) {
+			sealed.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of(), List.of(true), List.of(), List.of()));
+			if (sealer != null) {
+				String addr = getAddress(sealed);
+				setSoulboundOwner(sealed, addr.isEmpty() ? sealer.getName().getString() : addr);
+			}
+		} else {
+			sealed.remove(DataComponents.CUSTOM_MODEL_DATA);
+			setSoulboundOwner(sealed, "");
 		}
 		return sealed;
 	}
@@ -209,6 +216,8 @@ public final class MailData {
 		}
 		setSealColor(unsealed, "");
 		setSoulboundOwner(unsealed, "");
+		unsealed.remove(DataComponents.DYED_COLOR);
+		unsealed.remove(DataComponents.CUSTOM_MODEL_DATA);
 		return unsealed;
 	}
 

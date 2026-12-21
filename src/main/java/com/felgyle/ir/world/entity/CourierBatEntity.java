@@ -1,6 +1,7 @@
 package com.felgyle.ir.world.entity;
 
 import com.felgyle.ir.registry.ModSounds;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -10,6 +11,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.jspecify.annotations.Nullable;
@@ -30,6 +32,16 @@ public class CourierBatEntity extends Mob {
 			.add(Attributes.MAX_HEALTH, 6.0D)
 			.add(Attributes.FLYING_SPEED, 0.60D)
 			.add(Attributes.MOVEMENT_SPEED, 0.30D);
+	}
+
+	@Override
+	public boolean causeFallDamage(final double fallDistance, final float damageMultiplier, final DamageSource source) {
+		return false;
+	}
+
+	@Override
+	protected void checkFallDamage(final double y, final boolean onGround, final BlockState state, final BlockPos pos) {
+		this.resetFallDistance();
 	}
 
 	@Override

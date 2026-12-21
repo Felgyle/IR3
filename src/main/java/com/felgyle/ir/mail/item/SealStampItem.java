@@ -1,8 +1,14 @@
 package com.felgyle.ir.mail.item;
 
+import com.felgyle.ir.mail.MailData;
+import com.felgyle.ir.registry.ModSounds;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -34,6 +40,33 @@ public class SealStampItem extends Item {
 
 	public boolean isSoulbound() {
 		return this.soulbound;
+	}
+
+	@Override
+	public boolean overrideStackedOnOther(
+		final ItemStack self,
+		final Slot slot,
+		final ClickAction action,
+		final Player player
+	) {
+		if (action != ClickAction.SECONDARY) {
+			return false;
+		}
+		ItemStack target = slot.getItem();
+		if (target.getCount() == 1 && MailData.isMailable(target) && MailData.canUnseal(target, player)) {
+			ItemStack sealed = MailData.createSealedCopy(target, this.sealColor, this.sealRgb, this.soulbound, player);
+			slot.set(sealed);
+			player.level().playSound(
+				null,
+				player.blockPosition(),
+				this.soulbound ? ModSounds.ITEM_SOULBOUND_LOCK : ModSounds.ITEM_SEAL_STAMP_APPLY,
+				SoundSource.PLAYERS,
+				0.9F,
+				1.0F
+			);
+			return true;
+		}
+		return false;
 	}
 
 	@Override

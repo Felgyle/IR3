@@ -197,6 +197,16 @@ public class PigeonEntity extends Animal {
 	}
 
 	@Override
+	public boolean causeFallDamage(final double fallDistance, final float damageMultiplier, final DamageSource source) {
+		return false;
+	}
+
+	@Override
+	protected void checkFallDamage(final double y, final boolean onGround, final BlockState state, final BlockPos pos) {
+		this.resetFallDistance();
+	}
+
+	@Override
 	public void aiStep() {
 		super.aiStep();
 		this.calculateFlapping();

@@ -44,20 +44,21 @@ public class AddressTagScreen extends Screen {
 		this.initialPayback = initialPayback == null ? "" : initialPayback;
 		this.paybackMode = paybackMode;
 		this.suggestions = new ArrayList<>();
-		this.suggestions.add("Почтовая служба");
-		this.suggestions.add("Служба снабжения");
-		this.suggestions.add("Облачное хранилище");
+		// Put all player mailboxes first so your own renamed mailboxes are always immediately visible!
 		for (String a : knownAddresses) {
 			if (!this.suggestions.contains(a)) {
 				this.suggestions.add(a);
 			}
 		}
+		this.suggestions.add("Почтовая служба");
+		this.suggestions.add("Служба снабжения");
+		this.suggestions.add("Облачное хранилище");
 	}
 
 	private int computeTop() {
-		int shown = Math.min(5, this.suggestions.size());
-		int totalH = 44 + (this.paybackMode ? 24 : 0) + shown * 22 + 26;
-		return Math.max(12, (this.height - totalH) / 2);
+		int shown = Math.min(7, this.suggestions.size());
+		int totalH = 44 + (this.paybackMode ? 24 : 0) + shown * 20 + 26;
+		return Math.max(8, (this.height - totalH) / 2);
 	}
 
 	@Override
@@ -86,18 +87,18 @@ public class AddressTagScreen extends Screen {
 		}
 
 		// Full-width buttons (181px) so Russian service & mailbox names NEVER clip!
-		int shown = Math.min(5, this.suggestions.size());
+		int shown = Math.min(7, this.suggestions.size());
 		for (int i = 0; i < shown; i++) {
 			String addr = this.suggestions.get(i);
-			int by = btnStartY + i * 22;
+			int by = btnStartY + i * 20;
 			this.addRenderableWidget(
 				Button.builder(Component.literal(addr), btn -> this.addressBox.setValue(addr))
-					.bounds(left, by, TAG_W, 20)
+					.bounds(left, by, TAG_W, 18)
 					.build()
 			);
 		}
 
-		int footerY = btnStartY + shown * 22 + 4;
+		int footerY = btnStartY + shown * 20 + 4;
 		this.addRenderableWidget(
 			Button.builder(Component.literal("Сохранить"), btn -> {
 				String addr = this.addressBox.getValue().trim();

@@ -11,6 +11,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -48,6 +50,23 @@ public class AddressTagItem extends Item {
 			);
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	@Override
+	public boolean overrideStackedOnOther(
+		final ItemStack self,
+		final Slot slot,
+		final ClickAction action,
+		final Player player
+	) {
+		if (action != ClickAction.SECONDARY) {
+			return false;
+		}
+		ItemStack target = slot.getItem();
+		if (MailData.isMailable(target) && target.getCount() == 1) {
+			return MailData.tryApplyAddressTag(target, self, player);
+		}
+		return false;
 	}
 
 	@Override

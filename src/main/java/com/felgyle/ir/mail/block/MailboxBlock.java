@@ -98,7 +98,8 @@ public class MailboxBlock extends BaseEntityBlock {
 		if (level.isClientSide()) {
 			return InteractionResult.SUCCESS;
 		}
-		if (level.getBlockEntity(pos) instanceof MailboxBlockEntity mailbox) {
+		if (level instanceof ServerLevel serverLevel && level.getBlockEntity(pos) instanceof MailboxBlockEntity mailbox) {
+			MailDeliveryManager.registerMailbox(serverLevel, pos, mailbox.getAddress());
 			MailDeliveryManager.flushForMailbox(mailbox);
 			mailbox.markRead();
 			level.playSound(null, pos, ModSounds.MAILBOX_OPEN, SoundSource.BLOCKS, 0.85F, 1.0F);

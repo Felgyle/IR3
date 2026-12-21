@@ -1,16 +1,25 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "ir:item/sealed_tattered_letter",
-    "tints": [
-      {
-        "type": "minecraft:constant",
-        "value": -1
-      },
-      {
-        "type": "minecraft:dye",
-        "default": -3983815
-      }
-    ]
+    "type": "minecraft:condition",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "ir:item/sealed_tattered_letter_soulbound"
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "ir:item/sealed_tattered_letter",
+      "tints": [
+        {
+          "type": "minecraft:constant",
+          "value": -1
+        },
+        {
+          "type": "minecraft:dye",
+          "default": -3983815
+        }
+      ]
+    }
   }
 }

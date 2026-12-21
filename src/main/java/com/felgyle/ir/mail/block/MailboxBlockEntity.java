@@ -13,6 +13,7 @@ import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -108,6 +109,15 @@ public class MailboxBlockEntity extends RandomizableContainerBlockEntity {
 		output.putString("Address", this.address);
 		output.putBoolean("HasUnread", this.hasUnread);
 		ContainerHelper.saveAllItems(output, this.items);
+	}
+
+	@Override
+	public void setLevel(final Level level) {
+		super.setLevel(level);
+		if (level instanceof ServerLevel serverLevel && !this.address.isEmpty()) {
+			MailDeliveryManager.registerMailbox(serverLevel, this.worldPosition, this.address);
+			MailDeliveryManager.flushForMailbox(this);
+		}
 	}
 
 	@Override

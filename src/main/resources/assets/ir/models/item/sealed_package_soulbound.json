@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ir:item/sealed_package",
+    "layer1": "ir:item/sealed_package_soulbound_overlay"
+  }
+}
