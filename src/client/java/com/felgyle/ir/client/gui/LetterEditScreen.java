@@ -2,6 +2,7 @@ package com.felgyle.ir.client.gui;
 
 import com.felgyle.ir.IndustrialReNew;
 import com.felgyle.ir.mail.MailNetworking;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -133,7 +134,7 @@ public class LetterEditScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
-		if (event.button() == 0 && this.editor != null && this.editor.maxScrollAmount() > 0 && isOverTrack(event.x(), event.y())) {
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && this.editor != null && this.editor.maxScrollAmount() > 0 && isOverTrack(event.x(), event.y())) {
 			int thumbH = getThumbHeight();
 			int thumbY = getThumbY(thumbH);
 			if (event.y() >= thumbY && event.y() <= thumbY + thumbH) {

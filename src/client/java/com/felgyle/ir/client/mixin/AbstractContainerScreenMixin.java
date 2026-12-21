@@ -1,8 +1,10 @@
 package com.felgyle.ir.client.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.felgyle.ir.client.gui.MailboxScreen;
 import com.felgyle.ir.client.inventory.ContainerScreenBounds;
 import com.felgyle.ir.client.inventory.ExpandableInventoryController;
+import com.felgyle.ir.mail.block.MailboxBlockEntity;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -84,8 +86,17 @@ public abstract class AbstractContainerScreenMixin implements ContainerScreenBou
 		return ExpandableInventoryController.filterNoItemIcon((AbstractContainerScreen<?>) (Object) this, slot, original);
 	}
 
-	// Why: Keep back slot highlight aligned with shifted/docked slots.
+	// Why: Keep back slot highlight aligned with shifted/docked slots, and hide it on Mailbox Sun/Moon food slots.
 	// Fallback: none in Fabric API.
+	@Inject(method = "extractSlotHighlightBack", at = @At("HEAD"), cancellable = true)
+	private void ir$hideMailboxFoodHighlightBack(final GuiGraphicsExtractor graphics, final CallbackInfo ci) {
+		if ((Object) this instanceof MailboxScreen && this.hoveredSlot != null
+			&& (this.hoveredSlot.index == MailboxBlockEntity.DAY_FOOD_SLOT
+				|| this.hoveredSlot.index == MailboxBlockEntity.NIGHT_FOOD_SLOT)) {
+			ci.cancel();
+		}
+	}
+
 	@ModifyExpressionValue(
 		method = "extractSlotHighlightBack",
 		at = @At(value = "FIELD", target = "Lnet/minecraft/world/inventory/Slot;x:I")
@@ -102,8 +113,16 @@ public abstract class AbstractContainerScreenMixin implements ContainerScreenBou
 		return ExpandableInventoryController.adjustSlotY((AbstractContainerScreen<?>) (Object) this, this.hoveredSlot, original);
 	}
 
-	// Why: Keep front slot highlight aligned with shifted/docked slots.
+	// Why: Keep front slot highlight aligned with shifted/docked slots, and hide it on Mailbox Sun/Moon food slots.
 	// Fallback: none in Fabric API.
+	@Inject(method = "extractSlotHighlightFront", at = @At("HEAD"), cancellable = true)
+	private void ir$hideMailboxFoodHighlightFront(final GuiGraphicsExtractor graphics, final CallbackInfo ci) {
+		if ((Object) this instanceof MailboxScreen && this.hoveredSlot != null
+			&& (this.hoveredSlot.index == MailboxBlockEntity.DAY_FOOD_SLOT
+				|| this.hoveredSlot.index == MailboxBlockEntity.NIGHT_FOOD_SLOT)) {
+			ci.cancel();
+		}
+	}
 	@ModifyExpressionValue(
 		method = "extractSlotHighlightFront",
 		at = @At(value = "FIELD", target = "Lnet/minecraft/world/inventory/Slot;x:I")
