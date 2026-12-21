@@ -5,6 +5,7 @@
 	"client": [
 		"AbstractContainerScreenMixin",
 		"AbstractCubeMobRendererMixin",
+		"AbstractScrollAreaMixin",
 		"AvatarRendererMixin",
 		"CreativeModeInventoryScreenMixin",
 		"HangingSignEditScreenMixin",

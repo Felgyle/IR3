@@ -28,10 +28,10 @@ public final class SewingTableRecipeCategory extends AbstractRecipeCategory<Sewi
 	);
 
 	private static final Identifier TEXTURE = IndustrialReNew.id("textures/gui/container/sewing_table.png");
-	private static final int CROP_U = 15;
-	private static final int CROP_V = 10;
-	private static final int CATEGORY_WIDTH = 150;
-	private static final int CATEGORY_HEIGHT = 76;
+	private static final int CROP_U = 6;
+	private static final int CROP_V = 4;
+	private static final int CATEGORY_WIDTH = 154;
+	private static final int CATEGORY_HEIGHT = 93;
 
 	private static final int GRID_X = SewingTableMenu.GRID_ORIGIN_X - CROP_U;
 	private static final int GRID_Y = SewingTableMenu.GRID_ORIGIN_Y - CROP_V;
