@@ -93,6 +93,7 @@ public final class ModItems {
 	public static final Item SIMPLE_MANIPULATOR = registerItem("simple_manipulator", Item::new, new Item.Properties());
 	public static final Item RUBBER_RESIN = registerItem("rubber_resin", Item::new, new Item.Properties());
 	public static final Item SILICONE = registerItem("silicone", Item::new, new Item.Properties());
+	public static final Item BIOMASS = registerItem("biomass", Item::new, new Item.Properties().compostable(ContextIntProviders.COMPOSTABLE_MEDIUM_HIGH));
 	public static final Item PHANTOM_EYE = registerItem("phantom_eye", PhantomEyeItem::new, new Item.Properties());
 	public static final Item PLACER = registerBlock("placer", ModBlocks.PLACER, new Item.Properties());
 	public static final Item BREAKER = registerBlock("breaker", ModBlocks.BREAKER, new Item.Properties());
@@ -538,6 +539,7 @@ public final class ModItems {
 				output.accept(SIMPLE_MANIPULATOR);
 				output.accept(SILICONE);
 				output.accept(SILICONE_BLOCK);
+				output.accept(BIOMASS);
 				output.accept(PHANTOM_EYE);
 				output.accept(PLACER);
 				output.accept(BREAKER);
@@ -817,6 +819,7 @@ public final class ModItems {
 			output.accept(SIMPLE_MANIPULATOR);
 			output.accept(RUBBER_RESIN);
 			output.accept(SILICONE);
+			output.accept(BIOMASS);
 			output.accept(PHANTOM_EYE);
 			output.accept(RAW_TIN);
 			output.accept(TIN_INGOT);

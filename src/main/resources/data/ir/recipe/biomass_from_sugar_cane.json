@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "S S",
+    "SSS"
+  ],
+  "key": {
+    "S": "minecraft:sugar_cane"
+  },
+  "result": {
+    "id": "ir:biomass",
+    "count": 1
+  }
+}

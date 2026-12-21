@@ -40,6 +40,7 @@ public class MailboxScreen extends AbstractContainerScreen<MailboxMenu> {
 		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/beetroot_seeds.png"),
 		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/torchflower_seeds.png"),
 		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/pitcher_pod.png"),
+		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/wheat.png"),
 		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/bread.png")
 	};
 
@@ -47,7 +48,11 @@ public class MailboxScreen extends AbstractContainerScreen<MailboxMenu> {
 		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/phantom_eye.png"),
 		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/spider_eye.png"),
 		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/sweet_berries.png"),
-		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/glow_berries.png")
+		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/glow_berries.png"),
+		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/cod.png"),
+		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/salmon.png"),
+		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/tropical_fish.png"),
+		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/pufferfish.png")
 	};
 
 	private EditBox addressBox;

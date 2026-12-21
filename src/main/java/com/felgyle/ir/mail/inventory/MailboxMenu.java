@@ -106,6 +106,7 @@ public class MailboxMenu extends AbstractContainerMenu {
 			|| stack.is(Items.BEETROOT_SEEDS)
 			|| stack.is(Items.TORCHFLOWER_SEEDS)
 			|| stack.is(Items.PITCHER_POD)
+			|| stack.is(Items.WHEAT)
 			|| stack.is(Items.BREAD)
 			|| stack.is(ConventionalItemTags.BREAD_FOODS);
 	}
@@ -114,7 +115,11 @@ public class MailboxMenu extends AbstractContainerMenu {
 		return stack.is(Items.SWEET_BERRIES)
 			|| stack.is(Items.GLOW_BERRIES)
 			|| stack.is(Items.SPIDER_EYE)
-			|| stack.is(ModItems.PHANTOM_EYE);
+			|| stack.is(ModItems.PHANTOM_EYE)
+			|| stack.is(Items.COD)
+			|| stack.is(Items.SALMON)
+			|| stack.is(Items.TROPICAL_FISH)
+			|| stack.is(Items.PUFFERFISH);
 	}
 
 	@Override
