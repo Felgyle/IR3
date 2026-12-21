@@ -62,8 +62,7 @@ public class MailboxMenu extends AbstractContainerMenu {
 		this.addSlot(new Slot(container, MailboxBlockEntity.DAY_FOOD_SLOT, 194, 21) {
 			@Override
 			public boolean mayPlace(final ItemStack stack) {
-				return stack.is(Items.WHEAT_SEEDS) || stack.is(Items.PUMPKIN_SEEDS)
-					|| stack.is(Items.MELON_SEEDS) || stack.is(Items.BEETROOT_SEEDS);
+				return isDayFood(stack);
 			}
 		});
 
@@ -71,7 +70,7 @@ public class MailboxMenu extends AbstractContainerMenu {
 		this.addSlot(new Slot(container, MailboxBlockEntity.NIGHT_FOOD_SLOT, 194, 53) {
 			@Override
 			public boolean mayPlace(final ItemStack stack) {
-				return stack.is(Items.SPIDER_EYE) || stack.is(Items.SWEET_BERRIES) || stack.is(Items.GLOW_BERRIES);
+				return isNightFood(stack);
 			}
 		});
 
@@ -95,6 +94,15 @@ public class MailboxMenu extends AbstractContainerMenu {
 		return this.container.stillValid(player);
 	}
 
+	public static boolean isDayFood(final ItemStack stack) {
+		return stack.is(Items.WHEAT_SEEDS) || stack.is(Items.PUMPKIN_SEEDS)
+			|| stack.is(Items.MELON_SEEDS) || stack.is(Items.BEETROOT_SEEDS);
+	}
+
+	public static boolean isNightFood(final ItemStack stack) {
+		return stack.is(Items.SPIDER_EYE) || stack.is(Items.SWEET_BERRIES) || stack.is(Items.GLOW_BERRIES);
+	}
+
 	@Override
 	public ItemStack quickMoveStack(final Player player, final int index) {
 		ItemStack copy = ItemStack.EMPTY;
@@ -108,6 +116,18 @@ public class MailboxMenu extends AbstractContainerMenu {
 				}
 			} else if (MailData.isMailable(stack)) {
 				if (!this.moveItemStackTo(stack, MailboxBlockEntity.OUTGOING_SLOT, MailboxBlockEntity.OUTGOING_SLOT + 1, false)) {
+					if (!this.moveItemStackTo(stack, 0, MailboxBlockEntity.INBOX_SIZE, false)) {
+						return ItemStack.EMPTY;
+					}
+				}
+			} else if (isDayFood(stack)) {
+				if (!this.moveItemStackTo(stack, MailboxBlockEntity.DAY_FOOD_SLOT, MailboxBlockEntity.DAY_FOOD_SLOT + 1, false)) {
+					if (!this.moveItemStackTo(stack, 0, MailboxBlockEntity.INBOX_SIZE, false)) {
+						return ItemStack.EMPTY;
+					}
+				}
+			} else if (isNightFood(stack)) {
+				if (!this.moveItemStackTo(stack, MailboxBlockEntity.NIGHT_FOOD_SLOT, MailboxBlockEntity.NIGHT_FOOD_SLOT + 1, false)) {
 					if (!this.moveItemStackTo(stack, 0, MailboxBlockEntity.INBOX_SIZE, false)) {
 						return ItemStack.EMPTY;
 					}

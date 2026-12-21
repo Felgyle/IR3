@@ -2,6 +2,7 @@ package com.felgyle.ir.world.entity;
 
 import com.felgyle.ir.mail.MailData;
 import com.felgyle.ir.mail.MailDeliveryManager;
+import com.felgyle.ir.mail.block.MailboxBlockEntity;
 import com.felgyle.ir.mail.block.PigeonholeBlockEntity;
 import com.felgyle.ir.registry.ModEntities;
 import com.felgyle.ir.registry.ModSounds;
@@ -55,23 +56,43 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Envelope Courier Pigeon: 7 plumage variants, flies and walks, nests in Pigeonholes,
- * breeds with seeds, and puts on a mailman hat & backpack to deliver addressed letters and packages!
+ * Envelope Courier Pigeon:
+ * - 7 plumage variants, completely immune to fall damage, nests in Pigeonholes, breeds with seeds
+ * - Distinct courier visuals: PACKAGE -> mailman cap + leather backpack; LETTER -> mailman cap + 3D envelope in beak!
+ * - Full cinematic swoop-down pickup, brief mailbox perch, skyward takeoff, and target mailbox delivery!
  */
 public class PigeonEntity extends Animal {
 	public static final int VARIANT_COUNT = 7;
+	public static final int CARGO_NONE = 0;
+	public static final int CARGO_PACKAGE = 1;
+	public static final int CARGO_LETTER = 2;
+
+	private static final int MISSION_NONE = 0;
+	private static final int MISSION_PICKUP_APPROACH = 1;
+	private static final int MISSION_PICKUP_PERCH = 2;
+	private static final int MISSION_FLY_AWAY = 3;
+	private static final int MISSION_DELIVER_APPROACH = 4;
+	private static final int MISSION_DELIVER_PERCH = 5;
+
 	private static final EntityDataAccessor<Integer> DATA_VARIANT = SynchedEntityData.defineId(
 		PigeonEntity.class,
 		EntityDataSerializers.INT
 	);
-	private static final EntityDataAccessor<Boolean> DATA_DELIVERING = SynchedEntityData.defineId(
+	private static final EntityDataAccessor<Integer> DATA_CARGO = SynchedEntityData.defineId(
 		PigeonEntity.class,
-		EntityDataSerializers.BOOLEAN
+		EntityDataSerializers.INT
 	);
 
 	private @Nullable BlockPos homePigeonhole;
-	private int courierFlightTicks = 0;
-	private int restSearchCooldown = 200;
+	private @Nullable BlockPos missionTargetPos;
+	private int missionState = MISSION_NONE;
+	private int missionTimer = 0;
+	private int pendingCargoType = CARGO_NONE;
+	private boolean despawnAfterMission = false;
+	private boolean foodBoosted = false;
+	private ItemStack carryingDeliveryMail = ItemStack.EMPTY;
+	private int restSearchCooldown = 100;
+
 	public float flap;
 	public float flapSpeed;
 	public float oFlapSpeed;
@@ -89,7 +110,7 @@ public class PigeonEntity extends Animal {
 	public static AttributeSupplier.Builder createAttributes() {
 		return Animal.createAnimalAttributes()
 			.add(Attributes.MAX_HEALTH, 8.0D)
-			.add(Attributes.FLYING_SPEED, 0.56D)
+			.add(Attributes.FLYING_SPEED, 0.58D)
 			.add(Attributes.MOVEMENT_SPEED, 0.25D);
 	}
 
@@ -109,7 +130,7 @@ public class PigeonEntity extends Animal {
 	protected void defineSynchedData(final SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(DATA_VARIANT, 0);
-		builder.define(DATA_DELIVERING, false);
+		builder.define(DATA_CARGO, CARGO_NONE);
 	}
 
 	public int getVariant() {
@@ -120,22 +141,66 @@ public class PigeonEntity extends Animal {
 		this.entityData.set(DATA_VARIANT, Mth.clamp(variant, 0, VARIANT_COUNT - 1));
 	}
 
-	public boolean isDelivering() {
-		return this.entityData.get(DATA_DELIVERING);
+	public int getCargoType() {
+		return Mth.clamp(this.entityData.get(DATA_CARGO), CARGO_NONE, CARGO_LETTER);
 	}
 
-	public void setDelivering(final boolean delivering) {
-		this.entityData.set(DATA_DELIVERING, delivering);
+	public void setCargoType(final int cargoType) {
+		this.entityData.set(DATA_CARGO, Mth.clamp(cargoType, CARGO_NONE, CARGO_LETTER));
+	}
+
+	public boolean isInCourierMission() {
+		return this.missionState != MISSION_NONE || this.getCargoType() != CARGO_NONE;
 	}
 
 	public void setHomePigeonhole(final @Nullable BlockPos pos) {
 		this.homePigeonhole = pos != null ? pos.immutable() : null;
 	}
 
-	public void startCourierFlight() {
-		this.setDelivering(true);
-		this.courierFlightTicks = 75;
-		this.setDeltaMovement(0.0D, 0.35D, 0.0D);
+	/**
+	 * Starts a visible swoop-down pickup mission to a Mailbox, equips the cargo (letter or package), and flies skyward!
+	 */
+	public void startPickupMission(
+		final BlockPos mailboxPos,
+		final int cargoType,
+		final boolean foodBoosted,
+		final boolean despawnAfter
+	) {
+		this.missionTargetPos = mailboxPos.immutable();
+		this.pendingCargoType = cargoType;
+		this.foodBoosted = foodBoosted;
+		this.despawnAfterMission = despawnAfter;
+		this.missionState = MISSION_PICKUP_APPROACH;
+		this.missionTimer = 34;
+		this.setNoGravity(true);
+		this.setCargoType(CARGO_NONE);
+	}
+
+	/**
+	 * Immediate takeoff when handed mail directly by right-clicking a live pigeon.
+	 */
+	public void startDirectCourierFlight(final int cargoType) {
+		this.pendingCargoType = cargoType;
+		this.setCargoType(cargoType);
+		this.despawnAfterMission = false;
+		this.missionState = MISSION_FLY_AWAY;
+		this.missionTimer = 60;
+		this.setNoGravity(true);
+		this.setDeltaMovement(0.0D, 0.25D, 0.0D);
+	}
+
+	/**
+	 * Starts a visible swoop-down delivery mission to a target Mailbox carrying the actual mail item!
+	 */
+	public void startDeliveryMission(final BlockPos targetMailboxPos, final ItemStack mailStack, final int cargoType) {
+		this.missionTargetPos = targetMailboxPos.immutable();
+		this.carryingDeliveryMail = mailStack.copy();
+		this.pendingCargoType = cargoType;
+		this.setCargoType(cargoType);
+		this.despawnAfterMission = true;
+		this.missionState = MISSION_DELIVER_APPROACH;
+		this.missionTimer = 36;
+		this.setNoGravity(true);
 	}
 
 	@Override
@@ -169,7 +234,7 @@ public class PigeonEntity extends Animal {
 	@Override
 	public InteractionResult mobInteract(final Player player, final InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
-		if (MailData.isMailable(stack) && !this.isBaby() && !this.isDelivering()) {
+		if (MailData.isMailable(stack) && !this.isBaby() && !this.isInCourierMission()) {
 			if (!this.level().isClientSide() && this.level() instanceof ServerLevel serverLevel) {
 				String addr = MailData.getAddress(stack);
 				if (addr.isEmpty()) {
@@ -180,11 +245,13 @@ public class PigeonEntity extends Animal {
 				if (MailData.getSender(toSend).isEmpty()) {
 					MailData.setSender(toSend, player.getName().getString());
 				}
-				if (MailDeliveryManager.dispatchMail(serverLevel, this.blockPosition(), toSend)) {
+				int cargo = MailData.isPackage(toSend) ? CARGO_PACKAGE : CARGO_LETTER;
+				if (MailDeliveryManager.dispatchMailDirectFromCourier(serverLevel, this.blockPosition(), toSend)) {
 					if (!player.isCreative()) {
 						stack.shrink(1);
 					}
-					this.startCourierFlight();
+					this.startDirectCourierFlight(cargo);
+					serverLevel.playSound(null, this.blockPosition(), ModSounds.COURIER_MAIL_PICKUP, SoundSource.NEUTRAL, 0.9F, 1.05F);
 					player.sendOverlayMessage(Component.literal("Голубь понёс почту по адресу: " + addr).withStyle(ChatFormatting.AQUA));
 					return InteractionResult.SUCCESS;
 				}
@@ -212,7 +279,6 @@ public class PigeonEntity extends Animal {
 		this.calculateFlapping();
 
 		if (!this.level().isClientSide() && this.isOnFire() && !(this instanceof CharredPigeonEntity) && this.level() instanceof ServerLevel sl) {
-			// Envelope signature mechanic: burning a pigeon chars it into a fire-immune Charred Pigeon!
 			CharredPigeonEntity charred = ModEntities.CHARRED_PIGEON.create(sl, EntitySpawnReason.CONVERSION);
 			if (charred != null) {
 				charred.setPos(this.getX(), this.getY(), this.getZ());
@@ -221,66 +287,218 @@ public class PigeonEntity extends Animal {
 				charred.setBaby(this.isBaby());
 				sl.addFreshEntity(charred);
 				sl.playSound(null, this.blockPosition(), ModSounds.CHARRED_PIGEON_AMBIENT, SoundSource.NEUTRAL, 0.9F, 1.0F);
+				this.flushCarriedMailOnInterrupt(sl);
 				this.discard();
 				return;
 			}
 		}
 
-		// Slow gentle descent instead of taking fall damage
+		// Client visual trail while flying on courier duty
+		if (this.level().isClientSide()) {
+			if (this.getCargoType() != CARGO_NONE && (this.tickCount % 4) == 0) {
+				this.level().addParticle(
+					this instanceof CharredPigeonEntity ? ParticleTypes.FLAME : ParticleTypes.CLOUD,
+					this.getX(),
+					this.getY() + 0.1D,
+					this.getZ(),
+					0.0D, -0.01D, 0.0D
+				);
+			}
+			return;
+		}
+
+		if (this.missionState != MISSION_NONE && this.level() instanceof ServerLevel sl) {
+			this.tickCourierMission(sl);
+			return;
+		}
+
+		// Normal gentle descent when gliding
 		Vec3 vel = this.getDeltaMovement();
-		if (!this.onGround() && vel.y < 0.0D && !this.isDelivering()) {
+		if (!this.onGround() && vel.y < 0.0D) {
 			this.setDeltaMovement(vel.multiply(1.0D, 0.65D, 1.0D));
 		}
 
-		if (this.isDelivering()) {
-			// Soar skyward while carrying mail!
-			if (this.level().isClientSide()) {
-				if ((this.tickCount & 3) == 0) {
-					this.level().addParticle(ParticleTypes.CLOUD, this.getX(), this.getY(), this.getZ(), 0.0D, -0.02D, 0.0D);
-				}
-			} else {
-				this.courierFlightTicks--;
-				double angle = this.tickCount * 0.14D;
-				this.setDeltaMovement(Math.cos(angle) * 0.24D, 0.24D, Math.sin(angle) * 0.24D);
-				if ((this.tickCount % 12) == 0) {
-					this.level().playSound(null, this.blockPosition(), this.getFlySound(), SoundSource.NEUTRAL, 0.65F, 1.05F);
-				}
-				if (this.courierFlightTicks <= 0) {
-					// Return to home pigeonhole if it still exists, otherwise land back down without mail
-					if (this.homePigeonhole != null && this.level() instanceof ServerLevel sl) {
-						BlockEntity be = sl.getBlockEntity(this.homePigeonhole);
-						if (be instanceof PigeonholeBlockEntity hole && hole.tryAcceptPigeon(sl, this)) {
-							return;
-						}
-					}
-					this.setDelivering(false);
-				}
-			}
-		} else if (!this.level().isClientSide() && this.level() instanceof ServerLevel sl) {
+		if (this.level() instanceof ServerLevel sl) {
 			this.restSearchCooldown--;
 			if (this.restSearchCooldown <= 0) {
-				this.restSearchCooldown = 260 + this.random.nextInt(200);
-				// Try to roost inside a nearby pigeonhole when raining or occasionally during the day
-				if (sl.isRaining() || this.random.nextFloat() < 0.25F) {
+				this.restSearchCooldown = 100 + this.random.nextInt(120);
+				if (sl.isRaining() || this.random.nextFloat() < 0.45F) {
 					this.tryEnterNearbyPigeonhole(sl);
 				}
 			}
 		}
 	}
 
+	private void tickCourierMission(final ServerLevel level) {
+		this.getNavigation().stop();
+		this.missionTimer--;
+
+		if ((this.tickCount % 12) == 0 && (this.missionState == MISSION_PICKUP_APPROACH
+			|| this.missionState == MISSION_DELIVER_APPROACH
+			|| this.missionState == MISSION_FLY_AWAY)) {
+			level.playSound(null, this.blockPosition(), this.getFlySound(), SoundSource.NEUTRAL, 0.6F, 1.05F);
+		}
+
+		switch (this.missionState) {
+			case MISSION_PICKUP_APPROACH -> {
+				Vec3 perch = this.getPerchPoint();
+				this.steerToward(perch, 0.30D);
+				if (this.position().distanceTo(perch) < 0.55D || this.missionTimer <= 0) {
+					this.setPos(perch.x, perch.y, perch.z);
+					this.setDeltaMovement(Vec3.ZERO);
+					this.missionState = MISSION_PICKUP_PERCH;
+					this.missionTimer = 24; // ~1.2s clearly visible perch on top of mailbox!
+				}
+			}
+			case MISSION_PICKUP_PERCH -> {
+				Vec3 perch = this.getPerchPoint();
+				this.setPos(perch.x, perch.y + Math.sin(this.tickCount * 0.4D) * 0.04D, perch.z);
+				this.setDeltaMovement(Vec3.ZERO);
+				if (this.missionTimer == 14) {
+					// Equip hat + backpack (package) or hat + letter in beak (letter)!
+					this.setCargoType(this.pendingCargoType);
+					level.playSound(null, this.blockPosition(), ModSounds.COURIER_MAIL_PICKUP, SoundSource.NEUTRAL, 0.9F, 1.05F);
+					if (this.foodBoosted) {
+						level.playSound(null, this.blockPosition(), ModSounds.PIGEON_EAT, SoundSource.NEUTRAL, 0.85F, 1.1F);
+						level.sendParticles(ParticleTypes.HEART, perch.x, perch.y + 0.5D, perch.z, 4, 0.25D, 0.2D, 0.25D, 0.02D);
+					}
+				}
+				if (this.missionTimer <= 0) {
+					this.missionState = MISSION_FLY_AWAY;
+					this.missionTimer = 50;
+				}
+			}
+			case MISSION_DELIVER_APPROACH -> {
+				Vec3 perch = this.getPerchPoint();
+				this.steerToward(perch, 0.30D);
+				if (this.position().distanceTo(perch) < 0.55D || this.missionTimer <= 0) {
+					this.setPos(perch.x, perch.y, perch.z);
+					this.setDeltaMovement(Vec3.ZERO);
+					this.missionState = MISSION_DELIVER_PERCH;
+					this.missionTimer = 22;
+				}
+			}
+			case MISSION_DELIVER_PERCH -> {
+				Vec3 perch = this.getPerchPoint();
+				this.setPos(perch.x, perch.y + Math.sin(this.tickCount * 0.4D) * 0.04D, perch.z);
+				this.setDeltaMovement(Vec3.ZERO);
+				if (this.missionTimer == 12) {
+					this.completeDeliveryIntoMailbox(level);
+					this.setCargoType(CARGO_NONE);
+					level.sendParticles(ParticleTypes.HAPPY_VILLAGER, perch.x, perch.y + 0.4D, perch.z, 6, 0.3D, 0.2D, 0.3D, 0.02D);
+				}
+				if (this.missionTimer <= 0) {
+					this.missionState = MISSION_FLY_AWAY;
+					this.missionTimer = 46;
+				}
+			}
+			case MISSION_FLY_AWAY -> {
+				double angle = this.tickCount * 0.14D;
+				Vec3 move = new Vec3(Math.cos(angle) * 0.20D, 0.22D, Math.sin(angle) * 0.20D);
+				this.setDeltaMovement(move);
+				float yaw = (float) (Mth.atan2(move.z, move.x) * Mth.RAD_TO_DEG) - 90.0F;
+				this.setYRot(yaw);
+				this.yBodyRot = yaw;
+				this.yHeadRot = yaw;
+				if (this.missionTimer <= 0) {
+					this.finishCourierMission(level);
+				}
+			}
+			default -> {
+				this.finishCourierMission(level);
+			}
+		}
+	}
+
+	private Vec3 getPerchPoint() {
+		if (this.missionTargetPos == null) {
+			return this.position();
+		}
+		return new Vec3(
+			this.missionTargetPos.getX() + 0.5D,
+			this.missionTargetPos.getY() + 1.02D,
+			this.missionTargetPos.getZ() + 0.5D
+		);
+	}
+
+	private void steerToward(final Vec3 target, final double speed) {
+		Vec3 delta = target.subtract(this.position());
+		double dist = delta.length();
+		if (dist < 0.001D) {
+			return;
+		}
+		Vec3 vel = delta.scale(Math.min(speed, dist) / dist);
+		this.setDeltaMovement(vel);
+		float yaw = (float) (Mth.atan2(vel.z, vel.x) * Mth.RAD_TO_DEG) - 90.0F;
+		this.setYRot(yaw);
+		this.yBodyRot = yaw;
+		this.yHeadRot = yaw;
+	}
+
+	private void completeDeliveryIntoMailbox(final ServerLevel level) {
+		if (this.carryingDeliveryMail.isEmpty()) {
+			return;
+		}
+		if (this.missionTargetPos != null && level.getBlockEntity(this.missionTargetPos) instanceof MailboxBlockEntity mailbox) {
+			if (mailbox.receiveMail(this.carryingDeliveryMail)) {
+				this.carryingDeliveryMail = ItemStack.EMPTY;
+				return;
+			}
+		}
+		// Fallback: re-queue if target mailbox was temporarily full/missing
+		String addr = MailData.getAddress(this.carryingDeliveryMail);
+		if (!addr.isEmpty()) {
+			MailDeliveryManager.queueDirectDelivery(addr, this.carryingDeliveryMail, 40L);
+		}
+		this.carryingDeliveryMail = ItemStack.EMPTY;
+	}
+
+	private void flushCarriedMailOnInterrupt(final ServerLevel level) {
+		if (!this.carryingDeliveryMail.isEmpty()) {
+			this.completeDeliveryIntoMailbox(level);
+		}
+	}
+
+	private void finishCourierMission(final ServerLevel level) {
+		this.flushCarriedMailOnInterrupt(level);
+		this.setCargoType(CARGO_NONE);
+		this.setNoGravity(false);
+		this.missionState = MISSION_NONE;
+		this.missionTargetPos = null;
+		this.foodBoosted = false;
+
+		if (this.homePigeonhole != null && level.getBlockEntity(this.homePigeonhole) instanceof PigeonholeBlockEntity hole) {
+			if (hole.tryAcceptPigeon(level, this)) {
+				return;
+			}
+		}
+		if (this.despawnAfterMission) {
+			level.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY(), this.getZ(), 5, 0.2D, 0.2D, 0.2D, 0.02D);
+			this.discard();
+		}
+	}
+
+	@Override
+	public void die(final DamageSource source) {
+		if (this.level() instanceof ServerLevel sl) {
+			this.flushCarriedMailOnInterrupt(sl);
+		}
+		super.die(source);
+	}
+
 	private void tryEnterNearbyPigeonhole(final ServerLevel level) {
 		BlockPos origin = this.homePigeonhole != null ? this.homePigeonhole : this.blockPosition();
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-		for (int dx = -6; dx <= 6; dx++) {
-			for (int dy = -3; dy <= 4; dy++) {
-				for (int dz = -6; dz <= 6; dz++) {
+		for (int dx = -8; dx <= 8; dx++) {
+			for (int dy = -3; dy <= 5; dy++) {
+				for (int dz = -8; dz <= 8; dz++) {
 					cursor.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
 					if (level.getBlockEntity(cursor) instanceof PigeonholeBlockEntity hole && !hole.isFull()) {
 						this.homePigeonhole = cursor.immutable();
-						if (cursor.distSqr(this.blockPosition()) <= 6.25D) {
+						if (cursor.distSqr(this.blockPosition()) <= 9.0D) {
 							hole.tryAcceptPigeon(level, this);
 						} else {
-							this.getNavigation().moveTo(cursor.getX() + 0.5D, cursor.getY() + 0.5D, cursor.getZ() + 0.5D, 1.1D);
+							this.getNavigation().moveTo(cursor.getX() + 0.5D, cursor.getY() + 0.5D, cursor.getZ() + 0.5D, 1.15D);
 						}
 						return;
 					}
@@ -327,8 +545,7 @@ public class PigeonEntity extends Animal {
 	protected void addAdditionalSaveData(final ValueOutput output) {
 		super.addAdditionalSaveData(output);
 		output.putInt("Variant", this.getVariant());
-		output.putBoolean("Delivering", this.isDelivering());
-		output.putInt("CourierFlightTicks", this.courierFlightTicks);
+		output.putInt("CargoType", this.getCargoType());
 		if (this.homePigeonhole != null) {
 			output.putLong("HomePigeonhole", this.homePigeonhole.asLong());
 		}
@@ -338,8 +555,7 @@ public class PigeonEntity extends Animal {
 	protected void readAdditionalSaveData(final ValueInput input) {
 		super.readAdditionalSaveData(input);
 		this.setVariant(input.getIntOr("Variant", 0));
-		this.setDelivering(input.getBooleanOr("Delivering", false));
-		this.courierFlightTicks = input.getIntOr("CourierFlightTicks", 0);
+		this.setCargoType(input.getIntOr("CargoType", CARGO_NONE));
 		this.homePigeonhole = input.getLong("HomePigeonhole").map(BlockPos::of).orElse(null);
 	}
 

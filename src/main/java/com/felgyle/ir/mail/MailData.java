@@ -109,6 +109,16 @@ public final class MailData {
 		setString(stack, KEY_PAYBACK_NOTE, note);
 	}
 
+	public static boolean isPackage(final ItemStack stack) {
+		if (stack.isEmpty()) {
+			return false;
+		}
+		Item item = stack.getItem();
+		return item == ModItems.PACKAGE
+			|| item == ModItems.SEALED_PACKAGE
+			|| item == ModItems.PAYBACK_PACKAGE;
+	}
+
 	public static boolean isMailable(final ItemStack stack) {
 		if (stack.isEmpty()) {
 			return false;

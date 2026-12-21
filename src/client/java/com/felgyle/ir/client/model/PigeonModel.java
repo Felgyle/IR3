@@ -15,10 +15,11 @@ import net.minecraft.util.Mth;
 
 /**
  * Exact 64x64 3D Pigeon model faithfully ported from Envelope (including animated wings, legs,
- * head-bob, and mailman cap + courier backpack visible when delivering mail!).
+ * head-bob, mailman cap, courier backpack for packages, and 3D envelope in beak for letters!).
  */
 public class PigeonModel extends EntityModel<PigeonRenderState> {
 	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(IndustrialReNew.id("pigeon"), "main");
+	public static final ModelLayerLocation LETTER_BEAK_LAYER = new ModelLayerLocation(IndustrialReNew.id("pigeon_letter"), "main");
 
 	private final ModelPart head;
 	private final ModelPart hat;
@@ -120,6 +121,25 @@ public class PigeonModel extends EntityModel<PigeonRenderState> {
 		return LayerDefinition.create(mesh, 64, 64);
 	}
 
+	/**
+	 * Separate 16x16-UV model for the 3D envelope held in the pigeon's beak when carrying a Letter!
+	 */
+	public static LayerDefinition createLetterInBeakLayer() {
+		MeshDefinition mesh = new MeshDefinition();
+		PartDefinition root = mesh.getRoot();
+		PartDefinition head = root.addOrReplaceChild(
+			"head",
+			CubeListBuilder.create(),
+			PartPose.offset(0.0F, 18.0F, -3.0F)
+		);
+		head.addOrReplaceChild(
+			"letter_envelope",
+			CubeListBuilder.create().texOffs(0, 0).addBox(-2.5F, -0.5F, -4.2F, 5.0F, 1.0F, 4.0F),
+			PartPose.offsetAndRotation(0.0F, -2.6F, -3.8F, 0.18F, 0.0F, 0.0F)
+		);
+		return LayerDefinition.create(mesh, 16, 16);
+	}
+
 	@Override
 	public void setupAnim(final PigeonRenderState state) {
 		super.setupAnim(state);
@@ -127,10 +147,12 @@ public class PigeonModel extends EntityModel<PigeonRenderState> {
 		this.head.xRot = state.xRot * Mth.DEG_TO_RAD;
 		this.head.yRot = state.yRot * Mth.DEG_TO_RAD;
 
-		// Show mailman hat & backpack only when delivering mail!
-		this.hat.visible = state.delivering;
-		this.backpackStraps.visible = state.delivering;
-		this.backpackBag.visible = state.delivering;
+		// Distinct visuals:
+		// - Package (1): mailman cap + courier backpack
+		// - Letter (2): mailman cap only here (3D letter in beak rendered by PigeonAccessoryLayer!)
+		this.hat.visible = state.cargoType != PigeonRenderState.CARGO_NONE;
+		this.backpackStraps.visible = state.cargoType == PigeonRenderState.CARGO_PACKAGE;
+		this.backpackBag.visible = state.cargoType == PigeonRenderState.CARGO_PACKAGE;
 
 		if (state.flying) {
 			float flap = Mth.sin(state.ageInTicks * 1.15F) * 1.15F;
@@ -144,11 +166,14 @@ public class PigeonModel extends EntityModel<PigeonRenderState> {
 			float speed = state.walkAnimationSpeed;
 			this.leftLeg.xRot = Mth.cos(walk * 1.4F) * 1.1F * speed;
 			this.rightLeg.xRot = Mth.cos(walk * 1.4F + Mth.PI) * 1.1F * speed;
-			// Cute classic pigeon head-bob when walking!
 			this.head.z = -3.0F - Mth.abs(Mth.sin(walk * 1.4F)) * 1.1F * speed;
 			this.leftWing.zRot = -0.3927F;
 			this.rightWing.zRot = 0.3927F;
 			this.tail.xRot = 0.7854F + Mth.sin(state.ageInTicks * 0.12F) * 0.06F;
 		}
+	}
+
+	public ModelPart getHeadPart() {
+		return this.head;
 	}
 }

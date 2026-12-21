@@ -14,7 +14,7 @@ import net.minecraft.util.Mth;
 
 /**
  * Renderer for Envelope Pigeon (7 plumage textures) and Charred Pigeon (Nether ember texture),
- * with classic baby scaling (small body + cute big-head feel).
+ * supporting package backpacks, mailman cap, glowing charred fire, and 3D letter-in-beak!
  */
 public class PigeonRenderer extends MobRenderer<PigeonEntity, PigeonRenderState, PigeonModel> {
 	private static final Identifier[] PIGEON_TEXTURES = {
@@ -30,7 +30,7 @@ public class PigeonRenderer extends MobRenderer<PigeonEntity, PigeonRenderState,
 
 	public PigeonRenderer(final EntityRendererProvider.Context context) {
 		super(context, new PigeonModel(context.bakeLayer(PigeonModel.LAYER_LOCATION)), 0.30F);
-		this.addLayer(new PigeonAccessoryLayer(this));
+		this.addLayer(new PigeonAccessoryLayer(this, context.bakeLayer(PigeonModel.LETTER_BEAK_LAYER)));
 	}
 
 	@Override
@@ -42,9 +42,9 @@ public class PigeonRenderer extends MobRenderer<PigeonEntity, PigeonRenderState,
 	public void extractRenderState(final PigeonEntity entity, final PigeonRenderState state, final float partialTick) {
 		super.extractRenderState(entity, state, partialTick);
 		state.variant = entity.getVariant();
-		state.delivering = entity.isDelivering();
+		state.cargoType = entity.getCargoType();
 		state.charred = entity instanceof CharredPigeonEntity;
-		state.flying = !entity.onGround() || entity.isDelivering();
+		state.flying = !entity.onGround() || entity.isInCourierMission();
 		state.flapAngle = Mth.lerp(partialTick, entity.oFlap, entity.flap);
 	}
 

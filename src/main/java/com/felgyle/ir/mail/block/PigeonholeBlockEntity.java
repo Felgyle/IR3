@@ -51,8 +51,30 @@ public class PigeonholeBlockEntity extends BlockEntity {
 		return true;
 	}
 
-	public boolean releaseCourier(final ServerLevel level) {
-		return this.releaseOnePigeon(level, true);
+	public boolean releaseCourier(final ServerLevel level, final BlockPos mailboxPos, final int cargoType, final boolean foodBoosted) {
+		if (this.storedVariants.isEmpty()) {
+			return false;
+		}
+		int variant = this.storedVariants.remove(this.storedVariants.size() - 1);
+		this.setChanged();
+		Direction facing = this.getBlockState().hasProperty(PigeonholeBlock.FACING)
+			? this.getBlockState().getValue(PigeonholeBlock.FACING)
+			: Direction.NORTH;
+		PigeonEntity pigeon = ModEntities.PIGEON.create(level, EntitySpawnReason.EVENT);
+		if (pigeon != null) {
+			pigeon.setVariant(variant);
+			pigeon.setHomePigeonhole(this.worldPosition);
+			pigeon.setPos(
+				this.worldPosition.getX() + 0.5D + facing.getStepX() * 0.65D,
+				this.worldPosition.getY() + 0.5D,
+				this.worldPosition.getZ() + 0.5D + facing.getStepZ() * 0.65D
+			);
+			pigeon.startPickupMission(mailboxPos, cargoType, foodBoosted, false);
+			level.addFreshEntity(pigeon);
+			level.playSound(null, this.worldPosition, ModSounds.PIGEONHOLE_EXIT, SoundSource.BLOCKS, 0.85F, 1.0F);
+			return true;
+		}
+		return false;
 	}
 
 	public boolean releaseOnePigeon(final ServerLevel level, final boolean asCourier) {
@@ -74,7 +96,7 @@ public class PigeonholeBlockEntity extends BlockEntity {
 				this.worldPosition.getZ() + 0.5D + facing.getStepZ() * 0.65D
 			);
 			if (asCourier) {
-				pigeon.startCourierFlight();
+				pigeon.startDirectCourierFlight(PigeonEntity.CARGO_PACKAGE);
 			}
 			level.addFreshEntity(pigeon);
 			level.playSound(null, this.worldPosition, ModSounds.PIGEONHOLE_EXIT, SoundSource.BLOCKS, 0.85F, 1.0F);

@@ -84,7 +84,10 @@ public class IndustrialReNewClient implements ClientModInitializer {
 		ModelLayerRegistry.registerModelLayer(JumpingSpiderModel.LAYER_LOCATION, JumpingSpiderModel::createBodyLayer);
 		ModelLayerRegistry.registerModelLayer(RolyPolyModel.LAYER_LOCATION, RolyPolyModel::createBodyLayer);
 		ModelLayerRegistry.registerModelLayer(PigeonModel.LAYER_LOCATION, PigeonModel::createBodyLayer);
+		ModelLayerRegistry.registerModelLayer(PigeonModel.LETTER_BEAK_LAYER, PigeonModel::createLetterInBeakLayer);
 		ModelLayerRegistry.registerModelLayer(CourierBatModel.LAYER_LOCATION, CourierBatModel::createBodyLayer);
+		ModelLayerRegistry.registerModelLayer(CourierBatModel.BACKPACK_LAYER, CourierBatModel::createBackpackLayer);
+		ModelLayerRegistry.registerModelLayer(CourierBatModel.LETTER_LAYER, CourierBatModel::createLetterLayer);
 		EntityRenderers.register(ModEntities.RUBBER_BOAT, context -> new BoatRenderer(context, RUBBER_BOAT_LAYER));
 		EntityRenderers.register(ModEntities.RUBBER_CHEST_BOAT, context -> new BoatRenderer(context, RUBBER_CHEST_BOAT_LAYER));
 		Identifier geckoTex = IndustrialReNew.id("textures/entity/gecko/gecko.png");
