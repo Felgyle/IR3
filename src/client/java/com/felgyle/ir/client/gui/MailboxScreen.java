@@ -2,6 +2,7 @@ package com.felgyle.ir.client.gui;
 
 import com.felgyle.ir.IndustrialReNew;
 import com.felgyle.ir.mail.MailNetworking;
+import com.felgyle.ir.mail.block.MailboxBlockEntity;
 import com.felgyle.ir.mail.inventory.MailboxMenu;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -18,14 +19,40 @@ import net.minecraft.world.entity.player.Inventory;
  * Authentic Envelope Mailbox screen using mailbox.png (308x170 on 512x256 sheet):
  * - Left panel: 18 inbox slots + mailbox address rename bar
  * - Top-right: Sun (Pigeon food), Moon (Courier Bat food), Outgoing Mail slot & Send button
+ *   with detailed engraved food silhouettes (cycling when hovered with an empty cursor)
  * - Bottom-right: Player inventory
  */
 public class MailboxScreen extends AbstractContainerScreen<MailboxMenu> {
 	private static final Identifier MAILBOX_TEX = IndustrialReNew.id("textures/gui/mailbox.png");
 	private static final int GUI_WIDTH = 308;
 	private static final int GUI_HEIGHT = 170;
+	private static final long CYCLE_INTERVAL_MS = 850L;
+
+	private static final int DAY_SLOT_X = 194;
+	private static final int DAY_SLOT_Y = 21;
+	private static final int NIGHT_SLOT_X = 194;
+	private static final int NIGHT_SLOT_Y = 53;
+
+	private static final Identifier[] DAY_GHOSTS = {
+		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/wheat_seeds.png"),
+		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/pumpkin_seeds.png"),
+		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/melon_seeds.png"),
+		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/beetroot_seeds.png"),
+		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/torchflower_seeds.png"),
+		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/pitcher_pod.png"),
+		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/bread.png")
+	};
+
+	private static final Identifier[] NIGHT_GHOSTS = {
+		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/phantom_eye.png"),
+		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/spider_eye.png"),
+		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/sweet_berries.png"),
+		IndustrialReNew.id("textures/gui/sprites/mailbox/ghost/glow_berries.png")
+	};
 
 	private EditBox addressBox;
+	private long dayHoverStartMs = -1L;
+	private long nightHoverStartMs = -1L;
 
 	public MailboxScreen(final MailboxMenu menu, final Inventory playerInventory, final Component title) {
 		super(menu, playerInventory, title, GUI_WIDTH, GUI_HEIGHT);
@@ -74,6 +101,14 @@ public class MailboxScreen extends AbstractContainerScreen<MailboxMenu> {
 		return super.keyPressed(event);
 	}
 
+	private static boolean isInsideSlot(final int mouseX, final int mouseY, final int slotX, final int slotY) {
+		return mouseX >= slotX - 1 && mouseX < slotX + 17 && mouseY >= slotY - 1 && mouseY < slotY + 17;
+	}
+
+	private static void drawGhostIcon(final GuiGraphicsExtractor graphics, final Identifier tex, final int x, final int y) {
+		graphics.blit(RenderPipelines.GUI_TEXTURED, tex, x, y, 0.0F, 0.0F, 16, 16, 16, 16);
+	}
+
 	@Override
 	public void extractBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
 		super.extractBackground(graphics, mouseX, mouseY, a);
@@ -91,6 +126,45 @@ public class MailboxScreen extends AbstractContainerScreen<MailboxMenu> {
 				graphics.fill(sx + 1, sy + 1, sx + 18, sy + 18, 0xFFFFFFFF);
 				graphics.fill(sx + 1, sy + 1, sx + 17, sy + 17, 0xFF8B8B8B);
 			}
+		}
+
+		long now = System.currentTimeMillis();
+		boolean emptyCursor = this.menu.getCarried().isEmpty();
+
+		// Sun slot (daytime pigeon food): wheat seeds by default; cycles all seeds + bread when hovered with empty cursor
+		if (!this.menu.getSlot(MailboxBlockEntity.DAY_FOOD_SLOT).hasItem()) {
+			int dx = xo + DAY_SLOT_X;
+			int dy = yo + DAY_SLOT_Y;
+			if (emptyCursor && isInsideSlot(mouseX, mouseY, dx, dy)) {
+				if (this.dayHoverStartMs < 0L) {
+					this.dayHoverStartMs = now;
+				}
+				int idx = (int) (((now - this.dayHoverStartMs) / CYCLE_INTERVAL_MS) % DAY_GHOSTS.length);
+				drawGhostIcon(graphics, DAY_GHOSTS[idx], dx, dy);
+			} else {
+				this.dayHoverStartMs = -1L;
+				drawGhostIcon(graphics, DAY_GHOSTS[0], dx, dy);
+			}
+		} else {
+			this.dayHoverStartMs = -1L;
+		}
+
+		// Moon slot (nighttime courier bat food): phantom eye by default; cycles phantom eye -> spider eye -> sweet berries -> glow berries
+		if (!this.menu.getSlot(MailboxBlockEntity.NIGHT_FOOD_SLOT).hasItem()) {
+			int nx = xo + NIGHT_SLOT_X;
+			int ny = yo + NIGHT_SLOT_Y;
+			if (emptyCursor && isInsideSlot(mouseX, mouseY, nx, ny)) {
+				if (this.nightHoverStartMs < 0L) {
+					this.nightHoverStartMs = now;
+				}
+				int idx = (int) (((now - this.nightHoverStartMs) / CYCLE_INTERVAL_MS) % NIGHT_GHOSTS.length);
+				drawGhostIcon(graphics, NIGHT_GHOSTS[idx], nx, ny);
+			} else {
+				this.nightHoverStartMs = -1L;
+				drawGhostIcon(graphics, NIGHT_GHOSTS[0], nx, ny);
+			}
+		} else {
+			this.nightHoverStartMs = -1L;
 		}
 	}
 }
