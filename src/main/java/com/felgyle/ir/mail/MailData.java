@@ -9,6 +9,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -276,7 +277,11 @@ public final class MailData {
 		}
 		String seal = getSealColor(stack);
 		if (!seal.isEmpty()) {
-			tooltip.accept(Component.literal("Печать: " + seal).withStyle(ChatFormatting.DARK_RED));
+			int colorRgb = resolveTooltipSealColor(stack, seal);
+			tooltip.accept(
+				Component.literal("Печать: ").withStyle(ChatFormatting.GRAY)
+					.append(Component.literal(seal).withStyle(Style.EMPTY.withColor(colorRgb)))
+			);
 		}
 		String soulbound = getSoulboundOwner(stack);
 		if (!soulbound.isEmpty()) {
@@ -286,5 +291,32 @@ public final class MailData {
 		if (!payback.isEmpty()) {
 			tooltip.accept(Component.literal("Обмен: " + payback).withStyle(ChatFormatting.YELLOW));
 		}
+	}
+
+	private static int resolveTooltipSealColor(final ItemStack stack, final String sealName) {
+		return switch (sealName) {
+			case "Белый" -> 0xF5F5F0;
+			case "Светло-серый" -> 0xB8B8B2;
+			case "Серый" -> 0x7A8087;
+			case "Чёрный" -> 0x5A5A66;
+			case "Коричневый" -> 0xA66E44;
+			case "Красный" -> 0xE84448;
+			case "Оранжевый" -> 0xF58A2E;
+			case "Жёлтый" -> 0xF7D544;
+			case "Лаймовый" -> 0x8CE02C;
+			case "Зелёный" -> 0x5CA832;
+			case "Бирюзовый" -> 0x22C4C4;
+			case "Голубой" -> 0x4CC6F0;
+			case "Синий" -> 0x4E72F5;
+			case "Фиолетовый" -> 0xA84EE0;
+			case "Пурпурный" -> 0xE062D4;
+			case "Розовый" -> 0xFA9AB8;
+			case "Воск" -> 0xE6B84C;
+			case "Душевная" -> 0x24D8CE;
+			default -> {
+				DyedItemColor dyed = stack.get(DataComponents.DYED_COLOR);
+				yield dyed != null ? (dyed.rgb() & 0xFFFFFF) : 0xE84448;
+			}
+		};
 	}
 }
