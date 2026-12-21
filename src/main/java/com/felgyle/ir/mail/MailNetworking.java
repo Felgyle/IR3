@@ -199,17 +199,25 @@ public final class MailNetworking {
 				if (MailData.getSender(toSend).isEmpty()) {
 					MailData.setSender(toSend, mailbox.getAddress());
 				}
-				if (MailDeliveryManager.dispatchMail(serverLevel, mailbox.getBlockPos(), toSend)) {
+				MailDeliveryManager.DispatchStatus status = MailDeliveryManager.dispatchMailWithStatus(serverLevel, mailbox.getBlockPos(), toSend);
+				if (status == MailDeliveryManager.DispatchStatus.SENT) {
 					mailbox.setChanged();
 					player.sendOverlayMessage(Component.literal("Почта отправлена по адресу: " + dest).withStyle(ChatFormatting.AQUA));
 				} else {
-					// Put back if target address not found
+					// Put mail back cleanly when send fails
 					if (outgoing.isEmpty()) {
 						mailbox.setItem(MailboxBlockEntity.OUTGOING_SLOT, toSend);
 					} else {
 						outgoing.grow(1);
 					}
-					player.sendOverlayMessage(Component.literal("Почтовый ящик «" + dest + "» не найден в мире!").withStyle(ChatFormatting.RED));
+					String err = switch (status) {
+						case NO_FOOD_NETHER -> "Нет корма для курьеров! Положите корм в слот Солнца или Луны!";
+						case NO_FOOD_NIGHT -> "Нет корма для летучих мышей или голубей! Положите хотя бы 1 корм!";
+						case NO_FOOD_DAY -> "Нет корма для голубей или летучих мышей! Положите хотя бы 1 корм!";
+						case NO_ADDRESS -> "Укажите адрес с помощью адресной метки!";
+						default -> "Почтовый ящик «" + dest + "» не найден в мире!";
+					};
+					player.sendOverlayMessage(Component.literal(err).withStyle(ChatFormatting.RED));
 				}
 			}
 		});

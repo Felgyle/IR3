@@ -1,9 +1,11 @@
 package com.felgyle.ir.world.entity;
 
+import com.felgyle.ir.mail.CourierRoutePlanner;
 import com.felgyle.ir.mail.MailData;
 import com.felgyle.ir.mail.MailDeliveryManager;
 import com.felgyle.ir.mail.block.MailboxBlockEntity;
 import com.felgyle.ir.registry.ModSounds;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -38,6 +40,7 @@ public class CourierBatEntity extends Mob {
 	private static final int MISSION_FLY_AWAY = 3;
 	private static final int MISSION_DELIVER_APPROACH = 4;
 	private static final int MISSION_DELIVER_PERCH = 5;
+	private static final int MISSION_ROUTE_TO_TARGET = 6;
 
 	private static final EntityDataAccessor<Integer> DATA_CARGO = SynchedEntityData.defineId(
 		CourierBatEntity.class,
@@ -45,6 +48,9 @@ public class CourierBatEntity extends Mob {
 	);
 
 	private @Nullable BlockPos missionTargetPos;
+	private @Nullable BlockPos routeFinalTargetPos;
+	private List<Vec3> routeWaypoints = List.of();
+	private int routeIndex = 0;
 	private int missionState = MISSION_FLY_AWAY;
 	private int missionTimer = 55;
 	private int pendingCargoType = PigeonEntity.CARGO_PACKAGE;
@@ -78,7 +84,21 @@ public class CourierBatEntity extends Mob {
 	}
 
 	public void startPickupMission(final BlockPos mailboxPos, final int cargoType, final boolean foodBoosted) {
+		this.startPickupMission(mailboxPos, cargoType, foodBoosted, null, ItemStack.EMPTY);
+	}
+
+	public void startPickupMission(
+		final BlockPos mailboxPos,
+		final int cargoType,
+		final boolean foodBoosted,
+		final @Nullable BlockPos directTargetMailbox,
+		final ItemStack directMailStack
+	) {
 		this.missionTargetPos = mailboxPos.immutable();
+		this.routeFinalTargetPos = directTargetMailbox != null ? directTargetMailbox.immutable() : null;
+		this.carryingDeliveryMail = directMailStack.isEmpty() ? ItemStack.EMPTY : directMailStack.copy();
+		this.routeWaypoints = List.of();
+		this.routeIndex = 0;
 		this.pendingCargoType = cargoType;
 		this.foodBoosted = foodBoosted;
 		this.missionState = MISSION_PICKUP_APPROACH;
@@ -143,8 +163,56 @@ public class CourierBatEntity extends Mob {
 					}
 				}
 				if (this.missionTimer <= 0) {
+					if (this.routeFinalTargetPos != null && !this.carryingDeliveryMail.isEmpty()
+						&& sl.isPositionEntityTicking(this.routeFinalTargetPos)) {
+						BlockPos originBp = this.missionTargetPos != null ? this.missionTargetPos : this.blockPosition();
+						this.routeWaypoints = CourierRoutePlanner.computeRoute(sl, originBp, this.routeFinalTargetPos, false);
+						this.routeIndex = 0;
+						this.missionTargetPos = this.routeFinalTargetPos;
+						double dist = this.position().distanceTo(Vec3.atCenterOf(this.routeFinalTargetPos));
+						this.missionState = MISSION_ROUTE_TO_TARGET;
+						this.missionTimer = Mth.clamp((int) Math.ceil(dist / 0.16D) + 120, 120, 1600);
+					} else {
+						this.missionState = MISSION_FLY_AWAY;
+						this.missionTimer = 46;
+					}
+				}
+			}
+			case MISSION_ROUTE_TO_TARGET -> {
+				if (this.routeFinalTargetPos == null || this.carryingDeliveryMail.isEmpty()) {
 					this.missionState = MISSION_FLY_AWAY;
-					this.missionTimer = 46;
+					this.missionTimer = 36;
+					break;
+				}
+				if ((this.tickCount % 20) == 0 && !sl.isPositionEntityTicking(this.routeFinalTargetPos)) {
+					this.handoffToRemoteQueue();
+					this.missionState = MISSION_FLY_AWAY;
+					this.missionTimer = 36;
+					break;
+				}
+				Vec3 goalPerch = CourierRoutePlanner.perchPoint(this.routeFinalTargetPos);
+				Vec3 nextTarget = goalPerch;
+				if (this.routeIndex < this.routeWaypoints.size()) {
+					nextTarget = this.routeWaypoints.get(this.routeIndex);
+					if (this.position().distanceTo(nextTarget) < 0.85D) {
+						this.routeIndex++;
+						nextTarget = this.routeIndex < this.routeWaypoints.size() ? this.routeWaypoints.get(this.routeIndex) : goalPerch;
+					}
+				}
+				double speed = this.foodBoosted ? 0.31D : 0.24D;
+				Vec3 safeVel = CourierRoutePlanner.steerSafely(sl, this.position(), nextTarget, speed, false);
+				this.setDeltaMovement(safeVel);
+				if (safeVel.lengthSqr() > 0.0001D) {
+					float yaw = (float) (Mth.atan2(safeVel.z, safeVel.x) * Mth.RAD_TO_DEG) - 90.0F;
+					this.setYRot(yaw);
+					this.yBodyRot = yaw;
+					this.yHeadRot = yaw;
+				}
+				if (this.position().distanceTo(goalPerch) < 0.85D || this.missionTimer <= 0) {
+					this.setPos(goalPerch.x, goalPerch.y, goalPerch.z);
+					this.setDeltaMovement(Vec3.ZERO);
+					this.missionState = MISSION_DELIVER_PERCH;
+					this.missionTimer = 20;
 				}
 			}
 			case MISSION_DELIVER_APPROACH -> {
@@ -213,6 +281,24 @@ public class CourierBatEntity extends Mob {
 		this.yHeadRot = yaw;
 	}
 
+	private void handoffToRemoteQueue() {
+		if (this.carryingDeliveryMail.isEmpty()) {
+			return;
+		}
+		String addr = MailData.getAddress(this.carryingDeliveryMail);
+		if (!addr.isEmpty()) {
+			MailDeliveryManager.queueDirectDelivery(
+				addr,
+				this.carryingDeliveryMail,
+				35L,
+				new MailDeliveryManager.CourierInfo(MailDeliveryManager.COURIER_BAT, 0)
+			);
+		}
+		this.carryingDeliveryMail = ItemStack.EMPTY;
+		this.routeFinalTargetPos = null;
+		this.routeWaypoints = List.of();
+	}
+
 	private void completeDeliveryIntoMailbox(final ServerLevel level) {
 		if (this.carryingDeliveryMail.isEmpty()) {
 			return;
@@ -220,14 +306,12 @@ public class CourierBatEntity extends Mob {
 		if (this.missionTargetPos != null && level.getBlockEntity(this.missionTargetPos) instanceof MailboxBlockEntity mailbox) {
 			if (mailbox.receiveMail(this.carryingDeliveryMail)) {
 				this.carryingDeliveryMail = ItemStack.EMPTY;
+				this.routeFinalTargetPos = null;
+				this.routeWaypoints = List.of();
 				return;
 			}
 		}
-		String addr = MailData.getAddress(this.carryingDeliveryMail);
-		if (!addr.isEmpty()) {
-			MailDeliveryManager.queueDirectDelivery(addr, this.carryingDeliveryMail, 40L);
-		}
-		this.carryingDeliveryMail = ItemStack.EMPTY;
+		this.handoffToRemoteQueue();
 	}
 
 	@Override

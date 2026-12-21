@@ -12,11 +12,13 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Stores up to 3 pigeons inside a Pigeonhole, releases them as mail couriers or daytime flyers,
@@ -58,11 +60,23 @@ public class PigeonholeBlockEntity extends BlockEntity {
 		return true;
 	}
 
+	public int releaseCourier(final ServerLevel level, final BlockPos mailboxPos, final int cargoType, final boolean foodBoosted) {
+		return this.releaseCourier(level, mailboxPos, cargoType, foodBoosted, null, ItemStack.EMPTY);
+	}
+
 	/**
-	 * Releases one stored pigeon for a mail pickup mission.
+	 * Releases one stored pigeon for a mail pickup mission (optionally flying a live obstacle-avoiding route
+	 * directly to {@code directTargetMailbox} when both mailboxes are in the loaded simulation area!).
 	 * @return the released pigeon's plumage variant (0..6), or -1 if the pigeonhole is empty.
 	 */
-	public int releaseCourier(final ServerLevel level, final BlockPos mailboxPos, final int cargoType, final boolean foodBoosted) {
+	public int releaseCourier(
+		final ServerLevel level,
+		final BlockPos mailboxPos,
+		final int cargoType,
+		final boolean foodBoosted,
+		final @Nullable BlockPos directTargetMailbox,
+		final ItemStack directMailStack
+	) {
 		if (this.storedVariants.isEmpty()) {
 			return -1;
 		}
@@ -80,7 +94,7 @@ public class PigeonholeBlockEntity extends BlockEntity {
 				this.worldPosition.getY() + 0.5D,
 				this.worldPosition.getZ() + 0.5D + facing.getStepZ() * 0.65D
 			);
-			pigeon.startPickupMission(mailboxPos, cargoType, foodBoosted, false);
+			pigeon.startPickupMission(mailboxPos, cargoType, foodBoosted, false, directTargetMailbox, directMailStack);
 			level.addFreshEntity(pigeon);
 			BlockState state = this.getBlockState();
 			if (state.hasProperty(PigeonholeBlock.WASTE_LEVEL)) {

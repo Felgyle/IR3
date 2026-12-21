@@ -1,5 +1,6 @@
 package com.felgyle.ir.world.entity;
 
+import com.felgyle.ir.mail.CourierRoutePlanner;
 import com.felgyle.ir.mail.MailData;
 import com.felgyle.ir.mail.MailDeliveryManager;
 import com.felgyle.ir.mail.block.MailboxBlockEntity;
@@ -7,6 +8,7 @@ import com.felgyle.ir.mail.block.PigeonholeBlockEntity;
 import com.felgyle.ir.mail.inventory.MailboxMenu;
 import com.felgyle.ir.registry.ModEntities;
 import com.felgyle.ir.registry.ModSounds;
+import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -74,6 +76,7 @@ public class PigeonEntity extends Animal {
 	private static final int MISSION_FLY_AWAY = 3;
 	private static final int MISSION_DELIVER_APPROACH = 4;
 	private static final int MISSION_DELIVER_PERCH = 5;
+	private static final int MISSION_ROUTE_TO_TARGET = 6;
 
 	private static final EntityDataAccessor<Integer> DATA_VARIANT = SynchedEntityData.defineId(
 		PigeonEntity.class,
@@ -86,6 +89,9 @@ public class PigeonEntity extends Animal {
 
 	private @Nullable BlockPos homePigeonhole;
 	private @Nullable BlockPos missionTargetPos;
+	private @Nullable BlockPos routeFinalTargetPos;
+	private List<Vec3> routeWaypoints = List.of();
+	private int routeIndex = 0;
 	private int missionState = MISSION_NONE;
 	private int missionTimer = 0;
 	private int pendingCargoType = CARGO_NONE;
@@ -158,16 +164,33 @@ public class PigeonEntity extends Animal {
 		this.homePigeonhole = pos != null ? pos.immutable() : null;
 	}
 
-	/**
-	 * Starts a visible swoop-down pickup mission to a Mailbox, equips the cargo (letter or package), and flies skyward!
-	 */
 	public void startPickupMission(
 		final BlockPos mailboxPos,
 		final int cargoType,
 		final boolean foodBoosted,
 		final boolean despawnAfter
 	) {
+		this.startPickupMission(mailboxPos, cargoType, foodBoosted, despawnAfter, null, ItemStack.EMPTY);
+	}
+
+	/**
+	 * Starts a visible swoop-down pickup mission to a Mailbox, equips the cargo (letter or package),
+	 * and either flies a real 3D obstacle-avoiding route directly to {@code directTargetMailbox} (if loaded
+	 * in the simulation area) or takes off skyward for long-distance delivery!
+	 */
+	public void startPickupMission(
+		final BlockPos mailboxPos,
+		final int cargoType,
+		final boolean foodBoosted,
+		final boolean despawnAfter,
+		final @Nullable BlockPos directTargetMailbox,
+		final ItemStack directMailStack
+	) {
 		this.missionTargetPos = mailboxPos.immutable();
+		this.routeFinalTargetPos = directTargetMailbox != null ? directTargetMailbox.immutable() : null;
+		this.carryingDeliveryMail = directMailStack.isEmpty() ? ItemStack.EMPTY : directMailStack.copy();
+		this.routeWaypoints = List.of();
+		this.routeIndex = 0;
 		this.pendingCargoType = cargoType;
 		this.foodBoosted = foodBoosted;
 		this.despawnAfterMission = despawnAfter;
@@ -334,6 +357,7 @@ public class PigeonEntity extends Animal {
 
 		if ((this.tickCount % 12) == 0 && (this.missionState == MISSION_PICKUP_APPROACH
 			|| this.missionState == MISSION_DELIVER_APPROACH
+			|| this.missionState == MISSION_ROUTE_TO_TARGET
 			|| this.missionState == MISSION_FLY_AWAY)) {
 			level.playSound(null, this.blockPosition(), this.getFlySound(), SoundSource.NEUTRAL, 0.6F, 1.05F);
 		}
@@ -363,8 +387,58 @@ public class PigeonEntity extends Animal {
 					}
 				}
 				if (this.missionTimer <= 0) {
+					if (this.routeFinalTargetPos != null && !this.carryingDeliveryMail.isEmpty()
+						&& level.isPositionEntityTicking(this.routeFinalTargetPos)) {
+						// Live physical obstacle- & hazard-avoiding route right to the target mailbox!
+						BlockPos originBp = this.missionTargetPos != null ? this.missionTargetPos : this.blockPosition();
+						this.routeWaypoints = CourierRoutePlanner.computeRoute(level, originBp, this.routeFinalTargetPos, this.fireImmune());
+						this.routeIndex = 0;
+						this.missionTargetPos = this.routeFinalTargetPos;
+						double dist = this.position().distanceTo(Vec3.atCenterOf(this.routeFinalTargetPos));
+						this.missionState = MISSION_ROUTE_TO_TARGET;
+						this.missionTimer = Mth.clamp((int) Math.ceil(dist / 0.16D) + 120, 120, 1600);
+					} else {
+						this.missionState = MISSION_FLY_AWAY;
+						this.missionTimer = 50;
+					}
+				}
+			}
+			case MISSION_ROUTE_TO_TARGET -> {
+				if (this.routeFinalTargetPos == null || this.carryingDeliveryMail.isEmpty()) {
 					this.missionState = MISSION_FLY_AWAY;
-					this.missionTimer = 50;
+					this.missionTimer = 40;
+					break;
+				}
+				// If target chunk got unloaded mid-flight (player walked far away), hand off safely to remote delivery queue!
+				if ((this.tickCount % 20) == 0 && !level.isPositionEntityTicking(this.routeFinalTargetPos)) {
+					this.handoffToRemoteQueue();
+					this.missionState = MISSION_FLY_AWAY;
+					this.missionTimer = 36;
+					break;
+				}
+				Vec3 goalPerch = CourierRoutePlanner.perchPoint(this.routeFinalTargetPos);
+				Vec3 nextTarget = goalPerch;
+				if (this.routeIndex < this.routeWaypoints.size()) {
+					nextTarget = this.routeWaypoints.get(this.routeIndex);
+					if (this.position().distanceTo(nextTarget) < 0.85D) {
+						this.routeIndex++;
+						nextTarget = this.routeIndex < this.routeWaypoints.size() ? this.routeWaypoints.get(this.routeIndex) : goalPerch;
+					}
+				}
+				double speed = this.foodBoosted ? 0.30D : 0.23D;
+				Vec3 safeVel = CourierRoutePlanner.steerSafely(level, this.position(), nextTarget, speed, this.fireImmune());
+				this.setDeltaMovement(safeVel);
+				if (safeVel.lengthSqr() > 0.0001D) {
+					float yaw = (float) (Mth.atan2(safeVel.z, safeVel.x) * Mth.RAD_TO_DEG) - 90.0F;
+					this.setYRot(yaw);
+					this.yBodyRot = yaw;
+					this.yHeadRot = yaw;
+				}
+				if (this.position().distanceTo(goalPerch) < 0.85D || this.missionTimer <= 0) {
+					this.setPos(goalPerch.x, goalPerch.y, goalPerch.z);
+					this.setDeltaMovement(Vec3.ZERO);
+					this.missionState = MISSION_DELIVER_PERCH;
+					this.missionTimer = 22;
 				}
 			}
 			case MISSION_DELIVER_APPROACH -> {
@@ -434,6 +508,25 @@ public class PigeonEntity extends Animal {
 		this.yHeadRot = yaw;
 	}
 
+	private void handoffToRemoteQueue() {
+		if (this.carryingDeliveryMail.isEmpty()) {
+			return;
+		}
+		String addr = MailData.getAddress(this.carryingDeliveryMail);
+		if (!addr.isEmpty()) {
+			int kind = this instanceof CharredPigeonEntity ? MailDeliveryManager.COURIER_CHARRED : MailDeliveryManager.COURIER_PIGEON;
+			MailDeliveryManager.queueDirectDelivery(
+				addr,
+				this.carryingDeliveryMail,
+				35L,
+				new MailDeliveryManager.CourierInfo(kind, this.getVariant())
+			);
+		}
+		this.carryingDeliveryMail = ItemStack.EMPTY;
+		this.routeFinalTargetPos = null;
+		this.routeWaypoints = List.of();
+	}
+
 	private void completeDeliveryIntoMailbox(final ServerLevel level) {
 		if (this.carryingDeliveryMail.isEmpty()) {
 			return;
@@ -441,15 +534,13 @@ public class PigeonEntity extends Animal {
 		if (this.missionTargetPos != null && level.getBlockEntity(this.missionTargetPos) instanceof MailboxBlockEntity mailbox) {
 			if (mailbox.receiveMail(this.carryingDeliveryMail)) {
 				this.carryingDeliveryMail = ItemStack.EMPTY;
+				this.routeFinalTargetPos = null;
+				this.routeWaypoints = List.of();
 				return;
 			}
 		}
-		// Fallback: re-queue if target mailbox was temporarily full/missing
-		String addr = MailData.getAddress(this.carryingDeliveryMail);
-		if (!addr.isEmpty()) {
-			MailDeliveryManager.queueDirectDelivery(addr, this.carryingDeliveryMail, 40L);
-		}
-		this.carryingDeliveryMail = ItemStack.EMPTY;
+		// Fallback: re-queue preserving the exact same courier color if target mailbox was temporarily full/unloaded
+		this.handoffToRemoteQueue();
 	}
 
 	private void flushCarriedMailOnInterrupt(final ServerLevel level) {
@@ -464,6 +555,9 @@ public class PigeonEntity extends Animal {
 		this.setNoGravity(false);
 		this.missionState = MISSION_NONE;
 		this.missionTargetPos = null;
+		this.routeFinalTargetPos = null;
+		this.routeWaypoints = List.of();
+		this.routeIndex = 0;
 		this.foodBoosted = false;
 
 		if (this.homePigeonhole != null && level.getBlockEntity(this.homePigeonhole) instanceof PigeonholeBlockEntity hole) {
