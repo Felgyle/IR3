@@ -35,7 +35,7 @@ public class PackageScreen extends AbstractContainerScreen<PackageMenu> {
 		int xo = this.leftPos;
 		int yo = this.topPos;
 
-		this.addressBox = new EditBox(this.font, xo + 8, yo + 72, 98, 13, Component.literal("Адрес"));
+		this.addressBox = new EditBox(this.font, xo + 8, yo + 72, 92, 13, Component.literal("Адрес"));
 		this.addressBox.setMaxLength(32);
 		this.addressBox.setHint(Component.literal("Адрес (необяз.)"));
 		this.addRenderableWidget(this.addressBox);
@@ -43,7 +43,7 @@ public class PackageScreen extends AbstractContainerScreen<PackageMenu> {
 		this.addRenderableWidget(
 			Button.builder(Component.literal("Упаковать"), btn ->
 				ClientPlayNetworking.send(new MailNetworking.PackBoxPayload(this.addressBox.getValue().trim()))
-			).bounds(xo + 110, yo + 70, 58, 16).build()
+			).bounds(xo + 104, yo + 70, 64, 16).build()
 		);
 	}
 

@@ -86,8 +86,8 @@ public class PackageItem extends BlockItem {
 		if (other.getItem() instanceof AddressTagItem) {
 			return MailData.tryApplyAddressTag(self, other, player);
 		}
-		if (!this.sealed && other.getItem() instanceof SealStampItem stamp) {
-			ItemStack sealedStack = MailData.createSealedCopy(self, stamp.getSealColor(), stamp.isSoulbound(), player);
+		if (other.getItem() instanceof SealStampItem stamp && (!this.sealed || MailData.canUnseal(self, player))) {
+			ItemStack sealedStack = MailData.createSealedCopy(self, stamp.getSealColor(), stamp.getSealRgb(), stamp.isSoulbound(), player);
 			slot.set(sealedStack);
 			player.level().playSound(
 				null,

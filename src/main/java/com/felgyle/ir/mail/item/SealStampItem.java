@@ -10,20 +10,26 @@ import net.minecraft.world.item.component.TooltipDisplay;
 
 /**
  * Reusable Wax Seal Stamp (natural wax, 16 dyed colors, or Soulbound lock stamp):
- * right-click onto any Letter or Package in inventory to wax-seal it!
+ * right-click onto any Letter or Package in inventory to wax-seal it in this stamp's exact color!
  */
 public class SealStampItem extends Item {
 	private final String sealColor;
+	private final int sealRgb;
 	private final boolean soulbound;
 
-	public SealStampItem(final Properties properties, final String sealColor, final boolean soulbound) {
+	public SealStampItem(final Properties properties, final String sealColor, final int sealRgb, final boolean soulbound) {
 		super(properties);
 		this.sealColor = sealColor;
+		this.sealRgb = sealRgb;
 		this.soulbound = soulbound;
 	}
 
 	public String getSealColor() {
 		return this.sealColor;
+	}
+
+	public int getSealRgb() {
+		return this.sealRgb;
 	}
 
 	public boolean isSoulbound() {

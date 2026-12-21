@@ -50,8 +50,24 @@ public class SealedLetterItem extends Item {
 		final Player player,
 		final SlotAccess carriedAccess
 	) {
-		if (action == ClickAction.SECONDARY && self.getCount() == 1 && other.getItem() instanceof AddressTagItem) {
+		if (action != ClickAction.SECONDARY || self.getCount() != 1) {
+			return false;
+		}
+		if (other.getItem() instanceof AddressTagItem) {
 			return MailData.tryApplyAddressTag(self, other, player);
+		}
+		if (other.getItem() instanceof SealStampItem stamp && MailData.canUnseal(self, player)) {
+			ItemStack restamped = MailData.createSealedCopy(self, stamp.getSealColor(), stamp.getSealRgb(), stamp.isSoulbound(), player);
+			slot.set(restamped);
+			player.level().playSound(
+				null,
+				player.blockPosition(),
+				stamp.isSoulbound() ? ModSounds.ITEM_SOULBOUND_LOCK : ModSounds.ITEM_SEAL_STAMP_APPLY,
+				SoundSource.PLAYERS,
+				0.9F,
+				1.0F
+			);
+			return true;
 		}
 		return false;
 	}

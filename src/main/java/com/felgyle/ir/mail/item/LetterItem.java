@@ -74,7 +74,7 @@ public class LetterItem extends BlockItem {
 			return MailData.tryApplyAddressTag(self, other, player);
 		}
 		if (other.getItem() instanceof SealStampItem stamp) {
-			ItemStack sealed = MailData.createSealedCopy(self, stamp.getSealColor(), stamp.isSoulbound(), player);
+			ItemStack sealed = MailData.createSealedCopy(self, stamp.getSealColor(), stamp.getSealRgb(), stamp.isSoulbound(), player);
 			slot.set(sealed);
 			player.level().playSound(
 				null,

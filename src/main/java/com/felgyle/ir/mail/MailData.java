@@ -15,6 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.component.ItemContainerContents;
 
 /**
@@ -134,14 +135,20 @@ public final class MailData {
 			|| item == ModItems.PAYBACK_PACKAGE;
 	}
 
-	public static ItemStack createSealedCopy(final ItemStack unsealed, final String sealColor, final boolean soulbound, final Player sealer) {
+	public static ItemStack createSealedCopy(
+		final ItemStack unsealed,
+		final String sealColor,
+		final int sealRgb,
+		final boolean soulbound,
+		final Player sealer
+	) {
 		Item targetItem;
 		Item src = unsealed.getItem();
-		if (src == ModItems.LETTER) {
+		if (src == ModItems.LETTER || src == ModItems.SEALED_LETTER) {
 			targetItem = ModItems.SEALED_LETTER;
-		} else if (src == ModItems.SERVICE_LETTER) {
+		} else if (src == ModItems.SERVICE_LETTER || src == ModItems.SEALED_SERVICE_LETTER) {
 			targetItem = ModItems.SEALED_SERVICE_LETTER;
-		} else if (src == ModItems.TATTERED_LETTER) {
+		} else if (src == ModItems.TATTERED_LETTER || src == ModItems.SEALED_TATTERED_LETTER) {
 			targetItem = ModItems.SEALED_TATTERED_LETTER;
 		} else {
 			targetItem = ModItems.SEALED_PACKAGE;
@@ -156,6 +163,7 @@ public final class MailData {
 		if (contents != null) {
 			sealed.set(DataComponents.CONTAINER, contents);
 		}
+		sealed.set(DataComponents.DYED_COLOR, new DyedItemColor(sealRgb & 0xFFFFFF));
 		setSealColor(sealed, sealColor);
 		if (soulbound && sealer != null) {
 			String addr = getAddress(sealed);

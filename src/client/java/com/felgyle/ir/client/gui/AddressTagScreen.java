@@ -14,8 +14,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 /**
- * Authentic Envelope Address Tag & Payback Tag screen using address_tag.png (181x40) / payback_tag.png (181x161),
- * with quick-pick suggestions for all player Mailboxes AND built-in Envelope Postal Service Addresses!
+ * Authentic Envelope Address Tag & Payback Tag screen using address_tag.png (181x40) / payback_tag.png,
+ * with crisp unshadowed ink centered inside the parchment bar and full-width clickable mailbox/service buttons!
  */
 public class AddressTagScreen extends Screen {
 	private static final Identifier ADDRESS_TAG_TEX = IndustrialReNew.id("textures/gui/address_tag.png");
@@ -54,43 +54,50 @@ public class AddressTagScreen extends Screen {
 		}
 	}
 
+	private int computeTop() {
+		int shown = Math.min(5, this.suggestions.size());
+		int totalH = 44 + (this.paybackMode ? 24 : 0) + shown * 22 + 26;
+		return Math.max(12, (this.height - totalH) / 2);
+	}
+
 	@Override
 	protected void init() {
 		int left = (this.width - TAG_W) / 2;
-		int top = (this.height - (this.paybackMode ? 175 : 140)) / 2;
+		int top = this.computeTop();
 
-		this.addressBox = new EditBox(this.font, left + 12, top + 15, 138, 16, Component.literal("Адрес"));
+		// Centered cleanly inside the beige bar of address_tag.png (y = 19..30) with crisp unshadowed ink!
+		this.addressBox = new EditBox(this.font, left + 16, top + 21, 134, 12, Component.literal("Адрес"));
 		this.addressBox.setMaxLength(40);
 		this.addressBox.setBordered(false);
-		this.addressBox.setTextColor(0xFF3E2D1E);
+		this.addressBox.setTextShadow(false);
+		this.addressBox.setTextColor(0xFF2B1E12);
 		this.addressBox.setValue(this.initialAddress);
 		this.addRenderableWidget(this.addressBox);
 		this.setInitialFocus(this.addressBox);
 
 		int btnStartY = top + 46;
 		if (this.paybackMode) {
-			this.paybackBox = new EditBox(this.font, left + 12, top + 48, 156, 16, Component.literal("Запрос обмена"));
+			this.paybackBox = new EditBox(this.font, left, top + 46, TAG_W, 18, Component.literal("Запрос обмена"));
 			this.paybackBox.setMaxLength(64);
 			this.paybackBox.setValue(this.initialPayback);
-			this.paybackBox.setHint(Component.literal("Например: алмаз x1"));
+			this.paybackBox.setHint(Component.literal("Обмен (напр. алмаз x1)"));
 			this.addRenderableWidget(this.paybackBox);
-			btnStartY = top + 72;
+			btnStartY = top + 70;
 		}
 
-		// Quick-pick suggestions (Envelope service addresses + player mailboxes)
-		int shown = Math.min(6, this.suggestions.size());
+		// Full-width buttons (181px) so Russian service & mailbox names NEVER clip!
+		int shown = Math.min(5, this.suggestions.size());
 		for (int i = 0; i < shown; i++) {
 			String addr = this.suggestions.get(i);
-			int bx = left + (i % 2) * 92;
-			int by = btnStartY + (i / 2) * 20;
+			int by = btnStartY + i * 22;
 			this.addRenderableWidget(
 				Button.builder(Component.literal(addr), btn -> this.addressBox.setValue(addr))
-					.bounds(bx, by, 89, 18)
+					.bounds(left, by, TAG_W, 20)
 					.build()
 			);
 		}
 
-		int footerY = btnStartY + ((shown + 1) / 2) * 20 + 6;
+		int footerY = btnStartY + shown * 22 + 4;
 		this.addRenderableWidget(
 			Button.builder(Component.literal("Сохранить"), btn -> {
 				String addr = this.addressBox.getValue().trim();
@@ -109,7 +116,7 @@ public class AddressTagScreen extends Screen {
 	@Override
 	public void extractRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
 		int left = (this.width - TAG_W) / 2;
-		int top = (this.height - (this.paybackMode ? 175 : 140)) / 2;
+		int top = this.computeTop();
 
 		graphics.blit(
 			RenderPipelines.GUI_TEXTURED,
@@ -123,6 +130,7 @@ public class AddressTagScreen extends Screen {
 			256,
 			256
 		);
+		graphics.text(this.font, this.title, left + 16, top + 6, 0xFF404040, false);
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 	}
 

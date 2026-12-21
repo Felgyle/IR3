@@ -246,24 +246,24 @@ public final class ModItems {
 	public static final Item PAYBACK_TAG = registerItem("payback_tag", props -> new AddressTagItem(props, true), new Item.Properties());
 	public static final Item LOST_MAIL = registerItem("lost_mail", LostMailItem::new, new Item.Properties().stacksTo(16));
 
-	public static final Item SEAL_STAMP = registerSealStamp("seal_stamp", "Воск", false);
-	public static final Item SOULBOUND_SEAL_STAMP = registerSealStamp("soulbound_seal_stamp", "Душевная", true);
-	public static final Item WHITE_SEAL_STAMP = registerSealStamp("white_seal_stamp", "Белый", false);
-	public static final Item LIGHT_GRAY_SEAL_STAMP = registerSealStamp("light_gray_seal_stamp", "Светло-серый", false);
-	public static final Item GRAY_SEAL_STAMP = registerSealStamp("gray_seal_stamp", "Серый", false);
-	public static final Item BLACK_SEAL_STAMP = registerSealStamp("black_seal_stamp", "Чёрный", false);
-	public static final Item BROWN_SEAL_STAMP = registerSealStamp("brown_seal_stamp", "Коричневый", false);
-	public static final Item RED_SEAL_STAMP = registerSealStamp("red_seal_stamp", "Красный", false);
-	public static final Item ORANGE_SEAL_STAMP = registerSealStamp("orange_seal_stamp", "Оранжевый", false);
-	public static final Item YELLOW_SEAL_STAMP = registerSealStamp("yellow_seal_stamp", "Жёлтый", false);
-	public static final Item LIME_SEAL_STAMP = registerSealStamp("lime_seal_stamp", "Лаймовый", false);
-	public static final Item GREEN_SEAL_STAMP = registerSealStamp("green_seal_stamp", "Зелёный", false);
-	public static final Item CYAN_SEAL_STAMP = registerSealStamp("cyan_seal_stamp", "Бирюзовый", false);
-	public static final Item LIGHT_BLUE_SEAL_STAMP = registerSealStamp("light_blue_seal_stamp", "Голубой", false);
-	public static final Item BLUE_SEAL_STAMP = registerSealStamp("blue_seal_stamp", "Синий", false);
-	public static final Item PURPLE_SEAL_STAMP = registerSealStamp("purple_seal_stamp", "Фиолетовый", false);
-	public static final Item MAGENTA_SEAL_STAMP = registerSealStamp("magenta_seal_stamp", "Пурпурный", false);
-	public static final Item PINK_SEAL_STAMP = registerSealStamp("pink_seal_stamp", "Розовый", false);
+	public static final Item SEAL_STAMP = registerSealStamp("seal_stamp", "Воск", 0xD8A838, false);
+	public static final Item SOULBOUND_SEAL_STAMP = registerSealStamp("soulbound_seal_stamp", "Душевная", 0x0E5663, true);
+	public static final Item WHITE_SEAL_STAMP = registerSealStamp("white_seal_stamp", "Белый", 0xF0F0EB, false);
+	public static final Item LIGHT_GRAY_SEAL_STAMP = registerSealStamp("light_gray_seal_stamp", "Светло-серый", 0x9D9D97, false);
+	public static final Item GRAY_SEAL_STAMP = registerSealStamp("gray_seal_stamp", "Серый", 0x4E5358, false);
+	public static final Item BLACK_SEAL_STAMP = registerSealStamp("black_seal_stamp", "Чёрный", 0x222228, false);
+	public static final Item BROWN_SEAL_STAMP = registerSealStamp("brown_seal_stamp", "Коричневый", 0x835432, false);
+	public static final Item RED_SEAL_STAMP = registerSealStamp("red_seal_stamp", "Красный", 0xC33639, false);
+	public static final Item ORANGE_SEAL_STAMP = registerSealStamp("orange_seal_stamp", "Оранжевый", 0xE87A24, false);
+	public static final Item YELLOW_SEAL_STAMP = registerSealStamp("yellow_seal_stamp", "Жёлтый", 0xF2CA38, false);
+	public static final Item LIME_SEAL_STAMP = registerSealStamp("lime_seal_stamp", "Лаймовый", 0x7DC722, false);
+	public static final Item GREEN_SEAL_STAMP = registerSealStamp("green_seal_stamp", "Зелёный", 0x4E7D28, false);
+	public static final Item CYAN_SEAL_STAMP = registerSealStamp("cyan_seal_stamp", "Бирюзовый", 0x169C9C, false);
+	public static final Item LIGHT_BLUE_SEAL_STAMP = registerSealStamp("light_blue_seal_stamp", "Голубой", 0x3AB3DA, false);
+	public static final Item BLUE_SEAL_STAMP = registerSealStamp("blue_seal_stamp", "Синий", 0x344BC0, false);
+	public static final Item PURPLE_SEAL_STAMP = registerSealStamp("purple_seal_stamp", "Фиолетовый", 0x8932B8, false);
+	public static final Item MAGENTA_SEAL_STAMP = registerSealStamp("magenta_seal_stamp", "Пурпурный", 0xC74EBD, false);
+	public static final Item PINK_SEAL_STAMP = registerSealStamp("pink_seal_stamp", "Розовый", 0xF38BAA, false);
 
 	public static final Item APPLE_HAT = registerHat("apple_hat");
 	public static final Item APPLE_WITH_ARROW_HAT = registerHat("apple_with_arrow_hat");
@@ -632,8 +632,8 @@ public final class ModItems {
 	private ModItems() {
 	}
 
-	private static Item registerSealStamp(final String name, final String colorLabel, final boolean soulbound) {
-		return registerItem(name, props -> new SealStampItem(props, colorLabel, soulbound), new Item.Properties().stacksTo(1));
+	private static Item registerSealStamp(final String name, final String colorLabel, final int rgb, final boolean soulbound) {
+		return registerItem(name, props -> new SealStampItem(props, colorLabel, rgb, soulbound), new Item.Properties().stacksTo(1));
 	}
 
 	private static Item registerHat(final String name) {

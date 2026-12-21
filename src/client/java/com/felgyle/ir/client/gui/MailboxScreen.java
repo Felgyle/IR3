@@ -58,7 +58,7 @@ public class MailboxScreen extends AbstractContainerScreen<MailboxMenu> {
 		this.addRenderableWidget(
 			Button.builder(Component.literal("Отправить"), btn ->
 				ClientPlayNetworking.send(new MailNetworking.MailboxActionPayload(MailNetworking.MailboxActionPayload.ACTION_SEND, ""))
-			).bounds(xo + 244, yo + 36, 56, 18).build()
+			).bounds(xo + 240, yo + 36, 64, 18).build()
 		);
 	}
 
