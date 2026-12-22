@@ -217,6 +217,7 @@ public final class ModItems {
 	public static final Item ROLY_POLY_SPAWN_EGG = registerSpawnEgg("roly_poly_spawn_egg", ModEntities.ROLY_POLY);
 	public static final Item PIGEON_SPAWN_EGG = registerSpawnEgg("pigeon_spawn_egg", ModEntities.PIGEON);
 	public static final Item CHARRED_PIGEON_SPAWN_EGG = registerSpawnEgg("charred_pigeon_spawn_egg", ModEntities.CHARRED_PIGEON);
+	public static final Item SNAIL_SPAWN_EGG = registerSpawnEgg("snail_spawn_egg", ModEntities.SNAIL);
 
 	// Envelope Mail & Pigeons blocks/items
 	public static final Item MAILBOX = registerBlock("mailbox", ModBlocks.MAILBOX, new Item.Properties());
@@ -500,6 +501,7 @@ public final class ModItems {
 				output.accept(WARPED_PIGEONHOLE);
 				output.accept(PIGEON_SPAWN_EGG);
 				output.accept(CHARRED_PIGEON_SPAWN_EGG);
+				output.accept(SNAIL_SPAWN_EGG);
 			})
 			.build()
 	);
@@ -877,6 +879,7 @@ public final class ModItems {
 			output.accept(ROLY_POLY_SPAWN_EGG);
 			output.accept(PIGEON_SPAWN_EGG);
 			output.accept(CHARRED_PIGEON_SPAWN_EGG);
+			output.accept(SNAIL_SPAWN_EGG);
 		});
 	}
 }

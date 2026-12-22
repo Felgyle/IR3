@@ -8,6 +8,7 @@ import com.felgyle.ir.world.entity.JumpingSpiderEntity;
 import com.felgyle.ir.world.entity.OtterEntity;
 import com.felgyle.ir.world.entity.PigeonEntity;
 import com.felgyle.ir.world.entity.RolyPolyEntity;
+import com.felgyle.ir.world.entity.SnailEntity;
 import com.felgyle.ir.world.entity.ToucanEntity;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
@@ -38,6 +39,7 @@ public final class ModEntities {
 	private static final ResourceKey<EntityType<?>> PIGEON_KEY = key("pigeon");
 	private static final ResourceKey<EntityType<?>> CHARRED_PIGEON_KEY = key("charred_pigeon");
 	private static final ResourceKey<EntityType<?>> COURIER_BAT_KEY = key("courier_bat");
+	private static final ResourceKey<EntityType<?>> SNAIL_KEY = key("snail");
 
 	public static final EntityType<Boat> RUBBER_BOAT = Registry.register(
 		BuiltInRegistries.ENTITY_TYPE,
@@ -130,6 +132,14 @@ public final class ModEntities {
 			.build(COURIER_BAT_KEY)
 	);
 
+	public static final EntityType<SnailEntity> SNAIL = registerCreature(
+		SNAIL_KEY,
+		SnailEntity::new,
+		0.90F,
+		0.95F,
+		0.42F
+	);
+
 	private ModEntities() {
 	}
 
@@ -164,6 +174,7 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(PIGEON, PigeonEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(CHARRED_PIGEON, CharredPigeonEntity.createAttributes());
 		FabricDefaultAttributeRegistry.register(COURIER_BAT, CourierBatEntity.createAttributes());
+		FabricDefaultAttributeRegistry.register(SNAIL, SnailEntity.createAttributes());
 
 		SpawnPlacements.register(
 			GECKO,
@@ -206,6 +217,12 @@ public final class ModEntities {
 			SpawnPlacementTypes.ON_GROUND,
 			Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
 			CharredPigeonEntity::checkCharredSpawnRules
+		);
+		SpawnPlacements.register(
+			SNAIL,
+			SpawnPlacementTypes.ON_GROUND,
+			Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+			SnailEntity::checkSnailSpawnRules
 		);
 	}
 }

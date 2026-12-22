@@ -7,6 +7,7 @@ import com.felgyle.ir.registry.ModSounds;
 import com.felgyle.ir.world.entity.CharredPigeonEntity;
 import com.felgyle.ir.world.entity.CourierBatEntity;
 import com.felgyle.ir.world.entity.PigeonEntity;
+import com.felgyle.ir.world.entity.SnailEntity;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
@@ -42,6 +43,7 @@ public final class MailDeliveryManager {
 	public static final int COURIER_PIGEON = 0;
 	public static final int COURIER_BAT = 1;
 	public static final int COURIER_CHARRED = 2;
+	public static final int COURIER_SNAIL = 3;
 
 	public enum DispatchStatus {
 		SENT,
@@ -151,6 +153,14 @@ public final class MailDeliveryManager {
 		return dispatchInternal(originLevel, originPos, mailStack, false, new CourierInfo(COURIER_PIGEON, pigeonVariant)) == DispatchStatus.SENT;
 	}
 
+	public static boolean dispatchMailDirectFromSnail(
+		final ServerLevel originLevel,
+		final BlockPos originPos,
+		final ItemStack mailStack
+	) {
+		return dispatchInternal(originLevel, originPos, mailStack, false, new CourierInfo(COURIER_SNAIL, 0)) == DispatchStatus.SENT;
+	}
+
 	public static boolean dispatchMail(final ServerLevel originLevel, final BlockPos originPos, final ItemStack mailStack) {
 		return dispatchMailWithStatus(originLevel, originPos, mailStack) == DispatchStatus.SENT;
 	}
@@ -171,11 +181,13 @@ public final class MailDeliveryManager {
 		MailboxBlockEntity mailbox = level.getBlockEntity(pos) instanceof MailboxBlockEntity m ? m : null;
 		ItemStack dayFood = mailbox != null ? mailbox.getItem(MailboxBlockEntity.DAY_FOOD_SLOT) : ItemStack.EMPTY;
 		ItemStack nightFood = mailbox != null ? mailbox.getItem(MailboxBlockEntity.NIGHT_FOOD_SLOT) : ItemStack.EMPTY;
+		ItemStack snailFood = mailbox != null ? mailbox.getItem(MailboxBlockEntity.SNAIL_FOOD_SLOT) : ItemStack.EMPTY;
 		boolean hasDay = !dayFood.isEmpty();
 		boolean hasNight = !nightFood.isEmpty();
+		boolean hasSnail = !snailFood.isEmpty();
 
-		// STRICT food check: ALWAYS require at least 1 courier food item (even when spawning a courier from the sky!)
-		if (!hasDay && !hasNight) {
+		// STRICT food check: ALWAYS require at least 1 courier food item!
+		if (!hasDay && !hasNight && !hasSnail) {
 			if (isNether) {
 				return new DispatchDecision(DispatchStatus.NO_FOOD_NETHER, COURIER_CHARRED, false);
 			}
@@ -185,14 +197,21 @@ public final class MailDeliveryManager {
 		if (isNether) {
 			if (hasNight) {
 				nightFood.shrink(1);
-			} else {
+			} else if (hasDay) {
 				dayFood.shrink(1);
+			} else {
+				snailFood.shrink(1);
 			}
 			mailbox.setChanged();
 			return new DispatchDecision(null, COURIER_CHARRED, true);
 		}
 
-		// Food-driven selection (allows dispatching Courier Bats even in broad daylight when Moon slot has bat food!)
+		// Food-driven selection: if only Snail slot has food, dispatch a Mail Snail!
+		if (hasSnail && !hasDay && !hasNight) {
+			snailFood.shrink(1);
+			mailbox.setChanged();
+			return new DispatchDecision(null, COURIER_SNAIL, true);
+		}
 		if (hasNight && !hasDay) {
 			nightFood.shrink(1);
 			mailbox.setChanged();
@@ -203,7 +222,7 @@ public final class MailDeliveryManager {
 			mailbox.setChanged();
 			return new DispatchDecision(null, COURIER_PIGEON, true);
 		}
-		// Both slots have food -> follow time/sky
+		// Both Pigeon & Bat slots have food -> follow time/sky
 		if (isNightOrUnderground) {
 			nightFood.shrink(1);
 			mailbox.setChanged();
@@ -333,6 +352,26 @@ public final class MailDeliveryManager {
 			return new CourierInfo(COURIER_BAT, 0);
 		}
 
+		// B2. Mail Snail (3rd food slot: grass, fern, bush, moss, moss carpet, carrot, beetroot)
+		if (courierKind == COURIER_SNAIL) {
+			List<SnailEntity> snails = level.getEntitiesOfClass(SnailEntity.class, new AABB(originPos).inflate(14.0D));
+			for (SnailEntity snail : snails) {
+				if (!snail.isBaby() && !snail.isInCourierMission()) {
+					snail.startPickupMission(originPos, foodBoosted, false, directTargetPos, directMail);
+					return new CourierInfo(COURIER_SNAIL, 0);
+				}
+			}
+			SnailEntity snail = ModEntities.SNAIL.create(level, EntitySpawnReason.EVENT);
+			if (snail != null) {
+				double sx = originPos.getX() + 0.5D + (level.getRandom().nextBoolean() ? 1.8D : -1.8D);
+				double sz = originPos.getZ() + 0.5D + (level.getRandom().nextBoolean() ? 1.8D : -1.8D);
+				snail.setPos(sx, originPos.getY(), sz);
+				snail.startPickupMission(originPos, foodBoosted, true, directTargetPos, directMail);
+				level.addFreshEntity(snail);
+			}
+			return new CourierInfo(COURIER_SNAIL, 0);
+		}
+
 		// C. Pigeon courier:
 		// 1. Search all loaded chunks within +/-3 chunks (~48 blocks) for the closest Pigeonhole with a pigeon inside
 		int centerCx = originPos.getX() >> 4;
@@ -414,6 +453,18 @@ public final class MailDeliveryManager {
 				bat.setPos(targetPos.getX() + 0.5D + ox * 0.5D, spawnY, targetPos.getZ() + 0.5D + oz * 0.5D);
 				bat.startDeliveryMission(targetPos, mailStack, cargoType);
 				level.addFreshEntity(bat);
+				return true;
+			}
+			return false;
+		}
+		if (courierInfo.kind() == COURIER_SNAIL) {
+			SnailEntity snail = ModEntities.SNAIL.create(level, EntitySpawnReason.EVENT);
+			if (snail != null) {
+				double sx = targetPos.getX() + 0.5D + (level.getRandom().nextBoolean() ? 2.4D : -2.4D);
+				double sz = targetPos.getZ() + 0.5D + (level.getRandom().nextBoolean() ? 2.4D : -2.4D);
+				snail.setPos(sx, targetPos.getY(), sz);
+				snail.startDeliveryMission(targetPos, mailStack);
+				level.addFreshEntity(snail);
 				return true;
 			}
 			return false;

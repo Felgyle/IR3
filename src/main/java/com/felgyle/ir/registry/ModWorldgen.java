@@ -330,5 +330,24 @@ public final class ModWorldgen {
 			1,
 			2
 		);
+		BiomeModifications.addSpawn(
+			BiomeSelectors.includeByKey(
+				Biomes.FOREST,
+				Biomes.DARK_FOREST,
+				Biomes.FLOWER_FOREST,
+				Biomes.BIRCH_FOREST,
+				Biomes.OLD_GROWTH_BIRCH_FOREST,
+				Biomes.SWAMP,
+				Biomes.MANGROVE_SWAMP,
+				Biomes.LUSH_CAVES,
+				Biomes.JUNGLE,
+				Biomes.MEADOW
+			),
+			MobCategory.CREATURE,
+			ModEntities.SNAIL,
+			8,
+			1,
+			2
+		);
 	}
 }

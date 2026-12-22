@@ -61,19 +61,27 @@ public class MailboxMenu extends AbstractContainerMenu {
 			}
 		});
 
-		// Slot 19: Daytime Pigeon Food (Sun slot at 194, 21)
-		this.addSlot(new Slot(container, MailboxBlockEntity.DAY_FOOD_SLOT, 194, 21) {
+		// Slot 19: Pigeon Food (194, 8)
+		this.addSlot(new Slot(container, MailboxBlockEntity.DAY_FOOD_SLOT, 194, 8) {
 			@Override
 			public boolean mayPlace(final ItemStack stack) {
 				return isDayFood(stack);
 			}
 		});
 
-		// Slot 20: Nighttime Courier Bat Food (Moon slot at 194, 53)
-		this.addSlot(new Slot(container, MailboxBlockEntity.NIGHT_FOOD_SLOT, 194, 53) {
+		// Slot 20: Courier Bat Food (194, 31)
+		this.addSlot(new Slot(container, MailboxBlockEntity.NIGHT_FOOD_SLOT, 194, 31) {
 			@Override
 			public boolean mayPlace(final ItemStack stack) {
 				return isNightFood(stack);
+			}
+		});
+
+		// Slot 21: Mail Snail Food (194, 54)
+		this.addSlot(new Slot(container, MailboxBlockEntity.SNAIL_FOOD_SLOT, 194, 54) {
+			@Override
+			public boolean mayPlace(final ItemStack stack) {
+				return isSnailFood(stack);
 			}
 		});
 
@@ -122,6 +130,21 @@ public class MailboxMenu extends AbstractContainerMenu {
 			|| stack.is(Items.PUFFERFISH);
 	}
 
+	public static boolean isSnailFood(final ItemStack stack) {
+		return stack.is(Items.SHORT_GRASS)
+			|| stack.is(Items.TALL_GRASS)
+			|| stack.is(Items.FERN)
+			|| stack.is(Items.LARGE_FERN)
+			|| stack.is(Items.BUSH)
+			|| stack.is(Items.DEAD_BUSH)
+			|| stack.is(Items.MOSS_BLOCK)
+			|| stack.is(Items.PALE_MOSS_BLOCK)
+			|| stack.is(Items.MOSS_CARPET)
+			|| stack.is(Items.PALE_MOSS_CARPET)
+			|| stack.is(Items.CARROT)
+			|| stack.is(Items.BEETROOT);
+	}
+
 	@Override
 	public ItemStack quickMoveStack(final Player player, final int index) {
 		ItemStack copy = ItemStack.EMPTY;
@@ -147,6 +170,12 @@ public class MailboxMenu extends AbstractContainerMenu {
 				}
 			} else if (isNightFood(stack)) {
 				if (!this.moveItemStackTo(stack, MailboxBlockEntity.NIGHT_FOOD_SLOT, MailboxBlockEntity.NIGHT_FOOD_SLOT + 1, false)) {
+					if (!this.moveItemStackTo(stack, 0, MailboxBlockEntity.INBOX_SIZE, false)) {
+						return ItemStack.EMPTY;
+					}
+				}
+			} else if (isSnailFood(stack)) {
+				if (!this.moveItemStackTo(stack, MailboxBlockEntity.SNAIL_FOOD_SLOT, MailboxBlockEntity.SNAIL_FOOD_SLOT + 1, false)) {
 					if (!this.moveItemStackTo(stack, 0, MailboxBlockEntity.INBOX_SIZE, false)) {
 						return ItemStack.EMPTY;
 					}

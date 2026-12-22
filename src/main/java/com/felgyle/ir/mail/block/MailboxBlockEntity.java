@@ -28,7 +28,8 @@ public class MailboxBlockEntity extends RandomizableContainerBlockEntity {
 	public static final int OUTGOING_SLOT = 18;
 	public static final int DAY_FOOD_SLOT = 19;
 	public static final int NIGHT_FOOD_SLOT = 20;
-	public static final int CONTAINER_SIZE = 21;
+	public static final int SNAIL_FOOD_SLOT = 21;
+	public static final int CONTAINER_SIZE = 22;
 
 	private NonNullList<ItemStack> items = NonNullList.withSize(CONTAINER_SIZE, ItemStack.EMPTY);
 	private String address = "Почтовый ящик";

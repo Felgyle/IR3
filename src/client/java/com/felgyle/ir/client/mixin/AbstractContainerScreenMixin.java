@@ -92,7 +92,8 @@ public abstract class AbstractContainerScreenMixin implements ContainerScreenBou
 	private void ir$hideMailboxFoodHighlightBack(final GuiGraphicsExtractor graphics, final CallbackInfo ci) {
 		if ((Object) this instanceof MailboxScreen && this.hoveredSlot != null
 			&& (this.hoveredSlot.index == MailboxBlockEntity.DAY_FOOD_SLOT
-				|| this.hoveredSlot.index == MailboxBlockEntity.NIGHT_FOOD_SLOT)) {
+				|| this.hoveredSlot.index == MailboxBlockEntity.NIGHT_FOOD_SLOT
+				|| this.hoveredSlot.index == MailboxBlockEntity.SNAIL_FOOD_SLOT)) {
 			ci.cancel();
 		}
 	}
@@ -119,7 +120,8 @@ public abstract class AbstractContainerScreenMixin implements ContainerScreenBou
 	private void ir$hideMailboxFoodHighlightFront(final GuiGraphicsExtractor graphics, final CallbackInfo ci) {
 		if ((Object) this instanceof MailboxScreen && this.hoveredSlot != null
 			&& (this.hoveredSlot.index == MailboxBlockEntity.DAY_FOOD_SLOT
-				|| this.hoveredSlot.index == MailboxBlockEntity.NIGHT_FOOD_SLOT)) {
+				|| this.hoveredSlot.index == MailboxBlockEntity.NIGHT_FOOD_SLOT
+				|| this.hoveredSlot.index == MailboxBlockEntity.SNAIL_FOOD_SLOT)) {
 			ci.cancel();
 		}
 	}
