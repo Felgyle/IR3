@@ -11,6 +11,7 @@
 		"HangingSignEditScreenMixin",
 		"InventoryScreenMixin",
 		"SignEditScreenMixin",
+		"SkyRendererSpaceMixin",
 		"SlimeOuterLayerMixin",
 		"SlimeRendererMixin"
 	],

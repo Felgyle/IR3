@@ -6,6 +6,7 @@ import com.felgyle.ir.mail.block.MailboxBlock;
 import com.felgyle.ir.mail.block.PackageBlock;
 import com.felgyle.ir.mail.block.PaperBoxBlock;
 import com.felgyle.ir.mail.block.PigeonholeBlock;
+import com.felgyle.ir.space.BlackHoleBlock;
 import com.felgyle.ir.world.level.block.BreakerBlock;
 import com.felgyle.ir.world.level.block.BridgerBlock;
 import com.felgyle.ir.world.level.block.CrucibleBlock;
@@ -698,6 +699,18 @@ public final class ModBlocks {
 				.sound(sound)
 		);
 	}
+
+	public static final Block BLACK_HOLE = register(
+		"black_hole",
+		BlackHoleBlock::new,
+		BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_BLACK)
+			.noCollision()
+			.noOcclusion()
+			.strength(-1.0F, 3600000.0F)
+			.lightLevel(state -> 4)
+			.sound(SoundType.GLASS)
+	);
 
 	public static final Block MAILBOX = register(
 		"mailbox",

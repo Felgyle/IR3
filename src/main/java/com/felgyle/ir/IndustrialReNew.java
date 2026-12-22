@@ -12,6 +12,8 @@ import com.felgyle.ir.registry.ModParticles;
 import com.felgyle.ir.registry.ModPotions;
 import com.felgyle.ir.registry.ModSounds;
 import com.felgyle.ir.registry.ModWorldgen;
+import com.felgyle.ir.space.SpaceCommands;
+import com.felgyle.ir.space.SpaceManager;
 import com.felgyle.ir.world.level.block.BridgerBlockManager;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
@@ -37,6 +39,8 @@ public class IndustrialReNew implements ModInitializer {
 		ModPotions.initialize();
 		MailNetworking.initialize();
 		MailDeliveryManager.initialize();
+		SpaceManager.initialize();
+		SpaceCommands.initialize();
 		LOGGER.info("Initializing Industrial ReNew ({})", MOD_ID);
 	}
 

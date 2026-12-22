@@ -221,6 +221,7 @@ public final class ModItems {
 
 	// Envelope Mail & Pigeons blocks/items
 	public static final Item MAILBOX = registerBlock("mailbox", ModBlocks.MAILBOX, new Item.Properties());
+	public static final Item BLACK_HOLE = registerBlock("black_hole", ModBlocks.BLACK_HOLE, new Item.Properties());
 	public static final Item OAK_PIGEONHOLE = registerBlock("oak_pigeonhole", ModBlocks.OAK_PIGEONHOLE, new Item.Properties().cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS));
 	public static final Item SPRUCE_PIGEONHOLE = registerBlock("spruce_pigeonhole", ModBlocks.SPRUCE_PIGEONHOLE, new Item.Properties().cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS));
 	public static final Item BIRCH_PIGEONHOLE = registerBlock("birch_pigeonhole", ModBlocks.BIRCH_PIGEONHOLE, new Item.Properties().cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS));
@@ -880,6 +881,7 @@ public final class ModItems {
 			output.accept(PIGEON_SPAWN_EGG);
 			output.accept(CHARRED_PIGEON_SPAWN_EGG);
 			output.accept(SNAIL_SPAWN_EGG);
+			output.accept(BLACK_HOLE);
 		});
 	}
 }

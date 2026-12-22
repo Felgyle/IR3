@@ -6,6 +6,8 @@
 		"BatEntityMixin",
 		"BlockDropAntiDupeMixin",
 		"InventoryMenuMixin",
+		"LivingEntitySpaceMixin",
+		"MinecraftServerSpaceMixin",
 		"PistonPushAntiDupeMixin",
 		"PistonStructureResolverMixin",
 		"ServerGamePacketListenerImplMixin",
