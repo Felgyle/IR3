@@ -16,6 +16,7 @@
       },
       "modifier": "overlay"
     },
+    "minecraft:visual/fog_color": "#000000",
     "minecraft:visual/sky_color": "#000000"
   },
   "carvers": [],

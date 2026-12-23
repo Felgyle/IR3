@@ -107,9 +107,12 @@ public final class SpaceBiomeSource extends BiomeSource {
 			}
 
 			// Large showcase terrestrial spheres: deep underground transitions naturally to real cave biomes via depth multi-noise
+			// Never inject underground cave biomes into Pale Garden or Mushroom Fields (prevents Lush Caves / Azalea contamination!).
 			if (
 				SpaceConfig.get().enableUndergroundCavesInLargeDomes
 				&& dome.showcase()
+				&& dome.family() != BiomeDomeBuilder.Family.PALE_GARDEN
+				&& dome.family() != BiomeDomeBuilder.Family.MUSHROOM
 				&& !BiomeDomeBuilder.isCaveFamily(dome.family())
 				&& !BiomeDomeBuilder.isOceanFamily(dome.family())
 				&& !BiomeDomeBuilder.isNetherOrEndFamily(dome.family())

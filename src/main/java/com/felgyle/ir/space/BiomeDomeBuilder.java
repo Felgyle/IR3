@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
@@ -16,43 +17,57 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.SpawnUtil;
 import net.minecraft.util.random.Weighted;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.entity.animal.fish.WaterAnimal;
+import net.minecraft.world.entity.monster.creaking.Creaking;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CreakingHeartBlock;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.CreakingHeartBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.CreakingHeartState;
 import net.minecraft.world.level.chunk.CarverOutput;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.carver.WorldCarver;
+import net.minecraft.world.level.levelgen.placement.FeaturePlacer;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
+import net.minecraft.world.level.levelgen.structure.structures.NetherFossilPieces;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -295,6 +310,12 @@ public final class BiomeDomeBuilder {
 			// Cave spheres sit below sea level so bats, glow squids, axolotls, and monsters follow natural rules
 			cy = Mth.clamp(52 + nextInt(rng, 14), minSafeCy, maxSafeCy);
 			waterLevel = cy - Math.round(radius * 0.35F);
+		} else if (family == Family.SOUL_VALLEY) {
+			// Keep Soul Sand Valley comfortably above SEA_LEVEL (63) so NetherFossilStructure always finds valid ground!
+			int lo = Math.max(minSafeCy, 88);
+			int hi = Math.min(maxSafeCy, 166);
+			cy = lo >= hi ? minSafeCy : (lo + nextInt(rng, hi - lo + 1));
+			waterLevel = cy - 2;
 		} else {
 			int lo = Math.max(minSafeCy, 76);
 			int hi = Math.min(maxSafeCy, 166);
@@ -313,7 +334,7 @@ public final class BiomeDomeBuilder {
 		return switch (f) {
 			case OCEAN, WARM_OCEAN, FROZEN_OCEAN, LUSH_CAVES, DRIPSTONE_CAVES, DEEP_DARK,
 				JUNGLE, BAMBOO_JUNGLE, DARK_FOREST, PALE_GARDEN, CHERRY, OLD_TAIGA,
-				BADLANDS, ICE_SPIKES, PEAKS, MANGROVE, MUSHROOM, CRIMSON, WARPED, BASALT_DELTAS -> true;
+				BADLANDS, ICE_SPIKES, PEAKS, MANGROVE, MUSHROOM, CRIMSON, WARPED, SOUL_VALLEY, BASALT_DELTAS -> true;
 			default -> false;
 		};
 	}
@@ -423,9 +444,13 @@ public final class BiomeDomeBuilder {
 		return f == Family.OCEAN || f == Family.WARM_OCEAN || f == Family.FROZEN_OCEAN;
 	}
 
-	public static boolean isNetherOrEndFamily(final Family f) {
+	public static boolean isNetherFamily(final Family f) {
 		return f == Family.NETHER_WASTES || f == Family.CRIMSON || f == Family.WARPED
-			|| f == Family.SOUL_VALLEY || f == Family.BASALT_DELTAS || f == Family.END;
+			|| f == Family.SOUL_VALLEY || f == Family.BASALT_DELTAS;
+	}
+
+	public static boolean isNetherOrEndFamily(final Family f) {
+		return isNetherFamily(f) || f == Family.END;
 	}
 
 	/**
@@ -499,51 +524,51 @@ public final class BiomeDomeBuilder {
 
 	private static SurfaceProfile profileFor(final Family f) {
 		return switch (f) {
-			case PLAINS -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 2.8F);
-			case SUNFLOWER -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 2.4F);
-			case MEADOW -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 4.2F);
-			case FOREST -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 3.6F);
-			case FLOWER_FOREST -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 3.6F);
-			case BIRCH -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 3.2F);
-			case DARK_FOREST -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 3.2F);
-			case PALE_GARDEN -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 3.6F);
-			case CHERRY -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 4.2F);
-			case TAIGA -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 4.0F);
-			case OLD_TAIGA -> new SurfaceProfile(Blocks.PODZOL, Blocks.COARSE_DIRT, Blocks.STONE, false, false, false, 4.4F);
-			case SNOWY_TAIGA -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, true, false, 4.0F);
-			case JUNGLE -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, true, false, false, 4.0F);
-			case BAMBOO_JUNGLE -> new SurfaceProfile(Blocks.PODZOL, Blocks.DIRT, Blocks.STONE, false, false, false, 3.2F);
-			case SAVANNA -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 3.0F);
-			case DESERT -> new SurfaceProfile(Blocks.SAND, Blocks.SAND, Blocks.SANDSTONE, false, false, false, 3.4F);
-			case BADLANDS -> new SurfaceProfile(Blocks.RED_SAND, Blocks.TERRACOTTA, Blocks.DYED_TERRACOTTA.orange(), false, false, false, 5.5F);
-			case SWAMP -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, true, false, false, 2.0F);
-			case MANGROVE -> new SurfaceProfile(Blocks.MUD, Blocks.MUD, Blocks.STONE, true, false, false, 2.0F);
-			case MUSHROOM -> new SurfaceProfile(Blocks.MYCELIUM, Blocks.DIRT, Blocks.STONE, false, false, false, 3.2F);
-			case SNOWY_PLAINS -> new SurfaceProfile(Blocks.SNOW_BLOCK, Blocks.DIRT, Blocks.STONE, false, true, false, 2.8F);
-			case ICE_SPIKES -> new SurfaceProfile(Blocks.SNOW_BLOCK, Blocks.PACKED_ICE, Blocks.BLUE_ICE, false, true, false, 2.6F);
-			case PEAKS -> new SurfaceProfile(Blocks.STONE, Blocks.CALCITE, Blocks.DEEPSLATE, false, true, false, 7.5F);
-			case STONY_SHORE -> new SurfaceProfile(Blocks.STONE, Blocks.GRAVEL, Blocks.DEEPSLATE, true, false, false, 3.6F);
-			case BEACH -> new SurfaceProfile(Blocks.SAND, Blocks.SAND, Blocks.SANDSTONE, true, false, false, 2.0F);
-			case RIVER -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.SAND, Blocks.STONE, true, false, false, 2.4F);
-			case FROZEN_RIVER -> new SurfaceProfile(Blocks.SNOW_BLOCK, Blocks.GRAVEL, Blocks.STONE, true, true, false, 2.4F);
-			case OCEAN -> new SurfaceProfile(Blocks.GRAVEL, Blocks.SAND, Blocks.STONE, true, false, false, 3.6F);
-			case WARM_OCEAN -> new SurfaceProfile(Blocks.SAND, Blocks.SAND, Blocks.SANDSTONE, true, false, false, 3.4F);
-			case FROZEN_OCEAN -> new SurfaceProfile(Blocks.GRAVEL, Blocks.PACKED_ICE, Blocks.STONE, true, true, false, 3.2F);
-			case LUSH_CAVES -> new SurfaceProfile(Blocks.MOSS_BLOCK, Blocks.CLAY, Blocks.STONE, false, false, false, 3.0F);
-			case DRIPSTONE_CAVES -> new SurfaceProfile(Blocks.DRIPSTONE_BLOCK, Blocks.STONE, Blocks.DEEPSLATE, false, false, false, 3.4F);
-			case DEEP_DARK -> new SurfaceProfile(Blocks.SCULK, Blocks.DEEPSLATE, Blocks.COBBLED_DEEPSLATE, false, false, false, 3.0F);
-			case NETHER_WASTES -> new SurfaceProfile(Blocks.NETHERRACK, Blocks.NETHERRACK, Blocks.NETHERRACK, false, false, true, 4.0F);
-			case CRIMSON -> new SurfaceProfile(Blocks.CRIMSON_NYLIUM, Blocks.NETHERRACK, Blocks.NETHERRACK, false, false, false, 3.6F);
-			case WARPED -> new SurfaceProfile(Blocks.WARPED_NYLIUM, Blocks.NETHERRACK, Blocks.NETHERRACK, false, false, false, 3.6F);
-			case SOUL_VALLEY -> new SurfaceProfile(Blocks.SOUL_SAND, Blocks.SOUL_SOIL, Blocks.BASALT, false, false, false, 3.6F);
-			case BASALT_DELTAS -> new SurfaceProfile(Blocks.BASALT, Blocks.BLACKSTONE, Blocks.POLISHED_BASALT, false, false, true, 4.6F);
-			case END -> new SurfaceProfile(Blocks.END_STONE, Blocks.END_STONE, Blocks.END_STONE, false, false, false, 3.4F);
+			case PLAINS -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 4.5F);
+			case SUNFLOWER -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 4.0F);
+			case MEADOW -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 6.8F);
+			case FOREST -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 6.2F);
+			case FLOWER_FOREST -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 6.0F);
+			case BIRCH -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 5.5F);
+			case DARK_FOREST -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 5.6F);
+			case PALE_GARDEN -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 6.0F);
+			case CHERRY -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 7.2F);
+			case TAIGA -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 6.8F);
+			case OLD_TAIGA -> new SurfaceProfile(Blocks.PODZOL, Blocks.COARSE_DIRT, Blocks.STONE, false, false, false, 7.2F);
+			case SNOWY_TAIGA -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, true, false, 6.8F);
+			case JUNGLE -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, true, false, false, 6.8F);
+			case BAMBOO_JUNGLE -> new SurfaceProfile(Blocks.PODZOL, Blocks.DIRT, Blocks.STONE, false, false, false, 5.6F);
+			case SAVANNA -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, false, false, 5.8F);
+			case DESERT -> new SurfaceProfile(Blocks.SAND, Blocks.SAND, Blocks.SANDSTONE, false, false, false, 6.4F);
+			case BADLANDS -> new SurfaceProfile(Blocks.RED_SAND, Blocks.TERRACOTTA, Blocks.DYED_TERRACOTTA.orange(), false, false, false, 9.5F);
+			case SWAMP -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, true, false, false, 3.6F);
+			case MANGROVE -> new SurfaceProfile(Blocks.MUD, Blocks.MUD, Blocks.STONE, true, false, false, 3.6F);
+			case MUSHROOM -> new SurfaceProfile(Blocks.MYCELIUM, Blocks.DIRT, Blocks.STONE, false, false, false, 5.8F);
+			case SNOWY_PLAINS -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, false, true, false, 4.8F);
+			case ICE_SPIKES -> new SurfaceProfile(Blocks.SNOW_BLOCK, Blocks.PACKED_ICE, Blocks.BLUE_ICE, false, true, false, 5.2F);
+			case PEAKS -> new SurfaceProfile(Blocks.STONE, Blocks.CALCITE, Blocks.DEEPSLATE, false, true, false, 11.5F);
+			case STONY_SHORE -> new SurfaceProfile(Blocks.STONE, Blocks.GRAVEL, Blocks.DEEPSLATE, true, false, false, 6.4F);
+			case BEACH -> new SurfaceProfile(Blocks.SAND, Blocks.SAND, Blocks.SANDSTONE, true, false, false, 3.8F);
+			case RIVER -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, true, false, false, 5.4F);
+			case FROZEN_RIVER -> new SurfaceProfile(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.STONE, true, true, false, 5.4F);
+			case OCEAN -> new SurfaceProfile(Blocks.GRAVEL, Blocks.SAND, Blocks.STONE, true, false, false, 6.2F);
+			case WARM_OCEAN -> new SurfaceProfile(Blocks.SAND, Blocks.SAND, Blocks.SANDSTONE, true, false, false, 5.6F);
+			case FROZEN_OCEAN -> new SurfaceProfile(Blocks.GRAVEL, Blocks.PACKED_ICE, Blocks.STONE, true, true, false, 5.8F);
+			case LUSH_CAVES -> new SurfaceProfile(Blocks.MOSS_BLOCK, Blocks.CLAY, Blocks.STONE, false, false, false, 5.0F);
+			case DRIPSTONE_CAVES -> new SurfaceProfile(Blocks.DRIPSTONE_BLOCK, Blocks.STONE, Blocks.DEEPSLATE, false, false, false, 5.4F);
+			case DEEP_DARK -> new SurfaceProfile(Blocks.SCULK, Blocks.DEEPSLATE, Blocks.COBBLED_DEEPSLATE, false, false, false, 5.0F);
+			case NETHER_WASTES -> new SurfaceProfile(Blocks.NETHERRACK, Blocks.NETHERRACK, Blocks.NETHERRACK, false, false, true, 7.0F);
+			case CRIMSON -> new SurfaceProfile(Blocks.CRIMSON_NYLIUM, Blocks.NETHERRACK, Blocks.NETHERRACK, false, false, false, 6.6F);
+			case WARPED -> new SurfaceProfile(Blocks.WARPED_NYLIUM, Blocks.NETHERRACK, Blocks.NETHERRACK, false, false, false, 6.6F);
+			case SOUL_VALLEY -> new SurfaceProfile(Blocks.SOUL_SAND, Blocks.SOUL_SOIL, Blocks.BASALT, false, false, false, 6.2F);
+			case BASALT_DELTAS -> new SurfaceProfile(Blocks.BASALT, Blocks.BLACKSTONE, Blocks.POLISHED_BASALT, false, false, true, 8.0F);
+			case END -> new SurfaceProfile(Blocks.END_STONE, Blocks.END_STONE, Blocks.END_STONE, false, false, false, 6.2F);
 		};
 	}
 
 	/**
-	 * Deterministic noise-driven terrain surface height using authentic Minecraft NormalNoise
-	 * (continentalness, erosion, ridges, surface) from SpaceWorldgenContext.
+	 * Deterministic, expressive noise-driven terrain surface height using authentic Minecraft NormalNoise
+	 * (continentalness, erosion, ridges, surface, surface_secondary) at sphere-appropriate wavelengths.
 	 */
 	public static int estimateTerrainSurfaceY(
 		final DomeSpec dome,
@@ -556,56 +581,125 @@ public final class BiomeDomeBuilder {
 		double dz = z - dome.cz();
 		double r = Math.max(1.0D, dome.radius());
 		double radial = Math.hypot(dx, dz) / r;
-		float edgeFade = (float) Mth.clamp(1.0D - Math.max(0.0D, radial - 0.58D) * 1.45D, 0.22D, 1.0D);
-		float scaleBoost = dome.showcase() ? 1.45F : 1.0F;
+		float edgeFade = (float) Mth.clamp(1.0D - Math.max(0.0D, radial - 0.65D) * 1.45D, 0.30D, 1.0D);
+		float scaleBoost = dome.showcase() ? 1.35F : 1.0F;
 
 		float cont;
 		float eros;
 		float ridge;
 		float detail;
+		float micro;
 		if (ctx != null) {
-			cont = ctx.sampleContinentalness(x * 0.055D, z * 0.055D);
-			eros = ctx.sampleErosion(x * 0.065D, z * 0.065D);
-			ridge = 1.0F - Math.abs(ctx.sampleRidge(x * 0.085D, z * 0.085D)) * 2.0F;
-			detail = ctx.sampleSurface(x * 0.14D, z * 0.14D);
+			cont = ctx.sampleContinentalness(x, z);
+			eros = ctx.sampleErosion(x, z);
+			ridge = 1.0F - Math.abs(ctx.sampleRidge(x, z)) * 1.8F;
+			detail = ctx.sampleSurface(x, z);
+			micro = ctx.sampleSurfaceSecondary(x, z);
 		} else {
-			cont = (float) Math.sin(dx * 0.07D + dome.rngSeed() * 0.0001D) * 0.5F;
-			eros = (float) Math.cos(dz * 0.08D) * 0.4F;
-			ridge = 0.0F;
-			detail = 0.0F;
+			double fallbackPhase = ((mix(dome.rngSeed() ^ 0xFA11BACCL) >>> 16) & 0xFFFF) * (Math.PI * 2.0D / 65536.0D);
+			cont = (float) Math.sin(dx * 0.12D + fallbackPhase) * 0.65F;
+			eros = (float) Math.cos(dz * 0.14D) * 0.55F;
+			ridge = (float) Math.sin((dx + dz) * 0.10D) * 0.5F;
+			detail = (float) Math.cos((dx - dz) * 0.22D) * 0.4F;
+			micro = 0.0F;
 		}
 
-		float combined = (cont * 0.50F + ridge * 0.30F - eros * 0.20F + detail * 0.22F)
+		float combined = (cont * 0.42F + ridge * 0.34F - eros * 0.20F + detail * 0.30F + micro * 0.14F)
 			* prof.reliefAmp() * scaleBoost * edgeFade;
 
 		float raw;
 		if (isOceanFamily(dome.family())) {
-			// Natural ocean bathymetry: deeper central abyssal basin rising toward outer shelf!
+			// Sculpted ocean bathymetry: deep central trenches, sandy ridges, coral mounds & outer shelves!
 			boolean deepBiome = dome.biomeId().getPath().startsWith("deep_");
-			float basinDepth = (deepBiome ? 0.52F : 0.38F) * dome.radius();
-			float shelfRise = (float) Math.pow(Mth.clamp(radial, 0.0D, 1.0D), 1.8D) * (dome.radius() * 0.26F);
-			raw = (dome.waterLevel() - dome.cy()) - basinDepth + shelfRise + combined * 0.95F;
+			float basinDepth = (deepBiome ? 0.52F : 0.42F) * dome.radius();
+			float shelfRise = (float) Math.pow(Mth.clamp(radial, 0.0D, 1.0D), 1.65D) * (dome.radius() * 0.28F);
+			raw = (dome.waterLevel() - dome.cy()) - basinDepth + shelfRise + combined * 1.15F;
 		} else if (dome.family() == Family.RIVER || dome.family() == Family.FROZEN_RIVER) {
-			double bend = Math.sin(dz * 0.11D + dome.rngSeed() * 0.001D) * (dome.showcase() ? 6.0D : 3.5D);
-			double channelDist = Math.abs(dx - bend);
-			double halfW = dome.showcase() ? 6.5D : 4.2D;
-			float channel = channelDist < halfW ? -4.5F : (channelDist < halfW + 2.5D ? -1.4F : 1.5F);
-			raw = -1.8F + channel + combined * 0.50F;
+			// Authentic meandering Minecraft river slice: rotated flow direction, alias-free smooth Minecraft noise meanders,
+			// and a C1-smooth continuous valley cross-section (deep U-shaped riverbed -> gentle sloping banks -> rolling hills).
+			double theta = ((mix(dome.rngSeed() ^ 0x217E2A11L) >>> 16) & 0xFFFF) * (Math.PI * 2.0D / 65536.0D);
+			double cosT = Math.cos(theta);
+			double sinT = Math.sin(theta);
+			double along = dx * cosT + dz * sinT;
+			double across = -dx * sinT + dz * cosT;
+
+			float smoothN1 = ctx != null ? ctx.sampleSmoothTerrain(x, z) : cont;
+			float smoothN2 = ctx != null ? ctx.sampleSmoothTerrain(x + 137.0D, z - 89.0D) : detail;
+
+			double warp = smoothN1 * (dome.showcase() ? 5.5D : 3.2D);
+			double phase = ((mix(dome.rngSeed() ^ 0x51A5E7L) >>> 16) & 0xFFFF) * (Math.PI * 2.0D / 65536.0D);
+			double bend = Math.sin(along * 0.080D + phase) * (dome.showcase() ? 8.5D : 5.0D)
+				+ Math.cos(along * 0.042D + phase * 0.5D) * (dome.showcase() ? 3.0D : 1.8D)
+				+ warp;
+			double channelDist = Math.abs(across - bend);
+			double halfW = (dome.showcase() ? 7.0D : 4.8D) + smoothN2 * (dome.showcase() ? 2.2D : 1.3D);
+			halfW = Mth.clamp(halfW, dome.showcase() ? 4.8D : 3.5D, dome.showcase() ? 10.5D : 7.0D);
+
+			double u = channelDist / halfW;
+			double waterRel = dome.waterLevel() - dome.cy();
+			double t = Mth.clamp(u / 2.25D, 0.0D, 1.0D);
+			double smooth = t * t * (3.0D - 2.0D * t);
+			double depthAmp = dome.showcase() ? 5.8D : 4.4D;
+			double bankTop = dome.showcase() ? 6.6D : 4.2D;
+			// At u=0 -> -depthAmp; near u=1.0 (t~0.44, smooth~0.42) -> right around waterline (0); at u>=2.25 -> +bankTop
+			double baseValley = -depthAmp + (depthAmp + bankTop) * smooth;
+			double gentleHills = (0.15D + 0.85D * smooth) * (smoothN1 * 0.55D + smoothN2 * 0.45D) * prof.reliefAmp() * 0.90D * edgeFade;
+			double bedUndulation = (1.0D - smooth) * smoothN2 * 1.2D;
+			raw = (float) (waterRel + baseValley + gentleHills + bedUndulation);
+		} else if (dome.family() == Family.BASALT_DELTAS) {
+			// Dramatic volcanic Basalt Deltas: stepped craggy basalt cliffs & ridges framing sunken magma/lava delta basins!
+			float basin = cont * 0.55F - Math.abs(ridge) * 0.45F;
+			float terrace = Math.round((basin * 6.5F + detail * 2.5F) * 0.8F) * 1.25F;
+			float crag = Math.max(0.0F, ridge) * (dome.showcase() ? 7.5F : 4.8F) * edgeFade;
+			raw = -3.8F + terrace * edgeFade + crag + micro * 2.2F;
 		} else if (dome.family() == Family.SWAMP || dome.family() == Family.MANGROVE) {
-			raw = -1.6F + combined * 0.70F;
-		} else if (dome.family() == Family.BEACH) {
-			raw = -1.8F + (float) (dx / r) * (dome.showcase() ? 4.2F : 2.5F) + combined * 0.45F;
+			// Meandering shallow lagoons & elevated mossy islands right around water level
+			raw = -1.8F + (cont * 0.55F + detail * 0.45F) * prof.reliefAmp() * scaleBoost * edgeFade;
+		} else if (dome.family() == Family.BEACH || dome.family() == Family.STONY_SHORE) {
+			float slope = (float) (dx / r) * (dome.showcase() ? 8.0F : 4.5F);
+			raw = -1.8F + slope + combined * 0.55F;
 		} else if (dome.family() == Family.PEAKS) {
-			float peakCone = (float) Math.max(0.0D, 1.0D - radial * 1.15D) * (dome.radius() * 0.32F);
-			raw = -3.0F + peakCone + Math.abs(ridge) * prof.reliefAmp() * 0.75F + combined * 0.65F;
+			// Dramatic soaring craggy mountain peak!
+			float peakCone = (float) Math.max(0.0D, 1.0D - radial * 1.05D) * (dome.radius() * 0.46F);
+			float crags = Math.abs(ridge) * prof.reliefAmp() * 0.55F * edgeFade;
+			raw = -5.5F + peakCone + crags + combined * 0.55F;
+		} else if (dome.family() == Family.BADLANDS) {
+			// Authentic rugged Badlands: deep red-sand canyon gullies, steep eroded terracotta plateaus,
+			// organic uneven mesa tops, and tall narrow hoodoo spires (strongest in eroded_badlands)!
+			boolean eroded = dome.biomeId().getPath().contains("eroded");
+			float canyonCut = Math.abs(ridge);
+			float plateauStep = cont * 0.65F + detail * 0.35F;
+			// Steep cliff transition from canyon floor (-7..-3) to rugged mesa tops (+4..+13)
+			float shaped = plateauStep > 0.08F
+				? 4.0F + (plateauStep - 0.08F) * (dome.showcase() ? 14.0F : 9.0F)
+				: -4.5F + plateauStep * 8.0F;
+			// Carve winding canyon gullies through the mesa
+			if (canyonCut < 0.22F) {
+				shaped -= (0.22F - canyonCut) * (dome.showcase() ? 22.0F : 14.0F);
+			}
+			// Tall narrow sculpted hoodoo pillars on high-frequency ridges
+			float spireNoise = Math.abs(micro);
+			float spireThreshold = eroded ? 0.56F : 0.72F;
+			if (spireNoise > spireThreshold) {
+				shaped += (spireNoise - spireThreshold) * (eroded ? 26.0F : 16.0F) * scaleBoost;
+			}
+			raw = (shaped + detail * 2.4F + micro * 1.4F) * edgeFade;
+		} else if (dome.family() == Family.DESERT) {
+			// Sweeping wind-sculpted desert dunes!
+			float duneWave = (float) Math.sin(dx * 0.18D + dz * 0.09D + detail * 2.2D) * (dome.showcase() ? 4.2F : 2.6F) * edgeFade;
+			raw = -2.2F + duneWave + combined * 0.55F;
+		} else if (dome.family() == Family.SAVANNA || dome.family() == Family.CHERRY || dome.family() == Family.MEADOW) {
+			// Broad scenic hillsides & terraced plateaus
+			float hillBias = (float) Math.max(0.0D, 0.75D - radial) * (dome.showcase() ? 4.5F : 2.4F);
+			raw = -3.2F + hillBias + combined * 0.85F;
 		} else {
 			int baseOffset = prof.hasWater() ? -3 : -2;
 			raw = baseOffset + combined;
 		}
 
 		int maxAllowed = isOceanFamily(dome.family())
-			? Math.min(dome.waterLevel() - dome.cy() - 3, -2)
-			: Math.max(4, dome.radius() - 10);
+			? Math.min(dome.waterLevel() - dome.cy() - 2, -1)
+			: Math.max(6, dome.radius() - 9);
 		int minAllowed = -dome.radius() + 5;
 		return dome.cy() + Mth.clamp(Math.round(raw), minAllowed, maxAllowed);
 	}
@@ -692,16 +786,16 @@ public final class BiomeDomeBuilder {
 				}
 				int surfY = estimateTerrainSurfaceY(dome, ctx, x, z);
 				float badlandsShift = dome.family() == Family.BADLANDS && ctx != null
-					? ctx.sampleClayBandsOffset(x * 0.08D, z * 0.08D) * 4.0F
+					? ctx.sampleClayBandsOffset(x, z) * 4.5F
 					: 0.0F;
 				float icebergSignal = dome.family() == Family.FROZEN_OCEAN && ctx != null
-					? ctx.sampleIcebergSurface(x * 0.06D, z * 0.06D)
+					? ctx.sampleIcebergSurface(x, z)
 					: -1.0F;
-				int icebergTop = icebergSignal > 0.34F
-					? waterLevel + Math.min(7, Math.round((icebergSignal - 0.34F) * 14.0F))
+				int icebergTop = icebergSignal > 0.28F
+					? waterLevel + Math.min(9, Math.round((icebergSignal - 0.28F) * 18.0F))
 					: waterLevel;
-				int icebergBottom = icebergSignal > 0.34F
-					? waterLevel - Math.min(6, Math.round((icebergSignal - 0.34F) * 11.0F))
+				int icebergBottom = icebergSignal > 0.28F
+					? waterLevel - Math.min(7, Math.round((icebergSignal - 0.28F) * 13.0F))
 					: waterLevel;
 
 				for (int y = y0; y <= y1; y++) {
@@ -733,21 +827,64 @@ public final class BiomeDomeBuilder {
 
 						BlockState mat;
 						if (dome.family() == Family.BADLANDS) {
-							mat = pickBadlandsBand(y + Math.round(badlandsShift));
+							boolean woodedBadlands = dome.biomeId().getPath().contains("wooded");
+							int relY = y - dome.cy();
+							if (y == surfY && woodedBadlands && relY >= 3) {
+								// Authentic wooded_badlands grassy / coarse-dirt plateau caps so oak trees grow naturally!
+								mat = (ctx != null && ctx.sampleSurfaceSecondary(x, z) > 0.15F)
+									? Blocks.COARSE_DIRT.defaultBlockState()
+									: Blocks.GRASS_BLOCK.defaultBlockState();
+							} else if (y == surfY && relY <= -2) {
+								// Red sand canyon floors & gullies
+								mat = Blocks.RED_SAND.defaultBlockState();
+							} else if (y >= surfY - 2 && woodedBadlands && relY >= 3) {
+								mat = Blocks.COARSE_DIRT.defaultBlockState();
+							} else {
+								mat = pickBadlandsBand(y + Math.round(badlandsShift));
+							}
 						} else if (y == surfY) {
 							if (useWater && y < waterLevel) {
 								if (dome.family() == Family.MANGROVE || dome.family() == Family.SWAMP) {
 									mat = Blocks.MUD.defaultBlockState();
 								} else if (dome.family() == Family.WARM_OCEAN) {
 									mat = Blocks.SAND.defaultBlockState();
+								} else if (dome.family() == Family.RIVER || dome.family() == Family.FROZEN_RIVER) {
+									// Realistic Minecraft riverbed: natural patches of sand, gravel, clay, and submerged dirt!
+									float bedNoise = ctx != null ? ctx.sampleSurface(x, z) : 0.0F;
+									float bedDetail = ctx != null ? ctx.sampleSurfaceSecondary(x, z) : 0.0F;
+									if (bedDetail > 0.34F) {
+										mat = Blocks.CLAY.defaultBlockState();
+									} else if (bedNoise > 0.18F) {
+										mat = Blocks.GRAVEL.defaultBlockState();
+									} else if (bedNoise < -0.25F) {
+										mat = Blocks.DIRT.defaultBlockState();
+									} else {
+										mat = Blocks.SAND.defaultBlockState();
+									}
 								} else if (isOcean) {
-									float gravelPatch = ctx != null ? ctx.sampleSurfaceSecondary(x * 0.12D, z * 0.12D) : 0.0F;
+									float gravelPatch = ctx != null ? ctx.sampleSurfaceSecondary(x, z) : 0.0F;
 									mat = gravelPatch > 0.05F ? Blocks.GRAVEL.defaultBlockState() : Blocks.SAND.defaultBlockState();
 								} else {
 									mat = Blocks.SAND.defaultBlockState();
 								}
 							} else if (useWater && y == waterLevel && dome.family() != Family.MANGROVE && dome.family() != Family.SWAMP) {
+								if (dome.family() == Family.RIVER || dome.family() == Family.FROZEN_RIVER) {
+									// Natural patchy shoreline: blends grass banks with sandy & gravelly water edges
+									float shoreNoise = ctx != null ? ctx.sampleSurfaceSecondary(x, z) : 0.0F;
+									if (shoreNoise > 0.25F) {
+										mat = Blocks.GRAVEL.defaultBlockState();
+									} else if (shoreNoise > -0.15F) {
+										mat = Blocks.SAND.defaultBlockState();
+									} else {
+										mat = prof.top().defaultBlockState();
+									}
+								} else {
+									mat = Blocks.SAND.defaultBlockState();
+								}
+							} else if (dome.biomeId().getPath().contains("snowy_beach")) {
 								mat = Blocks.SAND.defaultBlockState();
+							} else if (dome.biomeId().getPath().equals("grove") || dome.biomeId().getPath().contains("snowy_slopes")) {
+								mat = Blocks.SNOW_BLOCK.defaultBlockState();
 							} else {
 								mat = prof.top().defaultBlockState();
 							}
@@ -760,14 +897,14 @@ public final class BiomeDomeBuilder {
 						}
 						chunk.setBlockState(cursor.set(x, y, z), mat, 0);
 					} else if (useWater && y <= waterLevel) {
-						if (dome.family() == Family.FROZEN_OCEAN && icebergSignal > 0.34F && y >= icebergBottom) {
+						if (dome.family() == Family.FROZEN_OCEAN && icebergSignal > 0.28F && y >= icebergBottom) {
 							chunk.setBlockState(cursor.set(x, y, z), packedIce, 0);
 						} else if (prof.freezeWater() && y == waterLevel) {
 							chunk.setBlockState(cursor.set(x, y, z), ice, 0);
 						} else {
 							chunk.setBlockState(cursor.set(x, y, z), water, 0);
 						}
-					} else if (dome.family() == Family.FROZEN_OCEAN && icebergSignal > 0.34F && y <= icebergTop && insideInterior(dome, x, y, z, 2.0D)) {
+					} else if (dome.family() == Family.FROZEN_OCEAN && icebergSignal > 0.28F && y <= icebergTop && insideInterior(dome, x, y, z, 2.0D)) {
 						chunk.setBlockState(cursor.set(x, y, z), y == icebergTop ? Blocks.SNOW_BLOCK.defaultBlockState() : packedIce, 0);
 					} else if (useLava && y <= cy - 4) {
 						chunk.setBlockState(cursor.set(x, y, z), lava, 0);
@@ -852,8 +989,8 @@ public final class BiomeDomeBuilder {
 
 					double yn = (double) dy / r;
 					double distNorm = Math.sqrt(dSq) / r;
-					float cheese = ctx != null ? ctx.sampleCaveCheese(x * 0.085D, y * 0.095D, z * 0.085D) : 0.0F;
-					float spaghetti = ctx != null ? ctx.sampleSpaghetti3D(x * 0.065D, y * 0.065D, z * 0.065D) : 1.0F;
+					float cheese = ctx != null ? ctx.sampleCaveCheese(x, y, z) : 0.0F;
+					float spaghetti = ctx != null ? ctx.sampleSpaghetti3D(x, y, z) : 1.0F;
 					boolean carverCut = carveGrid != null && carveGrid.isCarved(lx, y, lz);
 
 					// Solid bottom floor + vaulted rocky ceiling (blocks skylight so monsters naturally spawn!)
@@ -958,12 +1095,12 @@ public final class BiomeDomeBuilder {
 		if (ctx == null) {
 			return false;
 		}
-		float cheese = ctx.sampleCaveCheese(x * 0.08D, y * 0.09D, z * 0.08D);
-		if (cheese < (showcase ? -0.34F : -0.44F)) {
+		float cheese = ctx.sampleCaveCheese(x, y, z);
+		if (cheese < (showcase ? -0.30F : -0.40F)) {
 			return true;
 		}
-		float spaghetti = ctx.sampleSpaghetti3D(x * 0.07D, y * 0.07D, z * 0.07D);
-		return spaghetti < 0.052F;
+		float spaghetti = ctx.sampleSpaghetti3D(x, y, z);
+		return spaghetti < 0.065F;
 	}
 
 	/**
@@ -993,11 +1130,11 @@ public final class BiomeDomeBuilder {
 		if (y > deepFloor + 6) {
 			return Blocks.AIR.defaultBlockState();
 		}
-		float floodedness = ctx.sampleAquiferFloodedness(x * 0.035D, y * 0.035D, z * 0.035D);
-		float barrier = ctx.sampleAquiferBarrier(x * 0.04D, y * 0.04D, z * 0.04D);
-		if (floodedness > 0.28F && barrier < 0.45F && y <= deepFloor + 4) {
-			float lavaChance = ctx.sampleAquiferLava(x * 0.03D, y * 0.03D, z * 0.03D);
-			if (y <= deepFloor && lavaChance > 0.42F) {
+		float floodedness = ctx.sampleAquiferFloodedness(x, y, z);
+		float barrier = ctx.sampleAquiferBarrier(x, y, z);
+		if (floodedness > 0.25F && barrier < 0.45F && y <= deepFloor + 4) {
+			float lavaChance = ctx.sampleAquiferLava(x, y, z);
+			if (y <= deepFloor && lavaChance > 0.38F) {
 				return Blocks.LAVA.defaultBlockState();
 			}
 			return Blocks.WATER.defaultBlockState();
@@ -1006,14 +1143,17 @@ public final class BiomeDomeBuilder {
 	}
 
 	private static BlockState pickBadlandsBand(final int y) {
-		return switch (Math.floorMod(y, 8)) {
-			case 0, 1 -> Blocks.TERRACOTTA.defaultBlockState();
-			case 2 -> Blocks.DYED_TERRACOTTA.orange().defaultBlockState();
+		return switch (Math.floorMod(y, 16)) {
+			case 0, 1, 8, 9 -> Blocks.TERRACOTTA.defaultBlockState();
+			case 2, 10 -> Blocks.DYED_TERRACOTTA.orange().defaultBlockState();
 			case 3 -> Blocks.DYED_TERRACOTTA.red().defaultBlockState();
-			case 4 -> Blocks.DYED_TERRACOTTA.brown().defaultBlockState();
-			case 5 -> Blocks.TERRACOTTA.defaultBlockState();
-			case 6 -> Blocks.DYED_TERRACOTTA.yellow().defaultBlockState();
-			default -> Blocks.DYED_TERRACOTTA.lightGray().defaultBlockState();
+			case 4, 13 -> Blocks.DYED_TERRACOTTA.brown().defaultBlockState();
+			case 5 -> Blocks.DYED_TERRACOTTA.yellow().defaultBlockState();
+			case 6 -> Blocks.DYED_TERRACOTTA.white().defaultBlockState();
+			case 7, 14 -> Blocks.DYED_TERRACOTTA.lightGray().defaultBlockState();
+			case 11 -> Blocks.DYED_TERRACOTTA.orange().defaultBlockState();
+			case 12 -> Blocks.DYED_TERRACOTTA.red().defaultBlockState();
+			default -> Blocks.TERRACOTTA.defaultBlockState();
 		};
 	}
 
@@ -1044,7 +1184,7 @@ public final class BiomeDomeBuilder {
 			return;
 		}
 
-		DomeBoundedWorldGenLevel bounded = new DomeBoundedWorldGenLevel(level, dome);
+		DomeBoundedWorldGenLevel bounded = new DomeBoundedWorldGenLevel(level, chunkPos, dome);
 		BlockPos chunkOrigin = new BlockPos(minX, level.getMinY(), minZ);
 
 		WorldgenRandom random = new WorldgenRandom(new XoroshiroRandomSource(0L));
@@ -1053,15 +1193,35 @@ public final class BiomeDomeBuilder {
 		// Collect all distinct real biomes present inside this chunk slice of the sphere
 		Set<Holder<Biome>> chunkBiomes = collectBiomesInDomeSlice(level, dome, minX, maxX, minZ, maxZ);
 
-		// 1. Place allowed registered structures (from StructureSets) inside large showcase spheres
-		if (SpaceConfig.get().enableDomeStructures && dome.showcase() && structureManager.shouldGenerateStructures()) {
-			placeAllowedStructuresInDome(bounded, chunk, generator, structureManager, random, decorationSeed);
+		// 1. Place allowed registered biome structures (from StructureSets) inside biome spheres
+		//    and build natural terrain foundations (Beardifier) beneath any overhanging structure bases!
+		if (SpaceConfig.get().enableDomeStructures && dome.radius() >= 22 && structureManager.shouldGenerateStructures()) {
+			bounded.setStructureMode(true);
+			try {
+				placeAllowedStructuresInDome(bounded, chunk, generator, structureManager, dome, random, decorationSeed);
+			} finally {
+				bounded.setStructureMode(false);
+			}
 		}
 
-		// 2. Run REAL registered biome PlacedFeatures for each decoration step!
-		// Skip LAKES (step 1) & FLUID_SPRINGS (step 8) to avoid stray floating lava/water springs against glass walls.
+		// Register structure exclusion boxes across the 3x3 chunk neighborhood so trees, foliage, and pebbles
+		// NEVER grow on structure walls/roofs or clip into adjacent structure pieces!
+		collectStructureExclusionBoxes(bounded, chunkPos, structureManager);
+
+		// 2. Run REAL registered biome PlacedFeatures using FeaturePlacer.placeWithBiomeCheck!
+		// (PlacedFeature.place() passes biomeCheck=false which makes BiomeFilter throw IllegalStateException!)
+		// Includes SURFACE_STRUCTURES (step 4: basalt_columns, delta, ice_spike, desert_well, blue_ice) while skipping
+		// LAKES (step 1), FLUID_SPRINGS (step 8), hardcoded End origin features, and stray pumpkin patches.
+		Registry<PlacedFeature> pfRegistry = bounded.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE);
+		FeaturePlacer featurePlacer = new FeaturePlacer(bounded, generator);
+		boolean hasRealLushCaveBelow = dome.family() != Family.PALE_GARDEN
+			&& dome.family() != Family.MUSHROOM
+			&& (dome.family() == Family.LUSH_CAVES
+				|| hasCarvedLushCaveUnderneath(bounded, dome, minX, maxX, minZ, maxZ, ctx));
+
 		GenerationStep.Decoration[] steps = {
 			GenerationStep.Decoration.LOCAL_MODIFICATIONS,
+			GenerationStep.Decoration.SURFACE_STRUCTURES,
 			GenerationStep.Decoration.UNDERGROUND_ORES,
 			GenerationStep.Decoration.UNDERGROUND_DECORATION,
 			GenerationStep.Decoration.VEGETAL_DECORATION,
@@ -1071,31 +1231,101 @@ public final class BiomeDomeBuilder {
 		int featureCounter = 0;
 		for (GenerationStep.Decoration step : steps) {
 			int stepOrd = step.ordinal();
-			Set<PlacedFeature> stepFeatures = new LinkedHashSet<>();
+			List<PlacedFeatureEntry> stepFeatures = new ArrayList<>();
+			Set<PlacedFeature> seenFeatures = new LinkedHashSet<>();
 			for (Holder<Biome> b : chunkBiomes) {
 				BiomeGenerationSettings settings = b.value().getGenerationSettings();
 				List<HolderSet<PlacedFeature>> byStep = settings.features();
 				if (stepOrd < byStep.size()) {
 					for (Holder<PlacedFeature> pfHolder : byStep.get(stepOrd)) {
-						stepFeatures.add(pfHolder.value());
+						PlacedFeature pf = pfHolder.value();
+						if (seenFeatures.contains(pf)) {
+							continue;
+						}
+						Identifier key = pfHolder.unwrapKey().map(k -> k.identifier())
+							.orElseGet(() -> pfRegistry.getKey(pf));
+						if (key != null) {
+							String path = key.getPath();
+							if (path.contains("pumpkin")
+								|| path.equals("end_gateway_return")
+								|| path.equals("end_spike")
+								|| path.equals("end_platform")) {
+								continue;
+							}
+							// Pebbles only run in rocky/river/forest biomes (never in snow, mushroom, desert, pale garden, ocean, nether, end!)
+							if (path.equals("pebbles") && !bounded.isAllowPebbles()) {
+								continue;
+							}
+							// Mushroom Fields must NEVER run wood tree or azalea features
+							if (!bounded.isAllowTrees() && (path.contains("tree") || path.contains("azalea"))) {
+								continue;
+							}
+							// Azalea trees ONLY spawn when there is an actual carved Lush Cave directly underneath (and NEVER in Pale Garden / Mushroom!)
+							if (path.contains("azalea_tree") && !hasRealLushCaveBelow) {
+								continue;
+							}
+						}
+						seenFeatures.add(pf);
+						stepFeatures.add(new PlacedFeatureEntry(pf, key));
 					}
 				}
 			}
-			for (PlacedFeature placed : stepFeatures) {
+			for (PlacedFeatureEntry entry : stepFeatures) {
+				PlacedFeature placed = entry.feature();
+				boolean isTreeFeature = step == GenerationStep.Decoration.VEGETAL_DECORATION
+					&& isTreeOrCanopyFeature(entry.key());
 				random.setFeatureSeed(decorationSeed, featureCounter++, stepOrd);
+				bounded.setTreePlacementMode(isTreeFeature);
 				try {
-					placed.place(bounded, generator, random, chunkOrigin);
+					if (step == GenerationStep.Decoration.TOP_LAYER_MODIFICATION) {
+						// freeze_top_layer only has a BiomeFilter (no heightmap), which checks chunkOrigin at Y=0 (void ir:space!)
+						// and would skip 100% of snowy spheres. SnowAndFreezeFeature already checks level.getBiome(pos) per column!
+						placed.feature().value().place(bounded, generator, random, chunkOrigin);
+					} else {
+						featurePlacer.placeWithBiomeCheck(placed, random, chunkOrigin);
+					}
 				} catch (RuntimeException ex) {
-					IndustrialReNew.LOGGER.debug("Skipped placed feature in ir:space dome {}: {}", dome.biomeId(), ex.getMessage());
+					Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+					IndustrialReNew.LOGGER.warn("Skipped placed feature in ir:space dome {}: {} ({})", dome.biomeId(), ex.getMessage(), cause.toString());
+				} finally {
+					bounded.setTreePlacementMode(false);
 				}
 			}
+		}
+
+		// 2b. Ocean biomes (warm_ocean coral reefs & kelp use 80..400-block noise_based_count that can evaluate to 0
+		//     over an entire 3x3 chunk sphere): invoke the biome's OWN registered underwater features on seabed spots
+		//     if this ocean chunk didn't already receive rich seabed flora!
+		if (isOceanFamily(dome.family())) {
+			ensureOceanBiomeFeaturesInsideSphere(bounded, generator, dome, chunkBiomes, minX, maxX, minZ, maxZ, random, decorationSeed);
+		}
+
+		// 2c. Basalt Deltas: ensure towering stepped basalt columns/peaks & magma-lava deltas are prominent inside the sphere!
+		if (dome.family() == Family.BASALT_DELTAS) {
+			ensureBasaltDeltasFeaturesInsideSphere(bounded, generator, dome, pfRegistry, minX, maxX, minZ, maxZ, random, decorationSeed);
+		}
+
+		// 2d. End biomes: ensure authentic Chorus Plants & Chorus Flowers grow across End biome spheres!
+		if (dome.family() == Family.END) {
+			ensureEndChorusInsideSphere(bounded, generator, dome, pfRegistry, minX, maxX, minZ, maxZ, random, decorationSeed);
+		}
+
+		// 2e. Pale Garden: ensure Pale Oak trunks inside Pale Garden spheres reliably contain natural AWAKE Creaking Hearts!
+		if (dome.family() == Family.PALE_GARDEN) {
+			ensureCreakingHeartsInPaleGardenChunk(bounded, dome, minX, maxX, minZ, maxZ, random);
+		}
+
+		// 2f. Soul Sand Valley: guarantee authentic vanilla giant Nether bone fossils (NetherFossilPieces)
+		//     on the soul sand surface if no fossil structure was already placed in this sphere!
+		if (dome.family() == Family.SOUL_VALLEY) {
+			ensureSoulValleyFossilsInsideSphere(bounded, chunk, generator, structureManager, dome, ctx, random, decorationSeed);
 		}
 
 		// 3. Cave biomes (Lush Caves, Dripstone Caves, Deep Dark) in vanilla often use HeightRangePlacement y <= 0,
 		//    which is below a floating sphere's Y band. Invoke their REAL registered UNDERGROUND_DECORATION /
 		//    VEGETAL_DECORATION Features directly on carved interior cave surfaces so caves look 100% authentic!
 		if (isCaveFamily(dome.family()) || isCaveBiome(dome.biomeId()) || hasCaveSubBiome(chunkBiomes)) {
-			placeCaveBiomeFeaturesInsideSphere(bounded, generator, dome, chunkBiomes, minX, maxX, minZ, maxZ, random, decorationSeed);
+			placeCaveBiomeFeaturesInsideSphere(bounded, generator, dome, chunkBiomes, pfRegistry, minX, maxX, minZ, maxZ, random, decorationSeed);
 		}
 
 		// 4. Seal the full 1-block GLASS sphere shell cleanly for this chunk (protects starter station)
@@ -1145,11 +1375,61 @@ public final class BiomeDomeBuilder {
 		return false;
 	}
 
+	private record PlacedFeatureEntry(PlacedFeature feature, @Nullable Identifier key) {
+	}
+
+	private static boolean isTreeOrCanopyFeature(final @Nullable Identifier key) {
+		if (key == null) {
+			return false;
+		}
+		String p = key.getPath();
+		return p.contains("tree")
+			|| p.contains("dark_forest_vegetation")
+			|| p.contains("pale_garden_vegetation")
+			|| p.contains("mushroom_island_vegetation")
+			|| p.contains("fungi")
+			|| p.contains("bamboo")
+			|| p.contains("hollow_")
+			|| p.contains("chorus");
+	}
+
+	private static void collectStructureExclusionBoxes(
+		final DomeBoundedWorldGenLevel bounded,
+		final ChunkPos centerChunk,
+		final StructureManager structureManager
+	) {
+		if (!structureManager.shouldGenerateStructures()) {
+			return;
+		}
+		Registry<Structure> structureRegistry = bounded.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dz = -1; dz <= 1; dz++) {
+				int cx = centerChunk.x() + dx;
+				int cz = centerChunk.z() + dz;
+				for (StructureStart start : structureManager.startsForStructure(cx, cz, s -> true)) {
+					if (!start.isValid()) {
+						continue;
+					}
+					Holder<Structure> holder = structureRegistry.wrapAsHolder(start.getStructure());
+					if (!holder.is(SpaceWorldgenContext.SPACE_DOME_ALLOWED_STRUCTURES)) {
+						continue;
+					}
+					BoundingBox bb = start.getBoundingBox();
+					bounded.addStructureExclusionBox(new BoundingBox(
+						bb.minX() - 2, bb.minY() - 1, bb.minZ() - 2,
+						bb.maxX() + 2, bb.maxY() + 2, bb.maxZ() + 2
+					));
+				}
+			}
+		}
+	}
+
 	private static void placeAllowedStructuresInDome(
 		final DomeBoundedWorldGenLevel bounded,
 		final ChunkAccess chunk,
 		final ChunkGenerator generator,
 		final StructureManager structureManager,
+		final DomeSpec dome,
 		final WorldgenRandom random,
 		final long decorationSeed
 	) {
@@ -1173,9 +1453,489 @@ public final class BiomeDomeBuilder {
 			random.setFeatureSeed(decorationSeed, idx++, GenerationStep.Decoration.SURFACE_STRUCTURES.ordinal());
 			try {
 				start.placeInChunk(bounded, structureManager, generator, random, writableArea, chunkPos);
+				// Build natural Beardifier-style terrain foundation under any overhanging base of the structure
+				// so pillager outposts, huts, igloos, pyramids, camps, and dovecotes NEVER float in mid-air!
+				buildStructureFoundationInChunk(bounded, dome, start.getBoundingBox(), chunkPos);
 			} catch (RuntimeException ex) {
 				IndustrialReNew.LOGGER.debug("Skipped structure placement in ir:space dome: {}", ex.getMessage());
 			}
+		}
+	}
+
+	/**
+	 * Builds a natural terrain foundation & gentle sloped embankment beneath any overhanging blocks of a structure
+	 * within the current chunk (Beardifier equivalent for ir:space biome spheres).
+	 */
+	public static void buildStructureFoundationInChunk(
+		final WorldGenLevel level,
+		final DomeSpec dome,
+		final BoundingBox structureBox,
+		final ChunkPos chunkPos
+	) {
+		int minX = Math.max(chunkPos.getMinBlockX(), structureBox.minX());
+		int maxX = Math.min(chunkPos.getMaxBlockX(), structureBox.maxX());
+		int minZ = Math.max(chunkPos.getMinBlockZ(), structureBox.minZ());
+		int maxZ = Math.min(chunkPos.getMaxBlockZ(), structureBox.maxZ());
+		if (minX > maxX || minZ > maxZ) {
+			return;
+		}
+
+		SurfaceProfile prof = profileFor(dome.family());
+		BlockState topMat = prof.top().defaultBlockState();
+		BlockState fillerMat = prof.filler().defaultBlockState();
+		BlockState baseMat = prof.base().defaultBlockState();
+		int searchLowY = Math.max(level.getMinY() + 3, structureBox.minY());
+		int searchHighY = Math.min(level.getMaxY() - 3, Math.min(structureBox.maxY(), structureBox.minY() + 6));
+		int domeBottomY = Math.max(level.getMinY() + 2, dome.cy() - dome.radius() + 2);
+
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		for (int x = minX; x <= maxX; x++) {
+			for (int z = minZ; z <= maxZ; z++) {
+				// Find the lowest solid base block belonging to the structure in this column
+				int baseY = Integer.MIN_VALUE;
+				for (int y = searchLowY; y <= searchHighY; y++) {
+					BlockState st = level.getBlockState(cursor.set(x, y, z));
+					if (isSolidFoundationSupport(st)) {
+						baseY = y;
+						break;
+					}
+				}
+				if (baseY == Integer.MIN_VALUE) {
+					continue;
+				}
+				// Check whether the block directly under baseY is empty/water/non-solid (i.e. overhanging!)
+				BlockState directlyBelow = level.getBlockState(cursor.set(x, baseY - 1, z));
+				if (isSolidFoundationSupport(directlyBelow)) {
+					continue;
+				}
+				// Fill straight down until hitting existing solid terrain or the inner sphere floor
+				int filled = 0;
+				for (int y = baseY - 1; y >= domeBottomY && filled < 24; y--) {
+					cursor.set(x, y, z);
+					if (!insideInterior(dome, x, y, z, 1.45D)) {
+						break;
+					}
+					BlockState cur = level.getBlockState(cursor);
+					if (isSolidFoundationSupport(cur)) {
+						break;
+					}
+					BlockState mat = filled < 3 ? fillerMat : baseMat;
+					if (level.ensureCanWrite(cursor)) {
+						level.setBlock(cursor, mat, 2);
+					}
+					filled++;
+				}
+				// Add a gentle 1-block tapered natural skirt around outer overhang edges so the hill looks organic
+				if (filled >= 2) {
+					int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+					for (int[] d : dirs) {
+						int sx = x + d[0];
+						int sz = z + d[1];
+						if (sx >= structureBox.minX() && sx <= structureBox.maxX()
+							&& sz >= structureBox.minZ() && sz <= structureBox.maxZ()) {
+							continue;
+						}
+						int skirtTop = baseY - 2;
+						for (int y = skirtTop; y >= domeBottomY && (skirtTop - y) < 16; y--) {
+							cursor.set(sx, y, sz);
+							if (!insideInterior(dome, sx, y, sz, 1.45D)) {
+								break;
+							}
+							BlockState cur = level.getBlockState(cursor);
+							if (isSolidFoundationSupport(cur)) {
+								break;
+							}
+							BlockState skirtMat = (y == skirtTop) ? topMat : ((skirtTop - y) <= 3 ? fillerMat : baseMat);
+							if (level.ensureCanWrite(cursor)) {
+								level.setBlock(cursor, skirtMat, 2);
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	private static boolean isSolidFoundationSupport(final BlockState state) {
+		return !state.isAir()
+			&& !SpaceLightBlock.isSpaceLightState(state)
+			&& !state.is(Blocks.GLASS)
+			&& state.getFluidState().isEmpty()
+			&& state.isSolidRender();
+	}
+
+	/**
+	 * Ensures ocean spheres always display their own registered underwater vegetation (seagrass, kelp, coral reefs, sea pickles)
+	 * even when Minecraft's 400-block Overworld noise_based_count happens to be negative at the sphere's world coordinates.
+	 * Uses ONLY the ocean biome's own registered PlacedFeature -> Feature objects.
+	 */
+	private static void ensureOceanBiomeFeaturesInsideSphere(
+		final DomeBoundedWorldGenLevel bounded,
+		final ChunkGenerator generator,
+		final DomeSpec dome,
+		final Set<Holder<Biome>> chunkBiomes,
+		final int minX, final int maxX,
+		final int minZ, final int maxZ,
+		final WorldgenRandom random,
+		final long decorationSeed
+	) {
+		Registry<PlacedFeature> pfRegistry = bounded.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE);
+		List<PlacedFeature> underwaterFeatures = new ArrayList<>();
+		int vegStep = GenerationStep.Decoration.VEGETAL_DECORATION.ordinal();
+		for (Holder<Biome> b : chunkBiomes) {
+			List<HolderSet<PlacedFeature>> byStep = b.value().getGenerationSettings().features();
+			if (vegStep >= byStep.size()) {
+				continue;
+			}
+			for (Holder<PlacedFeature> pfHolder : byStep.get(vegStep)) {
+				Identifier key = pfHolder.unwrapKey().map(k -> k.identifier())
+					.orElseGet(() -> pfRegistry.getKey(pfHolder.value()));
+				if (key == null) {
+					continue;
+				}
+				String path = key.getPath();
+				if (path.contains("seagrass") || path.contains("kelp") || path.contains("warm_ocean") || path.contains("coral") || path.contains("sea_pickle")) {
+					underwaterFeatures.add(pfHolder.value());
+				}
+			}
+		}
+		if (underwaterFeatures.isEmpty()) {
+			return;
+		}
+
+		// Collect valid submerged seabed anchors (water block directly above solid seafloor)
+		List<BlockPos> seabedAnchors = new ArrayList<>();
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		for (int x = minX; x <= maxX; x += 2) {
+			for (int z = minZ; z <= maxZ; z += 2) {
+				int floorY = bounded.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, x, z);
+				if (floorY <= bounded.getMinY() + 2 || floorY >= dome.waterLevel()) {
+					continue;
+				}
+				cursor.set(x, floorY, z);
+				if (!bounded.isInsideWritableInterior(cursor)) {
+					continue;
+				}
+				if (bounded.getBlockState(cursor).is(Blocks.WATER)) {
+					seabedAnchors.add(cursor.immutable());
+				}
+			}
+		}
+		if (seabedAnchors.isEmpty()) {
+			return;
+		}
+
+		random.setFeatureSeed(decorationSeed, 773, vegStep);
+		int attempts = Math.min(20, seabedAnchors.size());
+		for (int i = 0; i < attempts; i++) {
+			BlockPos anchor = seabedAnchors.get(random.nextInt(seabedAnchors.size()));
+			PlacedFeature pf = underwaterFeatures.get(random.nextInt(underwaterFeatures.size()));
+			try {
+				pf.feature().value().place(bounded, generator, random, anchor);
+			} catch (RuntimeException ignored) {
+			}
+		}
+	}
+
+	private static boolean hasCarvedLushCaveUnderneath(
+		final DomeBoundedWorldGenLevel bounded,
+		final DomeSpec dome,
+		final int minX, final int maxX,
+		final int minZ, final int maxZ,
+		final @Nullable SpaceWorldgenContext ctx
+	) {
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		int botY = Math.max(bounded.getMinY() + 3, dome.cy() - dome.radius() + 3);
+		for (int x = minX + 2; x <= maxX; x += 4) {
+			for (int z = minZ + 2; z <= maxZ; z += 4) {
+				int surfY = estimateTerrainSurfaceY(dome, ctx, x, z);
+				int topCaveY = surfY - 8;
+				for (int y = botY; y <= topCaveY; y += 3) {
+					cursor.set(x, y, z);
+					if (!bounded.isInsideWritableInterior(cursor)) {
+						continue;
+					}
+					if (bounded.getBlockState(cursor).isAir() && bounded.getBiome(cursor).is(Biomes.LUSH_CAVES)) {
+						return true;
+					}
+				}
+			}
+		}
+		return false;
+	}
+
+	private static void ensureBasaltDeltasFeaturesInsideSphere(
+		final DomeBoundedWorldGenLevel bounded,
+		final ChunkGenerator generator,
+		final DomeSpec dome,
+		final Registry<PlacedFeature> pfRegistry,
+		final int minX, final int maxX,
+		final int minZ, final int maxZ,
+		final WorldgenRandom random,
+		final long decorationSeed
+	) {
+		PlacedFeature largeCols = pfRegistry.getValue(Identifier.withDefaultNamespace("large_basalt_columns"));
+		PlacedFeature smallCols = pfRegistry.getValue(Identifier.withDefaultNamespace("small_basalt_columns"));
+		PlacedFeature delta = pfRegistry.getValue(Identifier.withDefaultNamespace("delta"));
+		if (largeCols == null && smallCols == null && delta == null) {
+			return;
+		}
+		List<BlockPos> surfaceAnchors = new ArrayList<>();
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		for (int x = minX + 1; x <= maxX - 1; x += 3) {
+			for (int z = minZ + 1; z <= maxZ - 1; z += 3) {
+				int topY = bounded.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+				if (topY <= bounded.getMinY() + 3 || topY >= dome.cy() + dome.radius() - 6) {
+					continue;
+				}
+				cursor.set(x, topY, z);
+				if (!bounded.isInsideWritableInterior(cursor)) {
+					continue;
+				}
+				BlockState below = bounded.getBlockState(cursor.below());
+				if (below.is(Blocks.BASALT) || below.is(Blocks.BLACKSTONE) || below.is(Blocks.POLISHED_BASALT) || below.is(Blocks.MAGMA_BLOCK)) {
+					surfaceAnchors.add(cursor.immutable());
+				}
+			}
+		}
+		if (surfaceAnchors.isEmpty()) {
+			return;
+		}
+		random.setFeatureSeed(decorationSeed, 841, GenerationStep.Decoration.SURFACE_STRUCTURES.ordinal());
+		if (delta != null) {
+			int deltaTries = Math.min(6, surfaceAnchors.size());
+			for (int i = 0; i < deltaTries; i++) {
+				BlockPos anchor = surfaceAnchors.get(random.nextInt(surfaceAnchors.size()));
+				try {
+					delta.feature().value().place(bounded, generator, random, anchor);
+				} catch (RuntimeException ignored) {
+				}
+			}
+		}
+		if (largeCols != null) {
+			int largeTries = Math.min(3, surfaceAnchors.size());
+			for (int i = 0; i < largeTries; i++) {
+				BlockPos anchor = surfaceAnchors.get(random.nextInt(surfaceAnchors.size()));
+				try {
+					largeCols.feature().value().place(bounded, generator, random, anchor);
+				} catch (RuntimeException ignored) {
+				}
+			}
+		}
+		if (smallCols != null) {
+			int smallTries = Math.min(5, surfaceAnchors.size());
+			for (int i = 0; i < smallTries; i++) {
+				BlockPos anchor = surfaceAnchors.get(random.nextInt(surfaceAnchors.size()));
+				try {
+					smallCols.feature().value().place(bounded, generator, random, anchor);
+				} catch (RuntimeException ignored) {
+				}
+			}
+		}
+	}
+
+	private static void ensureEndChorusInsideSphere(
+		final DomeBoundedWorldGenLevel bounded,
+		final ChunkGenerator generator,
+		final DomeSpec dome,
+		final Registry<PlacedFeature> pfRegistry,
+		final int minX, final int maxX,
+		final int minZ, final int maxZ,
+		final WorldgenRandom random,
+		final long decorationSeed
+	) {
+		PlacedFeature chorus = pfRegistry.getValue(Identifier.withDefaultNamespace("chorus_plant"));
+		if (chorus == null) {
+			return;
+		}
+		List<BlockPos> anchors = new ArrayList<>();
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		for (int x = minX + 1; x <= maxX - 1; x += 2) {
+			for (int z = minZ + 1; z <= maxZ - 1; z += 2) {
+				int topY = bounded.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+				if (topY <= bounded.getMinY() + 3 || topY >= dome.cy() + dome.radius() - 6) {
+					continue;
+				}
+				cursor.set(x, topY, z);
+				if (!bounded.isInsideWritableInterior(cursor)) {
+					continue;
+				}
+				if (bounded.getBlockState(cursor).isAir() && bounded.getBlockState(cursor.below()).is(Blocks.END_STONE)) {
+					anchors.add(cursor.immutable());
+				}
+			}
+		}
+		if (anchors.isEmpty()) {
+			return;
+		}
+		random.setFeatureSeed(decorationSeed, 613, GenerationStep.Decoration.VEGETAL_DECORATION.ordinal());
+		String path = dome.biomeId().getPath();
+		int target = (path.contains("highlands") || path.contains("midlands")) ? 5 : 3;
+		int attempts = Math.min(target, anchors.size());
+		for (int i = 0; i < attempts; i++) {
+			BlockPos anchor = anchors.get(random.nextInt(anchors.size()));
+			try {
+				chorus.feature().value().place(bounded, generator, random, anchor);
+			} catch (RuntimeException ignored) {
+			}
+		}
+	}
+
+	private static void ensureCreakingHeartsInPaleGardenChunk(
+		final DomeBoundedWorldGenLevel bounded,
+		final DomeSpec dome,
+		final int minX, final int maxX,
+		final int minZ, final int maxZ,
+		final WorldgenRandom random
+	) {
+		int y0 = Math.max(bounded.getMinY() + 3, dome.cy() - dome.radius() + 3);
+		int y1 = Math.min(bounded.getMaxY() - 4, dome.cy() + dome.radius() - 3);
+		List<BlockPos> trunkCandidates = new ArrayList<>();
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		boolean alreadyHasHeart = false;
+
+		for (int x = minX; x <= maxX; x++) {
+			for (int z = minZ; z <= maxZ; z++) {
+				for (int y = y0; y <= y1; y++) {
+					cursor.set(x, y, z);
+					if (!bounded.isInsideWritableInterior(cursor)) {
+						continue;
+					}
+					BlockState st = bounded.getBlockState(cursor);
+					if (st.is(Blocks.CREAKING_HEART)) {
+						alreadyHasHeart = true;
+						if (st.getValue(CreakingHeartBlock.STATE) != CreakingHeartState.AWAKE) {
+							bounded.setBlock(cursor, st.setValue(CreakingHeartBlock.STATE, CreakingHeartState.AWAKE), 2);
+						}
+					} else if (st.is(Blocks.PALE_OAK_LOG)
+						&& bounded.getBlockState(cursor.above()).is(Blocks.PALE_OAK_LOG)
+						&& bounded.getBlockState(cursor.below()).is(Blocks.PALE_OAK_LOG)) {
+						trunkCandidates.add(cursor.immutable());
+					}
+				}
+			}
+		}
+
+		if (alreadyHasHeart || trunkCandidates.isEmpty()) {
+			return;
+		}
+		// Embed a natural AWAKE Creaking Heart inside a Pale Oak trunk (always in center chunk, ~65% in surrounding chunks)
+		boolean isCenterChunk = (dome.cx() >> 4) == (minX >> 4) && (dome.cz() >> 4) == (minZ >> 4);
+		if (!isCenterChunk && random.nextFloat() > 0.65F) {
+			return;
+		}
+		BlockPos chosen = trunkCandidates.get(random.nextInt(trunkCandidates.size()));
+		BlockState heartState = Blocks.CREAKING_HEART.defaultBlockState()
+			.setValue(CreakingHeartBlock.AXIS, Direction.Axis.Y)
+			.setValue(CreakingHeartBlock.NATURAL, true)
+			.setValue(CreakingHeartBlock.STATE, CreakingHeartState.AWAKE);
+		bounded.setBlock(chosen, heartState, 2);
+	}
+
+	private static final Identifier[] GIANT_NETHER_FOSSILS = {
+		Identifier.withDefaultNamespace("nether_fossils/fossil_1"),
+		Identifier.withDefaultNamespace("nether_fossils/fossil_6"),
+		Identifier.withDefaultNamespace("nether_fossils/fossil_7"),
+		Identifier.withDefaultNamespace("nether_fossils/fossil_9"),
+		Identifier.withDefaultNamespace("nether_fossils/fossil_11"),
+		Identifier.withDefaultNamespace("nether_fossils/fossil_13"),
+		Identifier.withDefaultNamespace("nether_fossils/fossil_14")
+	};
+
+	/**
+	 * Places 2-3 authentic vanilla giant Nether bone fossil templates (NetherFossilPieces) inside Soul Sand Valley
+	 * spheres when the sphere center chunk is decorated and no fossil structure already placed bone blocks there.
+	 */
+	private static void ensureSoulValleyFossilsInsideSphere(
+		final DomeBoundedWorldGenLevel bounded,
+		final ChunkAccess chunk,
+		final ChunkGenerator generator,
+		final StructureManager structureManager,
+		final DomeSpec dome,
+		final @Nullable SpaceWorldgenContext ctx,
+		final WorldgenRandom random,
+		final long decorationSeed
+	) {
+		ChunkPos chunkPos = chunk.getPos();
+		if ((dome.cx() >> 4) != chunkPos.x() || (dome.cz() >> 4) != chunkPos.z()) {
+			return;
+		}
+		var server = bounded.getServer();
+		if (server == null) {
+			return;
+		}
+		// Check if StructureStart placement already placed substantial bone blocks near the center of this sphere
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		int checkR = Math.min(14, dome.radius() - 3);
+		int existingBones = 0;
+		for (int dx = -checkR; dx <= checkR && existingBones < 12; dx += 2) {
+			for (int dz = -checkR; dz <= checkR && existingBones < 12; dz += 2) {
+				int surfY = estimateTerrainSurfaceY(dome, ctx, dome.cx() + dx, dome.cz() + dz);
+				for (int dy = 0; dy <= 10 && existingBones < 12; dy += 2) {
+					cursor.set(dome.cx() + dx, surfY + dy, dome.cz() + dz);
+					if (bounded.getBlockState(cursor).is(Blocks.BONE_BLOCK)) {
+						existingBones++;
+					}
+				}
+			}
+		}
+		if (existingBones >= 12) {
+			return;
+		}
+
+		var templateManager = server.getStructureTemplateManager();
+		int minWritableX = (chunkPos.x() - 1) << 4;
+		int maxWritableX = ((chunkPos.x() + 1) << 4) + 15;
+		int minWritableZ = (chunkPos.z() - 1) << 4;
+		int maxWritableZ = ((chunkPos.z() + 1) << 4) + 15;
+		int fossilCount = dome.showcase() ? 3 : 2;
+		int[][] offsets = dome.showcase()
+			? new int[][]{{0, 0}, {-9, -7}, {7, 6}}
+			: new int[][]{{0, 0}, {-6, 5}};
+
+		bounded.setStructureMode(true);
+		try {
+			random.setFeatureSeed(decorationSeed, 521, GenerationStep.Decoration.UNDERGROUND_DECORATION.ordinal());
+			for (int i = 0; i < fossilCount; i++) {
+				int targetX = Mth.clamp(dome.cx() + offsets[i][0], minWritableX + 7, maxWritableX - 7);
+				int targetZ = Mth.clamp(dome.cz() + offsets[i][1], minWritableZ + 7, maxWritableZ - 7);
+				int surfY = estimateTerrainSurfaceY(dome, ctx, targetX, targetZ);
+				Rotation rot = Rotation.getRandom(random);
+				Identifier templateId = GIANT_NETHER_FOSSILS[random.nextInt(GIANT_NETHER_FOSSILS.length)];
+				var templateOpt = templateManager.get(templateId);
+				if (templateOpt.isEmpty()) {
+					continue;
+				}
+				var template = templateOpt.get();
+				// Center the rotated template cleanly around (targetX, surfY, targetZ) so it never clips outside the 3x3 chunk region!
+				BlockPos approxOrigin = new BlockPos(targetX, Math.max(bounded.getMinY() + 3, surfY - 1), targetZ);
+				var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings()
+					.setRotation(rot)
+					.setMirror(net.minecraft.world.level.block.Mirror.NONE);
+				BoundingBox rawBox = template.getBoundingBox(settings, approxOrigin);
+				int shiftX = targetX - (rawBox.minX() + rawBox.maxX()) / 2;
+				int shiftZ = targetZ - (rawBox.minZ() + rawBox.maxZ()) / 2;
+				BlockPos anchor = new BlockPos(
+					Mth.clamp(approxOrigin.getX() + shiftX, minWritableX + 2, maxWritableX - 2),
+					approxOrigin.getY(),
+					Mth.clamp(approxOrigin.getZ() + shiftZ, minWritableZ + 2, maxWritableZ - 2)
+				);
+				if (!bounded.isInsideWritableInterior(anchor)) {
+					continue;
+				}
+				BoundingBox regionBox = new BoundingBox(
+					minWritableX, bounded.getMinY() + 2, minWritableZ,
+					maxWritableX, bounded.getMaxY() - 2, maxWritableZ
+				);
+				NetherFossilPieces.NetherFossilPiece piece = new NetherFossilPieces.NetherFossilPiece(
+					templateManager, templateId, anchor, rot
+				);
+				piece.postProcess(bounded, structureManager, generator, random, regionBox, chunkPos, anchor);
+			}
+		} catch (RuntimeException ex) {
+			IndustrialReNew.LOGGER.warn("Skipped Soul Sand Valley fossil fallback: {}", ex.getMessage());
+		} finally {
+			bounded.setStructureMode(false);
 		}
 	}
 
@@ -1184,6 +1944,7 @@ public final class BiomeDomeBuilder {
 		final ChunkGenerator generator,
 		final DomeSpec dome,
 		final Set<Holder<Biome>> chunkBiomes,
+		final Registry<PlacedFeature> pfRegistry,
 		final int minX, final int maxX,
 		final int minZ, final int maxZ,
 		final WorldgenRandom random,
@@ -1204,6 +1965,12 @@ public final class BiomeDomeBuilder {
 			for (int stepIdx : caveSteps) {
 				if (stepIdx < byStep.size()) {
 					for (Holder<PlacedFeature> pf : byStep.get(stepIdx)) {
+						Identifier key = pf.unwrapKey().map(k -> k.identifier())
+							.orElseGet(() -> pfRegistry.getKey(pf.value()));
+						// Never spam surface rooted_azalea_tree from the underground cave anchor decorator!
+						if (key != null && key.getPath().contains("azalea_tree")) {
+							continue;
+						}
 						cavePlaced.add(pf.value());
 					}
 				}
@@ -1302,21 +2069,37 @@ public final class BiomeDomeBuilder {
 	}
 
 	/**
-	 * Populates initial dome wildlife strictly following standard Minecraft mob spawn rules:
+	 * Populates initial dome wildlife evenly across all biomes strictly following standard Minecraft mob spawn rules:
+	 * - Target count is balanced consistently by sphere size (4..6 standard, 7..10 showcase) and respects existing mobs.
 	 * - Reads ONLY the actual biome's registered MobSpawnSettings at each spawn position (including multi-noise ocean & cave sub-biomes).
 	 * - Enforces SpawnPlacements.isSpawnPositionOk + SpawnPlacements.checkSpawnRules (biome tags, ground tags, water/air, height, light).
 	 * - Monsters ONLY spawn where block light <= monsterSpawnBlockLightLimit (dark caves / dark underground), never on lit surfaces or bright oceans.
 	 */
 	public static int populateDomeMobs(final ServerLevel level, final DomeSpec dome) {
 		RandomSource random = level.getRandom();
-		int desired = dome.showcase()
-			? (isOceanFamily(dome.family()) ? (7 + random.nextInt(5)) : (5 + random.nextInt(4)))
-			: (isOceanFamily(dome.family()) ? (4 + random.nextInt(3)) : (3 + random.nextInt(3)));
+		int r = dome.radius();
+		net.minecraft.world.phys.AABB domeBox = new net.minecraft.world.phys.AABB(
+			dome.cx() - r, dome.cy() - r, dome.cz() - r,
+			dome.cx() + r, dome.cy() + r, dome.cz() + r
+		);
+		int existingMobs = level.getEntitiesOfClass(Mob.class, domeBox, Mob::isAlive).size();
+		int targetTotal = dome.showcase()
+			? (7 + random.nextInt(4))  // 7..10 balanced mobs for grand showcase spheres
+			: (4 + random.nextInt(3)); // 4..6 balanced mobs for standard spheres
+		int desired = Math.max(0, targetTotal - existingMobs);
+		if (desired == 0) {
+			return 0;
+		}
 
 		int spawned = 0;
-		int maxTries = desired * 18;
-		int span = Math.max(4, dome.radius() - 4);
+		// Pale Garden spheres: awaken natural Creaking Hearts and spawn linked Creakings!
+		if (dome.family() == Family.PALE_GARDEN) {
+			spawned += populatePaleGardenCreakings(level, dome, domeBox);
+		}
+		int maxTries = desired * 36;
+		int span = Math.max(4, r - 4);
 		int monsterLightLimit = level.dimensionType().monsterSpawnBlockLightLimit();
+		boolean netherOrEnd = isNetherOrEndFamily(dome.family());
 
 		for (int attempt = 0; attempt < maxTries && spawned < desired; attempt++) {
 			int x = dome.cx() + random.nextInt(span * 2 + 1) - span;
@@ -1326,8 +2109,8 @@ public final class BiomeDomeBuilder {
 				continue;
 			}
 
-			int topY = Math.min(level.getMaxY() - 3, dome.cy() + dome.radius() - 3);
-			int botY = Math.max(level.getMinY() + 3, dome.cy() - dome.radius() + 3);
+			int topY = Math.min(level.getMaxY() - 3, dome.cy() + r - 3);
+			int botY = Math.max(level.getMinY() + 3, dome.cy() - r + 3);
 			int y = findCandidateSpawnY(level, dome, x, z, botY, topY, random);
 			if (y == Integer.MIN_VALUE) {
 				continue;
@@ -1354,6 +2137,11 @@ public final class BiomeDomeBuilder {
 					MobCategory.AXOLOTLS,
 					MobCategory.UNDERGROUND_WATER_CREATURE
 				};
+			} else if (netherOrEnd) {
+				categories = new MobCategory[]{
+					MobCategory.CREATURE,
+					MobCategory.MONSTER
+				};
 			} else if (blockLight <= monsterLightLimit && (isCaveFamily(dome.family()) || isCaveBiome(dome.biomeId()) || !level.canSeeSky(pos))) {
 				categories = new MobCategory[]{
 					MobCategory.MONSTER,
@@ -1373,7 +2161,8 @@ public final class BiomeDomeBuilder {
 			}
 
 			// Enforce authentic Minecraft spawn placement & spawn rules (height, light, biome tags, block tags!)
-			EntitySpawnReason reason = chosen.getCategory() == MobCategory.MONSTER
+			boolean isNetherMobInNetherDome = netherOrEnd && chosen.getCategory() == MobCategory.MONSTER;
+			EntitySpawnReason reason = (chosen.getCategory() == MobCategory.MONSTER && !isNetherMobInNetherDome)
 				? EntitySpawnReason.NATURAL
 				: EntitySpawnReason.CHUNK_GENERATION;
 			if (!SpawnPlacements.isSpawnPositionOk(chosen, level, pos)) {
@@ -1382,7 +2171,7 @@ public final class BiomeDomeBuilder {
 			if (!SpawnPlacements.checkSpawnRules(chosen, level, reason, pos, random)) {
 				continue;
 			}
-			if (chosen.getCategory() == MobCategory.MONSTER && blockLight > monsterLightLimit) {
+			if (chosen.getCategory() == MobCategory.MONSTER && !isNetherMobInNetherDome && blockLight > monsterLightLimit) {
 				continue;
 			}
 
@@ -1485,5 +2274,78 @@ public final class BiomeDomeBuilder {
 			mob.setPersistenceRequired();
 		}
 		return level.addFreshEntity(mob);
+	}
+
+	/**
+	 * Spawns authentic heart-bound Creakings inside Pale Garden spheres linked to natural CreakingHeartBlockEntities.
+	 */
+	private static int populatePaleGardenCreakings(
+		final ServerLevel level,
+		final DomeSpec dome,
+		final net.minecraft.world.phys.AABB domeBox
+	) {
+		int existingCreakings = level.getEntitiesOfClass(Creaking.class, domeBox, Creaking::isAlive).size();
+		int targetCreakings = dome.showcase() ? 3 : 2;
+		if (existingCreakings >= targetCreakings) {
+			return 0;
+		}
+		int r = dome.radius();
+		int x0 = dome.cx() - r + 2;
+		int x1 = dome.cx() + r - 2;
+		int z0 = dome.cz() - r + 2;
+		int z1 = dome.cz() + r - 2;
+		int y0 = Math.max(level.getMinY() + 3, dome.cy() - r + 2);
+		int y1 = Math.min(level.getMaxY() - 3, dome.cy() + r - 2);
+
+		List<BlockPos> heartPositions = new ArrayList<>();
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		for (int x = x0; x <= x1; x++) {
+			for (int z = z0; z <= z1; z++) {
+				if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) {
+					continue;
+				}
+				for (int y = y0; y <= y1; y++) {
+					if (!insideInterior(dome, x, y, z, 2.0D)) {
+						continue;
+					}
+					cursor.set(x, y, z);
+					if (level.getBlockState(cursor).is(Blocks.CREAKING_HEART)) {
+						heartPositions.add(cursor.immutable());
+					}
+				}
+			}
+		}
+
+		int spawned = 0;
+		for (BlockPos heartPos : heartPositions) {
+			if (existingCreakings + spawned >= targetCreakings) {
+				break;
+			}
+			BlockState heartState = level.getBlockState(heartPos);
+			if (heartState.is(Blocks.CREAKING_HEART) && heartState.getValue(CreakingHeartBlock.STATE) != CreakingHeartState.AWAKE) {
+				level.setBlockAndUpdate(heartPos, heartState.setValue(CreakingHeartBlock.STATE, CreakingHeartState.AWAKE));
+			}
+			if (!(level.getBlockEntity(heartPos) instanceof CreakingHeartBlockEntity heartBe)) {
+				continue;
+			}
+			var spawnedOpt = SpawnUtil.trySpawnMob(
+				EntityTypes.CREAKING,
+				EntitySpawnReason.SPAWNER,
+				level,
+				heartPos,
+				8,
+				12,
+				6,
+				SpawnUtil.Strategy.ON_TOP_OF_COLLIDER_NO_LEAVES,
+				true
+			);
+			if (spawnedOpt.isPresent()) {
+				Creaking creaking = spawnedOpt.get();
+				creaking.setHomePos(heartPos);
+				heartBe.setCreakingInfo(creaking);
+				spawned++;
+			}
+		}
+		return spawned;
 	}
 }

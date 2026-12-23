@@ -7,6 +7,10 @@ base {
 	archivesName = project.archives_base_name
 }
 
+tasks.withType(org.gradle.api.tasks.bundling.AbstractArchiveTask).configureEach {
+	archiveVersion = ''
+}
+
 repositories {
 	maven {
 		name = "BlameJared Maven"

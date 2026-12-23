@@ -50,6 +50,7 @@ public final class SpaceConfig {
 	public boolean enableBiomeCarvers = true;
 	public boolean enableUndergroundCavesInLargeDomes = true;
 	public boolean enableDomeStructures = true;
+	public double domeStructureChance = 0.55D;
 
 	public boolean requireGlassHelmetInSpace = true;
 	public int maxRoomHeight = 5;
@@ -105,6 +106,7 @@ public final class SpaceConfig {
 		instance.domeLightUnderwaterMinLevel = Math.max(0, Math.min(instance.domeLightUnderwaterMaxLevel, instance.domeLightUnderwaterMinLevel));
 
 		instance.maxRoomHeight = Math.max(3, Math.min(12, instance.maxRoomHeight));
+		instance.domeStructureChance = Math.max(0.0D, Math.min(1.0D, instance.domeStructureChance));
 		instance.blackHolePullRadius = Math.max(4, Math.min(28, instance.blackHolePullRadius));
 		instance.spaceGravityMultiplier = Math.max(0.10D, Math.min(1.0D, instance.spaceGravityMultiplier));
 	}

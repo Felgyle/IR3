@@ -9,6 +9,7 @@
     { "id": "minecraft:swamp_hut", "required": false },
     { "id": "minecraft:desert_pyramid", "required": false },
     { "id": "minecraft:jungle_pyramid", "required": false },
+    { "id": "minecraft:pillager_outpost", "required": false },
     { "id": "minecraft:ocean_ruin_cold", "required": false },
     { "id": "minecraft:ocean_ruin_warm", "required": false },
     { "id": "minecraft:shipwreck", "required": false },
@@ -18,6 +19,10 @@
     { "id": "minecraft:ruined_portal_jungle", "required": false },
     { "id": "minecraft:ruined_portal_swamp", "required": false },
     { "id": "minecraft:ruined_portal_ocean", "required": false },
-    { "id": "minecraft:nether_fossil", "required": false }
+    { "id": "minecraft:ruined_portal_mountain", "required": false },
+    { "id": "minecraft:ruined_portal_nether", "required": false },
+    { "id": "minecraft:nether_fossil", "required": false },
+    { "id": "minecraft:abandoned_camp", "required": false },
+    { "id": "minecraft:trail_ruins", "required": false }
   ]
 }

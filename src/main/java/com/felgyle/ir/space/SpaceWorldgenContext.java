@@ -215,17 +215,7 @@ public final class SpaceWorldgenContext {
 			full,
 			0.0F
 		);
-		// Deep Dark: deepest depth, low erosion (beneath high peaks/deep chambers)
-		addParam(
-			entries, biomes, Biomes.DEEP_DARK,
-			full,
-			full,
-			full,
-			Climate.Parameter.span(-1.0F, -0.375F),
-			Climate.Parameter.span(0.62F, 1.10F),
-			full,
-			0.0F
-		);
+		// NOTE: Deep Dark is intentionally excluded from general underground caves so Sculk ONLY spawns inside deep_dark spheres!
 
 		return entries.isEmpty() ? null : new Climate.ParameterList<>(entries);
 	}
@@ -263,66 +253,75 @@ public final class SpaceWorldgenContext {
 		return this.spaceCaveCarvers;
 	}
 
+	// Noise samplers scaled to sphere-appropriate wavelengths (compensating for MC's base_octave -6..-9!)
 	public float sampleContinentalness(final double x, final double z) {
-		return this.continentalnessNoise.get(x * 0.25D, 0.0D, z * 0.25D);
+		return this.continentalnessNoise.get(x * 8.0D, 0.0D, z * 8.0D);
 	}
 
 	public float sampleErosion(final double x, final double z) {
-		return this.erosionNoise.get(x * 0.25D, 0.0D, z * 0.25D);
+		return this.erosionNoise.get(x * 10.0D, 0.0D, z * 10.0D);
 	}
 
 	public float sampleRidge(final double x, final double z) {
-		return this.ridgeNoise.get(x * 0.25D, 0.0D, z * 0.25D);
+		return this.ridgeNoise.get(x * 3.5D, 0.0D, z * 3.5D);
 	}
 
 	public float sampleTemperature(final double x, final double z) {
-		return this.temperatureNoise.get(x * 0.25D, 0.0D, z * 0.25D);
+		return this.temperatureNoise.get(x * 6.0D, 0.0D, z * 6.0D);
 	}
 
 	public float sampleVegetation(final double x, final double z) {
-		return this.vegetationNoise.get(x * 0.25D, 0.0D, z * 0.25D);
+		return this.vegetationNoise.get(x * 6.0D, 0.0D, z * 6.0D);
 	}
 
 	public float sampleSurface(final double x, final double z) {
-		return this.surfaceNoise.get(x, 0.0D, z);
+		return this.surfaceNoise.get(x * 2.2D, 0.0D, z * 2.2D);
+	}
+
+	/**
+	 * Alias-free smooth low-frequency Minecraft NormalNoise (wavelengths ~16..64 blocks)
+	 * for organic river meanders and gently sloping riverbanks without single-block spikes.
+	 */
+	public float sampleSmoothTerrain(final double x, final double z) {
+		return this.surfaceNoise.get(x * 1.0D, 0.0D, z * 1.0D);
 	}
 
 	public float sampleSurfaceSecondary(final double x, final double z) {
-		return this.surfaceSecondaryNoise.get(x, 0.0D, z);
+		return this.surfaceSecondaryNoise.get(x * 4.5D, 0.0D, z * 4.5D);
 	}
 
 	public float sampleClayBandsOffset(final double x, final double z) {
-		return this.clayBandsOffsetNoise.get(x, 0.0D, z);
+		return this.clayBandsOffsetNoise.get(x * 1.8D, 0.0D, z * 1.8D);
 	}
 
 	public float sampleIcebergSurface(final double x, final double z) {
-		return this.icebergSurfaceNoise.get(x, 0.0D, z);
+		return this.icebergSurfaceNoise.get(x * 2.5D, 0.0D, z * 2.5D);
 	}
 
 	public float sampleCaveCheese(final double x, final double y, final double z) {
-		return this.caveCheeseNoise.get(x, y * 1.5D, z);
+		return this.caveCheeseNoise.get(x * 8.0D, y * 10.0D, z * 8.0D);
 	}
 
 	public float sampleCaveEntrance(final double x, final double y, final double z) {
-		return this.caveEntranceNoise.get(x * 0.75D, y * 0.5D, z * 0.75D);
+		return this.caveEntranceNoise.get(x * 5.0D, y * 4.0D, z * 5.0D);
 	}
 
 	public float sampleSpaghetti3D(final double x, final double y, final double z) {
-		float s1 = Math.abs(this.spaghetti1Noise.get(x * 2.0D, y, z * 2.0D));
-		float s2 = Math.abs(this.spaghetti2Noise.get(x * 2.0D, y, z * 2.0D));
+		float s1 = Math.abs(this.spaghetti1Noise.get(x * 4.5D, y * 3.5D, z * 4.5D));
+		float s2 = Math.abs(this.spaghetti2Noise.get(x * 4.5D, y * 3.5D, z * 4.5D));
 		return Math.max(s1, s2);
 	}
 
 	public float sampleAquiferFloodedness(final double x, final double y, final double z) {
-		return this.aquiferFloodednessNoise.get(x, y * 0.67D, z);
+		return this.aquiferFloodednessNoise.get(x * 4.0D, y * 3.0D, z * 4.0D);
 	}
 
 	public float sampleAquiferLava(final double x, final double y, final double z) {
-		return this.aquiferLavaNoise.get(x, y, z);
+		return this.aquiferLavaNoise.get(x * 4.0D, y * 4.0D, z * 4.0D);
 	}
 
 	public float sampleAquiferBarrier(final double x, final double y, final double z) {
-		return this.aquiferBarrierNoise.get(x, y * 0.5D, z);
+		return this.aquiferBarrierNoise.get(x * 4.0D, y * 3.0D, z * 4.0D);
 	}
 
 	/**
@@ -358,17 +357,17 @@ public final class SpaceWorldgenContext {
 
 		// Real multi-noise perturbation anchored to this ocean dome's climate & bathymetry:
 		// center basin has deeper continentalness; outer shelf rises toward shallow ocean.
-		float contNoise = this.sampleContinentalness(wx * 0.028D, wz * 0.028D) * 0.22F;
+		float contNoise = this.sampleContinentalness(wx, wz) * 0.22F;
 		boolean primaryDeep = dome.biomeId().getPath().startsWith("deep_");
 		float baseCont = primaryDeep ? -0.64F : -0.36F;
 		float radialLift = (float) ((radial - 0.45D) * 0.32D);
 		float continentalness = Mth.clamp(baseCont + radialLift + contNoise, -1.0F, -0.20F);
 
-		float temp = Mth.clamp(baseTemp + this.sampleTemperature(wx * 0.015D, wz * 0.015D) * 0.14F, -1.0F, 1.0F);
-		float humidity = Mth.clamp(this.sampleVegetation(wx * 0.02D, wz * 0.02D), -1.0F, 1.0F);
-		float erosion = Mth.clamp(this.sampleErosion(wx * 0.02D, wz * 0.02D), -1.0F, 1.0F);
+		float temp = Mth.clamp(baseTemp + this.sampleTemperature(wx, wz) * 0.14F, -1.0F, 1.0F);
+		float humidity = Mth.clamp(this.sampleVegetation(wx, wz), -1.0F, 1.0F);
+		float erosion = Mth.clamp(this.sampleErosion(wx, wz), -1.0F, 1.0F);
 		float depth = Mth.clamp((float) (dome.cy() - wy) / Math.max(1.0F, dome.radius()), -0.2F, 0.45F);
-		float weirdness = Mth.clamp(this.sampleRidge(wx * 0.02D, wz * 0.02D), -1.0F, 1.0F);
+		float weirdness = Mth.clamp(this.sampleRidge(wx, wz), -1.0F, 1.0F);
 
 		return this.oceanMultiNoise.findValue(Climate.target(temp, humidity, continentalness, erosion, depth, weirdness));
 	}
@@ -376,6 +375,7 @@ public final class SpaceWorldgenContext {
 	/**
 	 * Resolves underground cave biomes inside large terrestrial spheres using real multi-noise cave parameters
 	 * (depth, humidity, continentalness, erosion).
+	 * Lush Caves only appear beneath genuinely humid/temperate Overworld biomes (never Pale Garden, deserts, badlands, or snowy biomes).
 	 */
 	public @Nullable Holder<Biome> resolveUndergroundCaveBiome(
 		final BiomeDomeBuilder.DomeSpec dome,
@@ -387,11 +387,26 @@ public final class SpaceWorldgenContext {
 		if (this.caveMultiNoise == null || depthNormalized < 0.25F) {
 			return null;
 		}
-		float temp = Mth.clamp(this.sampleTemperature(wx * 0.018D, wz * 0.018D), -1.0F, 1.0F);
-		float humidity = Mth.clamp(this.sampleVegetation(wx * 0.022D, wz * 0.022D), -1.0F, 1.0F);
-		float continentalness = Mth.clamp(this.sampleContinentalness(wx * 0.022D, wz * 0.022D), -1.0F, 1.0F);
-		float erosion = Mth.clamp(this.sampleErosion(wx * 0.022D, wz * 0.022D), -1.0F, 1.0F);
-		float weirdness = Mth.clamp(this.sampleRidge(wx * 0.022D, wz * 0.022D), -1.0F, 1.0F);
-		return this.caveMultiNoise.findValue(Climate.target(temp, humidity, continentalness, erosion, depthNormalized, weirdness));
+		if (dome.family() == BiomeDomeBuilder.Family.PALE_GARDEN) {
+			return null;
+		}
+		float temp = Mth.clamp(this.sampleTemperature(wx, wz), -1.0F, 1.0F);
+		float humidity = Mth.clamp(this.sampleVegetation(wx, wz), -1.0F, 1.0F);
+		float continentalness = Mth.clamp(this.sampleContinentalness(wx, wz), -1.0F, 1.0F);
+		float erosion = Mth.clamp(this.sampleErosion(wx, wz), -1.0F, 1.0F);
+		float weirdness = Mth.clamp(this.sampleRidge(wx, wz), -1.0F, 1.0F);
+		Holder<Biome> resolved = this.caveMultiNoise.findValue(Climate.target(temp, humidity, continentalness, erosion, depthNormalized, weirdness));
+		if (resolved.is(Biomes.LUSH_CAVES) && !allowsUndergroundLushCaves(dome.family())) {
+			// Fall back to dripstone caves for arid/cold/pale/rocky biomes so lush caves & azalea never intrude
+			return this.caveMultiNoise.findValue(Climate.target(temp, -0.6F, 0.55F, erosion, depthNormalized, weirdness));
+		}
+		return resolved;
+	}
+
+	private static boolean allowsUndergroundLushCaves(final BiomeDomeBuilder.Family f) {
+		return switch (f) {
+			case LUSH_CAVES, JUNGLE, BAMBOO_JUNGLE, SWAMP, MANGROVE, FOREST, FLOWER_FOREST, BIRCH, DARK_FOREST, MEADOW -> true;
+			default -> false;
+		};
 	}
 }

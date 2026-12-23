@@ -1,5 +1,7 @@
 package com.felgyle.ir.space;
 
+import com.felgyle.ir.world.level.block.PebbleBlock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -11,6 +13,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.attribute.EnvironmentAttributeReader;
@@ -18,6 +22,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
@@ -33,9 +38,11 @@ import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -44,29 +51,235 @@ import net.minecraft.world.ticks.LevelTickAccess;
 import org.jspecify.annotations.Nullable;
 
 /**
- * WorldGenLevel wrapper scoped strictly to the interior of a Glass Biome Sphere.
- * - Clips all feature/structure block placements to inside the glass shell (dist <= radius - 1.45)
- *   and outside the starter station protection zone so glass shells stay intact and nothing leaks into space.
- * - Computes interior heightmaps skipping the outer glass roof and space_light_* blocks so real vanilla
- *   and modded PlacedFeatures (trees, flora, coral, kelp, seagrass, structures) land cleanly on interior terrain.
- * - Exposes the dome's actual waterLevel via getSeaLevel().
+ * WorldGenLevel wrapper scoped strictly to the interior of a Glass Biome Sphere AND the
+ * currently loaded 3x3 WorldGenRegion window around the decorating chunk.
+ * - Clips all feature/structure block placements to inside the glass shell (dist <= radius - 1.45),
+ *   inside WorldGenRegion's writable zone, and outside the starter station protection zone.
+ * - Guards all block/fluid/biome/height reads so features with wide offsets (e.g. seagrass -7..7,
+ *   trees, coral) NEVER trigger WorldGenRegion "Exception generating new chunk" out-of-bounds crashes.
+ * - Computes interior heightmaps skipping the outer glass roof, space_light_* blocks, and frozen-ocean
+ *   surface ice (for OCEAN_FLOOR queries) so vanilla & modded PlacedFeatures land cleanly on interior terrain.
  */
 public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 	private final WorldGenLevel delegate;
 	private final BiomeDomeBuilder.DomeSpec dome;
+	private final int centerChunkX;
+	private final int centerChunkZ;
+	private final int minRegionBlockX;
+	private final int maxRegionBlockX;
+	private final int minRegionBlockZ;
+	private final int maxRegionBlockZ;
 	private final double maxInteriorRadiusSq;
+	private final double maxTreeTrunkRadiusSq;
+	private final double maxTreeCanopyRadiusSq;
+	private final BiomeManager safeBiomeManager;
+	private final boolean allowSculk;
+	private final boolean allowAzalea;
+	private final boolean allowTrees;
+	private final boolean allowPebbles;
+	private final List<BoundingBox> structureExclusionBoxes = new ArrayList<>();
+	private boolean structureMode = false;
+	private boolean treePlacementMode = false;
 
-	public DomeBoundedWorldGenLevel(final WorldGenLevel delegate, final BiomeDomeBuilder.DomeSpec dome) {
+	public DomeBoundedWorldGenLevel(
+		final WorldGenLevel delegate,
+		final ChunkPos centerChunk,
+		final BiomeDomeBuilder.DomeSpec dome
+	) {
 		this.delegate = delegate;
 		this.dome = dome;
+		this.centerChunkX = centerChunk.x();
+		this.centerChunkZ = centerChunk.z();
+		this.minRegionBlockX = (this.centerChunkX - 1) << 4;
+		this.maxRegionBlockX = ((this.centerChunkX + 1) << 4) + 15;
+		this.minRegionBlockZ = (this.centerChunkZ - 1) << 4;
+		this.maxRegionBlockZ = ((this.centerChunkZ + 1) << 4) + 15;
 		double innerLimit = Math.max(2.0D, dome.radius() - 1.45D);
+		double trunkLimit = Math.max(2.0D, dome.radius() - 3.6D);
+		double canopyLimit = Math.max(2.0D, dome.radius() - 2.35D);
 		this.maxInteriorRadiusSq = innerLimit * innerLimit;
+		this.maxTreeTrunkRadiusSq = trunkLimit * trunkLimit;
+		this.maxTreeCanopyRadiusSq = canopyLimit * canopyLimit;
+		this.safeBiomeManager = new BiomeManager(this, BiomeManager.obfuscateSeed(delegate.getSeed()));
+		this.allowSculk = dome.family() == BiomeDomeBuilder.Family.DEEP_DARK
+			|| dome.biomeId().getPath().contains("deep_dark");
+		this.allowTrees = dome.family() != BiomeDomeBuilder.Family.MUSHROOM
+			&& !dome.biomeId().getPath().contains("mushroom");
+		this.allowAzalea = this.allowTrees
+			&& dome.family() != BiomeDomeBuilder.Family.PALE_GARDEN
+			&& !dome.biomeId().getPath().contains("pale_garden");
+		this.allowPebbles = isPebbleFriendlyFamily(dome.family());
+	}
+
+	private static boolean isPebbleFriendlyFamily(final BiomeDomeBuilder.Family f) {
+		return switch (f) {
+			case RIVER, BEACH, STONY_SHORE, TAIGA, OLD_TAIGA, PLAINS, MEADOW, FOREST, BIRCH,
+				LUSH_CAVES, DRIPSTONE_CAVES -> true;
+			default -> false;
+		};
+	}
+
+	public void setStructureMode(final boolean structureMode) {
+		this.structureMode = structureMode;
+	}
+
+	public void setTreePlacementMode(final boolean treePlacementMode) {
+		this.treePlacementMode = treePlacementMode;
+	}
+
+	public void addStructureExclusionBox(final BoundingBox box) {
+		this.structureExclusionBoxes.add(box);
+	}
+
+	public boolean isAllowPebbles() {
+		return this.allowPebbles;
+	}
+
+	public boolean isAllowTrees() {
+		return this.allowTrees;
+	}
+
+	public boolean isInsideAnyStructureBox(final int x, final int y, final int z) {
+		for (BoundingBox bb : this.structureExclusionBoxes) {
+			if (x >= bb.minX() && x <= bb.maxX()
+				&& y >= bb.minY() && y <= bb.maxY()
+				&& z >= bb.minZ() && z <= bb.maxZ()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	public boolean isHorizontallyInsideAnyStructureBox(final int x, final int z, final int extraPad) {
+		for (BoundingBox bb : this.structureExclusionBoxes) {
+			if (x >= bb.minX() - extraPad && x <= bb.maxX() + extraPad
+				&& z >= bb.minZ() - extraPad && z <= bb.maxZ() + extraPad) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static boolean isSculkBlock(final BlockState state) {
+		return state.is(Blocks.SCULK)
+			|| state.is(Blocks.SCULK_VEIN)
+			|| state.is(Blocks.SCULK_CATALYST)
+			|| state.is(Blocks.SCULK_SENSOR)
+			|| state.is(Blocks.CALIBRATED_SCULK_SENSOR)
+			|| state.is(Blocks.SCULK_SHRIEKER);
+	}
+
+	private static boolean isAzaleaBlock(final BlockState state) {
+		return state.is(Blocks.AZALEA)
+			|| state.is(Blocks.FLOWERING_AZALEA)
+			|| state.is(Blocks.AZALEA_LEAVES)
+			|| state.is(Blocks.FLOWERING_AZALEA_LEAVES);
+	}
+
+	private static boolean isTreeBlock(final BlockState state) {
+		return state.is(BlockTags.LOGS)
+			|| state.is(BlockTags.LEAVES)
+			|| state.is(BlockTags.SAPLINGS);
+	}
+
+	private static boolean isStructureOrManmadeBlock(final BlockState state) {
+		return state.is(BlockTags.PLANKS)
+			|| state.is(BlockTags.WOODEN_STAIRS)
+			|| state.is(BlockTags.WOODEN_SLABS)
+			|| state.is(BlockTags.WOODEN_FENCES)
+			|| state.is(BlockTags.FENCE_GATES)
+			|| state.is(BlockTags.STAIRS)
+			|| state.is(BlockTags.SLABS)
+			|| state.is(BlockTags.WALLS)
+			|| state.is(BlockTags.STONE_BRICKS)
+			|| state.is(BlockTags.WOOL)
+			|| state.is(Blocks.COBBLESTONE)
+			|| state.is(Blocks.MOSSY_COBBLESTONE)
+			|| state.is(Blocks.BRICKS)
+			|| state.is(Blocks.CHISELED_SANDSTONE)
+			|| state.is(Blocks.CUT_SANDSTONE)
+			|| state.is(Blocks.IRON_BARS)
+			|| state.is(Blocks.CRAFTING_TABLE)
+			|| state.is(Blocks.CHEST)
+			|| state.is(Blocks.BARREL)
+			|| state.is(Blocks.HAY_BLOCK);
+	}
+
+	private static boolean isNaturalSoilForTrees(final BlockState state) {
+		return state.is(BlockTags.DIRT)
+			|| state.is(Blocks.GRASS_BLOCK)
+			|| state.is(Blocks.DIRT)
+			|| state.is(Blocks.COARSE_DIRT)
+			|| state.is(Blocks.PODZOL)
+			|| state.is(Blocks.ROOTED_DIRT)
+			|| state.is(Blocks.MUD)
+			|| state.is(Blocks.MUDDY_MANGROVE_ROOTS)
+			|| state.is(Blocks.MOSS_BLOCK)
+			|| state.is(Blocks.MYCELIUM)
+			|| state.is(Blocks.SNOW_BLOCK)
+			|| state.is(Blocks.POWDER_SNOW)
+			|| state.is(Blocks.CRIMSON_NYLIUM)
+			|| state.is(Blocks.WARPED_NYLIUM)
+			|| state.is(Blocks.END_STONE);
+	}
+
+	private static boolean isCanopyBlock(final BlockState state) {
+		return state.is(BlockTags.LEAVES)
+			|| state.is(BlockTags.LOGS)
+			|| state.is(Blocks.MUSHROOM_STEM)
+			|| state.is(Blocks.RED_MUSHROOM_BLOCK)
+			|| state.is(Blocks.BROWN_MUSHROOM_BLOCK)
+			|| state.is(Blocks.NETHER_WART_BLOCK)
+			|| state.is(Blocks.WARPED_WART_BLOCK)
+			|| state.is(Blocks.SHROOMLIGHT)
+			|| state.is(Blocks.MANGROVE_ROOTS);
+	}
+
+	private static boolean isLooseSoilBlock(final BlockState state) {
+		return state.is(Blocks.DIRT)
+			|| state.is(Blocks.GRASS_BLOCK)
+			|| state.is(Blocks.COARSE_DIRT)
+			|| state.is(Blocks.PODZOL)
+			|| state.is(Blocks.ROOTED_DIRT)
+			|| state.is(Blocks.SAND)
+			|| state.is(Blocks.RED_SAND)
+			|| state.is(Blocks.GRAVEL)
+			|| state.is(Blocks.CLAY)
+			|| state.is(Blocks.MUD)
+			|| state.is(Blocks.MOSS_BLOCK);
+	}
+
+	private static boolean isGroundFloraBlock(final BlockState state) {
+		return state.is(BlockTags.FLOWERS)
+			|| state.is(BlockTags.SMALL_FLOWERS)
+			|| state.is(Blocks.SHORT_GRASS)
+			|| state.is(Blocks.TALL_GRASS)
+			|| state.is(Blocks.FERN)
+			|| state.is(Blocks.LARGE_FERN)
+			|| state.is(Blocks.BUSH)
+			|| state.is(Blocks.DEAD_BUSH)
+			|| state.is(Blocks.PUMPKIN)
+			|| state.is(Blocks.PINK_PETALS)
+			|| state.is(Blocks.WILDFLOWERS)
+			|| state.is(Blocks.LEAF_LITTER);
+	}
+
+	public boolean isChunkInRegion(final int chunkX, final int chunkZ) {
+		return Math.abs(chunkX - this.centerChunkX) <= 1 && Math.abs(chunkZ - this.centerChunkZ) <= 1;
+	}
+
+	public boolean isBlockInRegion(final int x, final int z) {
+		return x >= this.minRegionBlockX && x <= this.maxRegionBlockX
+			&& z >= this.minRegionBlockZ && z <= this.maxRegionBlockZ;
 	}
 
 	public boolean isInsideWritableInterior(final BlockPos pos) {
 		int x = pos.getX();
 		int y = pos.getY();
 		int z = pos.getZ();
+		if (!this.isBlockInRegion(x, z)) {
+			return false;
+		}
 		if (y <= this.delegate.getMinY() + 1 || y >= this.delegate.getMaxY() - 1) {
 			return false;
 		}
@@ -97,19 +310,89 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 
 	@Override
 	public boolean setBlock(final BlockPos pos, final BlockState state, final int flags, final int recursionLeft) {
-		if (!this.isInsideWritableInterior(pos)) {
+		if (!this.isInsideWritableInterior(pos) || !this.delegate.ensureCanWrite(pos)) {
 			return false;
 		}
 		// Never allow vanilla light blocks or bedrock to overwrite sphere interiors
 		if (state.is(Blocks.LIGHT) || state.is(Blocks.BEDROCK)) {
 			return false;
 		}
+		// Sculk is strictly allowed ONLY inside deep_dark spheres!
+		if (!this.allowSculk && isSculkBlock(state)) {
+			return false;
+		}
+		// Azalea is strictly forbidden inside Pale Garden and Mushroom Fields spheres!
+		if (!this.allowAzalea && isAzaleaBlock(state)) {
+			return false;
+		}
+		if (!this.structureMode) {
+			// Mushroom Fields spheres must NEVER grow wood trees (only giant mushrooms & mycelium flora!)
+			if (!this.allowTrees && isTreeBlock(state)) {
+				return false;
+			}
+			// Pebbles only spawn in appropriate rocky/river/forest biomes and NEVER inside/on structures or snow/mushroom domes
+			if (state.getBlock() instanceof PebbleBlock) {
+				if (!this.allowPebbles || this.isInsideAnyStructureBox(pos.getX(), pos.getY(), pos.getZ())) {
+					return false;
+				}
+				BlockState below = this.delegate.getBlockState(pos.below());
+				if (isStructureOrManmadeBlock(below) || isCanopyBlock(below) || below.is(Blocks.SNOW_BLOCK) || below.is(Blocks.ICE) || below.is(Blocks.PACKED_ICE)) {
+					return false;
+				}
+			}
+			// Prevent stray out-of-place pumpkins from vegetation features
+			if (state.is(Blocks.PUMPKIN)) {
+				return false;
+			}
+			// Keep trees, flora, soil, and pebbles strictly clear of generated structures (allow snow layers on roofs!)
+			if (this.isInsideAnyStructureBox(pos.getX(), pos.getY(), pos.getZ()) && !state.is(Blocks.SNOW) && !state.is(Blocks.ICE)) {
+				if (isCanopyBlock(state) || isTreeBlock(state) || isGroundFloraBlock(state) || isLooseSoilBlock(state)) {
+					return false;
+				}
+			}
+			// Keep tree trunks & canopies safely back from the glass sphere shell so trees never get stuck in glass!
+			if (isCanopyBlock(state) || isTreeBlock(state)) {
+				double dx = pos.getX() - this.dome.cx();
+				double dy = pos.getY() - this.dome.cy();
+				double dz = pos.getZ() - this.dome.cz();
+				double dSq = dx * dx + dy * dy + dz * dz;
+				boolean isTrunk = state.is(BlockTags.LOGS) || state.is(Blocks.MUSHROOM_STEM);
+				double limitSq = isTrunk ? this.maxTreeTrunkRadiusSq : this.maxTreeCanopyRadiusSq;
+				if (dSq > limitSq) {
+					return false;
+				}
+			}
+			BlockState existing = this.delegate.getBlockState(pos);
+			// Never let trees or foliage overwrite man-made structure blocks or spawn trunks atop existing canopies
+			if (isStructureOrManmadeBlock(existing) && (isCanopyBlock(state) || isTreeBlock(state) || isGroundFloraBlock(state) || isLooseSoilBlock(state))) {
+				return false;
+			}
+			if (state.is(BlockTags.LOGS) && existing.is(BlockTags.LEAVES)) {
+				return false;
+			}
+			// Prevent dirt clumps, grass blocks, flowers, or ground flora from spawning inside or atop tree canopies!
+			if (isCanopyBlock(existing) && (isLooseSoilBlock(state) || isGroundFloraBlock(state))) {
+				return false;
+			}
+			if (isLooseSoilBlock(state) && pos.getY() > this.delegate.getMinY() + 1) {
+				BlockState below = this.delegate.getBlockState(pos.below());
+				if (below.isAir() || SpaceLightBlock.isSpaceLightState(below) || below.is(BlockTags.LEAVES) || isStructureOrManmadeBlock(below)) {
+					return false;
+				}
+			}
+			if (isGroundFloraBlock(state) && pos.getY() > this.delegate.getMinY() + 1) {
+				BlockState below = this.delegate.getBlockState(pos.below());
+				if (isCanopyBlock(below) || isStructureOrManmadeBlock(below)) {
+					return false;
+				}
+			}
+		}
 		return this.delegate.setBlock(pos, state, flags, recursionLeft);
 	}
 
 	@Override
 	public boolean removeBlock(final BlockPos pos, final boolean isMoving) {
-		if (!this.isInsideWritableInterior(pos)) {
+		if (!this.isInsideWritableInterior(pos) || !this.delegate.ensureCanWrite(pos)) {
 			return false;
 		}
 		return this.delegate.removeBlock(pos, isMoving);
@@ -117,7 +400,7 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 
 	@Override
 	public boolean destroyBlock(final BlockPos pos, final boolean dropBlock, final @Nullable Entity entity, final int recursionLeft) {
-		if (!this.isInsideWritableInterior(pos)) {
+		if (!this.isInsideWritableInterior(pos) || !this.delegate.ensureCanWrite(pos)) {
 			return false;
 		}
 		return this.delegate.destroyBlock(pos, dropBlock, entity, recursionLeft);
@@ -134,6 +417,9 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 
 	@Override
 	public int getHeight(final Heightmap.Types type, final int x, final int z) {
+		if (!this.isBlockInRegion(x, z)) {
+			return this.delegate.getMinY();
+		}
 		double dx = x - this.dome.cx();
 		double dz = z - this.dome.cz();
 		double maxR = this.dome.radius() - 1.5D;
@@ -144,6 +430,26 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 		int halfH = (int) Math.floor(Math.sqrt(remSq));
 		int topY = Math.min(this.delegate.getMaxY() - 2, this.dome.cy() + halfH);
 		int botY = Math.max(this.delegate.getMinY() + 2, this.dome.cy() - halfH);
+
+		// In tree placement mode: reject positions too close to the glass rim, too close to structures,
+		// or with insufficient headroom under the glass dome BEFORE the tree even begins generating!
+		if (this.treePlacementMode) {
+			double horizDist = Math.hypot(dx, dz);
+			if (horizDist > this.dome.radius() - 5.0D) {
+				return this.delegate.getMinY();
+			}
+			if (this.isHorizontallyInsideAnyStructureBox(x, z, 1)) {
+				return this.delegate.getMinY();
+			}
+		}
+
+		boolean oceanFloorMode = (type == Heightmap.Types.OCEAN_FLOOR || type == Heightmap.Types.OCEAN_FLOOR_WG);
+		boolean skipCanopy = (this.treePlacementMode
+			|| type == Heightmap.Types.WORLD_SURFACE_WG
+			|| type == Heightmap.Types.WORLD_SURFACE
+			|| type == Heightmap.Types.OCEAN_FLOOR_WG
+			|| type == Heightmap.Types.OCEAN_FLOOR
+			|| type == Heightmap.Types.MOTION_BLOCKING_NO_LEAVES);
 		Predicate<BlockState> predicate = type.isOpaque();
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 		for (int y = topY; y >= botY; y--) {
@@ -152,8 +458,33 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 			if (state.isAir() || SpaceLightBlock.isSpaceLightState(state) || state.is(Blocks.GLASS)) {
 				continue;
 			}
+			// Never let heightmap-driven soil/flora/trees land on top of neighbor chunks' tree leaves!
+			if (state.is(BlockTags.LEAVES)) {
+				continue;
+			}
+			if (skipCanopy && isCanopyBlock(state)) {
+				continue;
+			}
+			// For OCEAN_FLOOR heightmaps inside frozen oceans, look beneath surface ice sheets to reach the real seabed!
+			if (oceanFloorMode && (state.is(Blocks.ICE) || state.is(Blocks.SNOW)) && y >= this.dome.waterLevel() - 1) {
+				continue;
+			}
 			if (predicate.test(state)) {
-				return y + 1;
+				int resultY = y + 1;
+				if (this.treePlacementMode) {
+					// Ensure adequate vertical headroom beneath the curved glass ceiling & genuine natural ground
+					if (topY - resultY < 6 || !isNaturalSoilForTrees(state) || isStructureOrManmadeBlock(state)) {
+						return this.delegate.getMinY();
+					}
+					// Reject if another tree trunk/canopy already occupies this exact column right above ground
+					for (int cy = resultY; cy <= Math.min(topY, resultY + 4); cy++) {
+						BlockState above = this.delegate.getBlockState(cursor.set(x, cy, z));
+						if (above.is(BlockTags.LOGS) || above.is(Blocks.MUSHROOM_STEM) || isStructureOrManmadeBlock(above)) {
+							return this.delegate.getMinY();
+						}
+					}
+				}
+				return resultY;
 			}
 		}
 		return botY;
@@ -235,13 +566,24 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 	}
 
 	@Override
+	public ChunkAccess getChunk(final int x, final int z) {
+		int cx = Mth.clamp(x, this.centerChunkX - 1, this.centerChunkX + 1);
+		int cz = Mth.clamp(z, this.centerChunkZ - 1, this.centerChunkZ + 1);
+		return this.delegate.getChunk(cx, cz, ChunkStatus.EMPTY, true);
+	}
+
+	@Override
 	public @Nullable ChunkAccess getChunk(final int x, final int z, final ChunkStatus status, final boolean load) {
-		return this.delegate.getChunk(x, z, status, load);
+		if (!this.isChunkInRegion(x, z)) {
+			return null;
+		}
+		ChunkStatus safeStatus = status.isOrAfter(ChunkStatus.FEATURES) ? ChunkStatus.EMPTY : status;
+		return this.delegate.getChunk(x, z, safeStatus, load);
 	}
 
 	@Override
 	public boolean hasChunk(final int x, final int z) {
-		return this.delegate.hasChunk(x, z);
+		return this.isChunkInRegion(x, z) && this.delegate.hasChunk(x, z);
 	}
 
 	@Override
@@ -251,12 +593,14 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 
 	@Override
 	public BiomeManager getBiomeManager() {
-		return this.delegate.getBiomeManager();
+		return this.safeBiomeManager;
 	}
 
 	@Override
 	public Holder<Biome> getUncachedNoiseBiome(final int qx, final int qy, final int qz) {
-		return this.delegate.getUncachedNoiseBiome(qx, qy, qz);
+		int clampedQx = Mth.clamp(qx, (this.centerChunkX - 1) << 2, ((this.centerChunkX + 1) << 2) + 3);
+		int clampedQz = Mth.clamp(qz, (this.centerChunkZ - 1) << 2, ((this.centerChunkZ + 1) << 2) + 3);
+		return this.delegate.getUncachedNoiseBiome(clampedQx, qy, clampedQz);
 	}
 
 	@Override
@@ -296,6 +640,9 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 
 	@Override
 	public @Nullable BlockGetter getChunkForCollisions(final int chunkX, final int chunkZ) {
+		if (!this.isChunkInRegion(chunkX, chunkZ)) {
+			return null;
+		}
 		return this.delegate.getChunkForCollisions(chunkX, chunkZ);
 	}
 
@@ -321,16 +668,25 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 
 	@Override
 	public @Nullable BlockEntity getBlockEntity(final BlockPos pos) {
+		if (!this.isBlockInRegion(pos.getX(), pos.getZ())) {
+			return null;
+		}
 		return this.delegate.getBlockEntity(pos);
 	}
 
 	@Override
 	public BlockState getBlockState(final BlockPos pos) {
+		if (!this.isBlockInRegion(pos.getX(), pos.getZ()) || pos.getY() < this.delegate.getMinY() || pos.getY() > this.delegate.getMaxY()) {
+			return Blocks.AIR.defaultBlockState();
+		}
 		return this.delegate.getBlockState(pos);
 	}
 
 	@Override
 	public FluidState getFluidState(final BlockPos pos) {
+		if (!this.isBlockInRegion(pos.getX(), pos.getZ()) || pos.getY() < this.delegate.getMinY() || pos.getY() > this.delegate.getMaxY()) {
+			return Fluids.EMPTY.defaultFluidState();
+		}
 		return this.delegate.getFluidState(pos);
 	}
 
@@ -356,12 +712,12 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 
 	@Override
 	public boolean isStateAtPosition(final BlockPos pos, final Predicate<BlockState> predicate) {
-		return this.delegate.isStateAtPosition(pos, predicate);
+		return predicate.test(this.getBlockState(pos));
 	}
 
 	@Override
 	public boolean isFluidAtPosition(final BlockPos pos, final Predicate<FluidState> predicate) {
-		return this.delegate.isFluidAtPosition(pos, predicate);
+		return predicate.test(this.getFluidState(pos));
 	}
 
 	@Override
@@ -374,6 +730,9 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 		final BlockPos pos,
 		final net.minecraft.world.level.block.entity.BlockEntityType<T> type
 	) {
+		if (!this.isBlockInRegion(pos.getX(), pos.getZ())) {
+			return java.util.Optional.empty();
+		}
 		return this.delegate.getBlockEntity(pos, type);
 	}
 }

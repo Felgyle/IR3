@@ -15,6 +15,7 @@
       "destroy_on_use": true
     },
     "minecraft:gameplay/can_start_raid": false,
+    "minecraft:gameplay/creaking_active": true,
     "minecraft:gameplay/respawn_anchor_works": false,
     "minecraft:gameplay/straw_bed_rule": {
       "can_set_spawn": "never",
@@ -22,7 +23,7 @@
       "destroy_on_use": true
     },
     "minecraft:visual/ambient_light_color": "#181828",
-    "minecraft:visual/fog_color": "#020308",
+    "minecraft:visual/fog_color": "#000000",
     "minecraft:visual/sky_color": "#000000",
     "minecraft:visual/sky_light_color": "#8899cc",
     "minecraft:visual/sky_light_factor": 0.0

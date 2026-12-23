@@ -3,8 +3,10 @@
 	"package": "com.felgyle.ir.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
+		"AbstractPiglinSpaceMixin",
 		"BatEntityMixin",
 		"BlockDropAntiDupeMixin",
+		"HoglinSpaceMixin",
 		"IceBlockSpaceLightMixin",
 		"InventoryMenuMixin",
 		"LivingEntitySpaceMixin",

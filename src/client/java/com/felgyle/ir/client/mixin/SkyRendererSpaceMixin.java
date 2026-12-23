@@ -1,26 +1,22 @@
 package com.felgyle.ir.client.mixin;
 
-import com.felgyle.ir.space.SpaceDimensions;
+import com.felgyle.ir.client.space.SpaceSkyClientHelper;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SkyRenderer;
 import net.minecraft.client.renderer.state.level.SkyRenderState;
-import net.minecraft.world.level.dimension.DimensionType;
-import org.joml.Vector3f;
-import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Renders pure pitch-black starry outer space (full stars, no clouds, no sun/dark void disc) in ir:space.
+ * Why: Renders pure uniform pitch-black starry outer space outside spheres, and full unified biome-colored
+ * skies inside biome spheres (including Nether biomes) without any half-black sky split.
+ * Fallback: If SkyRenderer.extractRenderState changes signature, adapt parameters in SpaceSkyClientHelper.
  */
 @Mixin(SkyRenderer.class)
 public abstract class SkyRendererSpaceMixin {
-	private static final Vector3f SPACE_BLACK = new Vector3f(0.0F, 0.0F, 0.0F);
-	private static final Vector4f NO_SUNRISE = new Vector4f(0.0F, 0.0F, 0.0F, 0.0F);
-
 	@Inject(method = "extractRenderState", at = @At("TAIL"))
 	private void ir$applySpaceSky(
 		final ClientLevel level,
@@ -29,16 +25,6 @@ public abstract class SkyRendererSpaceMixin {
 		final SkyRenderState state,
 		final CallbackInfo ci
 	) {
-		if (!SpaceDimensions.isSpace(level)) {
-			return;
-		}
-		state.skybox = DimensionType.Skybox.OVERWORLD;
-		state.skyColor = SPACE_BLACK;
-		state.shouldRenderDarkDisc = false;
-		state.starBrightness = 1.0F;
-		state.rainBrightness = 0.0F;
-		state.sunriseAndSunsetColor = NO_SUNRISE;
-		state.sunAngle = (float) Math.PI;
-		state.moonAngle = (float) Math.PI;
+		SpaceSkyClientHelper.applySpaceSkyState(level, partialTick, camera, state);
 	}
 }
