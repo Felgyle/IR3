@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -214,6 +215,27 @@ public final class CourierRoutePlanner {
 
 	public static Vec3 perchPoint(final BlockPos mailboxPos) {
 		return new Vec3(mailboxPos.getX() + 0.5D, mailboxPos.getY() + 1.08D, mailboxPos.getZ() + 0.5D);
+	}
+
+	/**
+	 * Finds a safe non-colliding perch point adjacent to a mailbox so couriers never land inside walls or ceilings.
+	 */
+	public static Vec3 findSafePerchPoint(final ServerLevel level, final BlockPos mailboxPos, final double topOffset) {
+		BlockPos above = mailboxPos.above();
+		if (level.isLoaded(above) && level.getBlockState(above).getCollisionShape(level, above).isEmpty()) {
+			return new Vec3(mailboxPos.getX() + 0.5D, mailboxPos.getY() + topOffset, mailboxPos.getZ() + 0.5D);
+		}
+		for (Direction dir : Direction.Plane.HORIZONTAL) {
+			BlockPos nb = mailboxPos.relative(dir);
+			if (level.isLoaded(nb) && level.getBlockState(nb).getCollisionShape(level, nb).isEmpty()) {
+				return new Vec3(nb.getX() + 0.5D, nb.getY() + 0.35D, nb.getZ() + 0.5D);
+			}
+		}
+		BlockPos below = mailboxPos.below();
+		if (level.isLoaded(below) && level.getBlockState(below).getCollisionShape(level, below).isEmpty()) {
+			return new Vec3(below.getX() + 0.5D, below.getY() + 0.35D, below.getZ() + 0.5D);
+		}
+		return new Vec3(mailboxPos.getX() + 0.5D, mailboxPos.getY() + topOffset, mailboxPos.getZ() + 0.5D);
 	}
 
 	private static double heuristic(final BlockPos a, final BlockPos b) {

@@ -26,6 +26,7 @@ public final class SpaceDimensions {
 	}
 
 	public static void register() {
+		Registry.register(BuiltInRegistries.BIOME_SOURCE, IndustrialReNew.id("space"), SpaceBiomeSource.CODEC);
 		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, IndustrialReNew.id("space"), SpaceChunkGenerator.CODEC);
 	}
 }

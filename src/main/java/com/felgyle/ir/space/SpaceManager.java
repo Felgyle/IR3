@@ -1,6 +1,7 @@
 package com.felgyle.ir.space;
 
 import com.felgyle.ir.IndustrialReNew;
+import com.felgyle.ir.mail.MailDeliveryManager;
 import com.felgyle.ir.registry.ModBlocks;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -9,13 +10,17 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.ChatFormatting;
@@ -38,13 +43,16 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.Holder;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -86,13 +94,64 @@ public final class SpaceManager {
 		@Nullable SavedSpot lastNonSpaceSpot;
 	}
 
+	public static final class SpaceMeta {
+		public long generationNonce = 0L;
+		public List<Long> populatedDomes = new ArrayList<>();
+	}
+
 	private static final Map<UUID, PlayerHistory> HISTORY = new HashMap<>();
 	private static final Map<UUID, Boolean> LAST_SUFFOCATING = new HashMap<>();
 	private static final Map<UUID, Boolean> LAST_BREATHABLE_ROOM = new HashMap<>();
+	private static final Set<Long> POPULATED_DOMES = new HashSet<>();
+	private static final Deque<BiomeDomeBuilder.DomeSpec> PENDING_POPULATE_DOMES = new ArrayDeque<>();
+	private static final List<UUID> PENDING_WIPE_RETURN = new ArrayList<>();
+	private static int pendingWipeCountdown = -1;
+	private static @Nullable UUID pendingWipeInitiator;
+	private static long generationNonce = 0L;
 	private static long tickCounter = 0L;
 	private static @Nullable Path historyFile;
+	private static @Nullable Path metaFile;
 
 	private SpaceManager() {
+	}
+
+	public static long getGenerationNonce() {
+		return generationNonce;
+	}
+
+	public static void loadMetaFromWorldRoot(final Path worldRoot) {
+		metaFile = worldRoot.resolve("ir_space_meta.json");
+		POPULATED_DOMES.clear();
+		generationNonce = 0L;
+		if (!Files.exists(metaFile)) {
+			return;
+		}
+		try {
+			String raw = Files.readString(metaFile, StandardCharsets.UTF_8);
+			SpaceMeta meta = GSON.fromJson(raw, SpaceMeta.class);
+			if (meta != null) {
+				generationNonce = meta.generationNonce;
+				if (meta.populatedDomes != null) {
+					POPULATED_DOMES.addAll(meta.populatedDomes);
+				}
+			}
+		} catch (IOException | RuntimeException ex) {
+			IndustrialReNew.LOGGER.warn("Failed to load ir_space_meta.json: {}", ex.getMessage());
+		}
+	}
+
+	private static void saveMeta() {
+		if (metaFile == null) {
+			return;
+		}
+		try {
+			SpaceMeta meta = new SpaceMeta();
+			meta.generationNonce = generationNonce;
+			meta.populatedDomes = new ArrayList<>(POPULATED_DOMES);
+			Files.writeString(metaFile, GSON.toJson(meta), StandardCharsets.UTF_8);
+		} catch (IOException ex) {
+			IndustrialReNew.LOGGER.warn("Failed to save ir_space_meta.json: {}", ex.getMessage());
+		}
 	}
 
 	public static void initialize() {
@@ -104,16 +163,116 @@ public final class SpaceManager {
 			HISTORY.clear();
 			LAST_SUFFOCATING.clear();
 			LAST_BREATHABLE_ROOM.clear();
-			historyFile = server.getWorldPath(LevelResource.ROOT).resolve("ir_space_history.json");
+			PENDING_POPULATE_DOMES.clear();
+			PENDING_WIPE_RETURN.clear();
+			pendingWipeCountdown = -1;
+			pendingWipeInitiator = null;
+			Path root = server.getWorldPath(LevelResource.ROOT);
+			historyFile = root.resolve("ir_space_history.json");
 			loadHistory();
+			if (metaFile == null || !metaFile.equals(root.resolve("ir_space_meta.json"))) {
+				loadMetaFromWorldRoot(root);
+			}
 		});
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			saveHistory();
+			saveMeta();
 			HISTORY.clear();
 			LAST_SUFFOCATING.clear();
 			LAST_BREATHABLE_ROOM.clear();
+			POPULATED_DOMES.clear();
+			PENDING_POPULATE_DOMES.clear();
+			PENDING_WIPE_RETURN.clear();
+			pendingWipeCountdown = -1;
+			pendingWipeInitiator = null;
 		});
+		ServerChunkEvents.CHUNK_LOAD.register(SpaceManager::onChunkLoaded);
 		ServerTickEvents.END_SERVER_TICK.register(SpaceManager::onServerTick);
+	}
+
+	private static void onChunkLoaded(final ServerLevel level, final LevelChunk chunk, final boolean generated) {
+		if (!SpaceDimensions.isSpace(level) || !SpaceConfig.get().enableBiomeDomes) {
+			return;
+		}
+		if (!(level.getChunkSource().getGenerator() instanceof SpaceChunkGenerator gen)) {
+			return;
+		}
+		List<Holder<Biome>> biomes = gen.getDomeBiomes();
+		if (biomes.isEmpty()) {
+			return;
+		}
+		int minX = chunk.getPos().x() << 4;
+		int minZ = chunk.getPos().z() << 4;
+		int maxX = minX + 15;
+		int maxZ = minZ + 15;
+		int span = SpaceConfig.get().domeGridChunks * 16;
+		int gx = Math.floorDiv(minX + 8, span);
+		int gz = Math.floorDiv(minZ + 8, span);
+		BiomeDomeBuilder.DomeSpec dome = BiomeDomeBuilder.domeForCell(level.getSeed(), generationNonce, gx, gz, biomes);
+		if (dome == null) {
+			return;
+		}
+		// Queue cleanly instead of spawning synchronously inside CHUNK_LOAD to avoid re-entrant getChunk deadlocks!
+		if (dome.cx() >= minX && dome.cx() <= maxX && dome.cz() >= minZ && dome.cz() <= maxZ) {
+			if (POPULATED_DOMES.add(dome.packKey())) {
+				PENDING_POPULATE_DOMES.addLast(dome);
+			}
+		}
+	}
+
+	/**
+	 * Resets the entire ir:space dimension with a fresh generation salt while keeping the
+	 * identical starter landing pad & sealed glass airlock cabin at (0, 128, 0).
+	 */
+	public static boolean requestWipeSpace(final MinecraftServer server, final @Nullable ServerPlayer initiator) {
+		long nextSalt = ThreadLocalRandom.current().nextLong();
+		if (nextSalt == generationNonce) {
+			nextSalt ^= 0x9E3779B97F4A7C15L;
+		}
+		generationNonce = nextSalt;
+		POPULATED_DOMES.clear();
+		PENDING_POPULATE_DOMES.clear();
+		saveMeta();
+
+		// Clear ir:space saved coordinates and mailboxes so everyone returns to the identical launch pad
+		String spaceId = SpaceDimensions.SPACE_LEVEL.identifier().toString();
+		for (PlayerHistory h : HISTORY.values()) {
+			h.perDimension.remove(spaceId);
+		}
+		saveHistory();
+		MailDeliveryManager.unregisterDimensionMailboxes(SpaceDimensions.SPACE_LEVEL);
+
+		List<ServerPlayer> inSpace = new ArrayList<>();
+		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+			if (SpaceDimensions.isSpace(p.level())) {
+				inSpace.add(p);
+			}
+		}
+		if (inSpace.isEmpty()) {
+			return executeRebuildNow(server);
+		}
+
+		// Evacuate players to Overworld first so clients cleanly flush old ir:space chunk caches!
+		PENDING_WIPE_RETURN.clear();
+		pendingWipeInitiator = initiator != null ? initiator.getUUID() : null;
+		ServerLevel overworld = server.overworld();
+		BlockPos spawn = overworld.getRespawnData().pos();
+		int sy = Math.max(overworld.getMinY() + 2, overworld.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, spawn.getX(), spawn.getZ()));
+		for (ServerPlayer p : inSpace) {
+			PENDING_WIPE_RETURN.add(p.getUUID());
+			p.sendSystemMessage(Component.literal("Мир космоса сбрасывается и пересоздаётся...").withStyle(ChatFormatting.YELLOW));
+			p.teleportTo(overworld, spawn.getX() + 0.5D, sy, spawn.getZ() + 0.5D, Set.<Relative>of(), p.getYRot(), p.getXRot(), true);
+			applyGravityModifiers(p);
+		}
+		pendingWipeCountdown = 2;
+		return true;
+	}
+
+	private static boolean executeRebuildNow(final MinecraftServer server) {
+		if (server instanceof SpaceServerAccess access) {
+			return access.ir$rebuildSpaceLevel(generationNonce);
+		}
+		return false;
 	}
 
 	private static void loadHistory() {
@@ -373,6 +532,52 @@ public final class SpaceManager {
 
 	private static void onServerTick(final MinecraftServer server) {
 		tickCounter++;
+		if (!PENDING_POPULATE_DOMES.isEmpty()) {
+			ServerLevel spaceLevel = server.getLevel(SpaceDimensions.SPACE_LEVEL);
+			if (spaceLevel != null) {
+				int budget = 2;
+				boolean dirtyMeta = false;
+				while (budget-- > 0 && !PENDING_POPULATE_DOMES.isEmpty()) {
+					BiomeDomeBuilder.DomeSpec dome = PENDING_POPULATE_DOMES.pollFirst();
+					if (dome != null) {
+						BiomeDomeBuilder.populateDomeMobs(spaceLevel, dome);
+						dirtyMeta = true;
+					}
+				}
+				if (dirtyMeta) {
+					saveMeta();
+				}
+			}
+		}
+		if (pendingWipeCountdown > 0) {
+			pendingWipeCountdown--;
+			if (pendingWipeCountdown == 0) {
+				pendingWipeCountdown = -1;
+				boolean ok = executeRebuildNow(server);
+				if (ok) {
+					ServerLevel fresh = server.getLevel(SpaceDimensions.SPACE_LEVEL);
+					if (fresh != null) {
+						for (UUID id : PENDING_WIPE_RETURN) {
+							ServerPlayer p = server.getPlayerList().getPlayer(id);
+							if (p != null) {
+								p.teleportTo(fresh, 0.5D, SpaceDimensions.SPAWN_Y, 1.5D, Set.<Relative>of(), p.getYRot(), p.getXRot(), true);
+								applyGravityModifiers(p);
+								recordLocation(p);
+								p.sendSystemMessage(Component.literal("Мир космоса сброшен! Стартовая платформа сохранена.").withStyle(ChatFormatting.GREEN));
+							}
+						}
+					}
+				} else if (pendingWipeInitiator != null) {
+					ServerPlayer p = server.getPlayerList().getPlayer(pendingWipeInitiator);
+					if (p != null) {
+						p.sendSystemMessage(Component.literal("Не удалось сбросить мир космоса!").withStyle(ChatFormatting.RED));
+					}
+				}
+				PENDING_WIPE_RETURN.clear();
+				pendingWipeInitiator = null;
+			}
+		}
+
 		boolean scanBlackHoles = SpaceConfig.get().blackHolesEnabled && (tickCounter % 4L) == 0L;
 		boolean checkNotices = (tickCounter % 10L) == 0L;
 

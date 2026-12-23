@@ -10,12 +10,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
-import net.minecraft.world.level.biome.FixedBiomeSource;
+import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -29,13 +33,13 @@ import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 
 /**
- * Faithful MC 26.3 port of bSpace-v2.4's PlanetsChunkGenerator:
- * - Deterministic void space world with Planetoids (shells + rich/hazardous cores from planets.yml)
+ * MC 26.3 bSpace ChunkGenerator combining:
+ * - Glass Biome Spheres (biodomes) covering ALL registered vanilla & modded biomes in an outward spiral
+ * - Original bSpace Planetoids (shells + cores from planets.yml)
  * - Floating stone & glowstone Asteroids
- * - Rare orbiting Satellites (iron + blue glass/lapis solar arrays + redstone beacon)
- * - Rare cosmic Black Holes (kept >= 42 blocks away from spawn platform)
- * - Starter Launch Pad + sealed O2-safe Glass Airlock Cabin around (0, 128, 0)
- * - Optional floor layer controlled by config/ir_space.json
+ * - Rare orbiting Satellites & cosmic Black Holes (kept clear of spawn & biodomes)
+ * - Identical starter Launch Pad + sealed O2-safe Glass Airlock Cabin at (0, 128, 0)
+ * - Strict passive-only mob spawning inside ir:space (except Slimes in swamp biodomes!)
  */
 public class SpaceChunkGenerator extends ChunkGenerator {
 	public static final MapCodec<SpaceChunkGenerator> CODEC = RecordCodecBuilder.mapCodec(instance ->
@@ -78,10 +82,32 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 	};
 
 	private final Holder<Biome> biome;
+	private final SpaceBiomeSource spaceBiomeSource;
+	private volatile List<Holder<Biome>> domeBiomes = List.of();
+	private volatile long worldSalt = 0L;
 
 	public SpaceChunkGenerator(final Holder<Biome> biome) {
-		super(new FixedBiomeSource(biome));
+		this(biome, new SpaceBiomeSource(biome));
+	}
+
+	private SpaceChunkGenerator(final Holder<Biome> biome, final SpaceBiomeSource source) {
+		super(source);
 		this.biome = biome;
+		this.spaceBiomeSource = source;
+	}
+
+	public void configureDomes(final List<Holder<Biome>> biomes, final long worldSeed, final long salt) {
+		this.domeBiomes = List.copyOf(biomes);
+		this.worldSalt = salt;
+		this.spaceBiomeSource.configure(biomes, worldSeed, salt);
+	}
+
+	public List<Holder<Biome>> getDomeBiomes() {
+		return this.domeBiomes;
+	}
+
+	public long getWorldSalt() {
+		return this.worldSalt;
 	}
 
 	@Override
@@ -132,12 +158,31 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 		final BlockPos pos,
 		final SamplerContext context
 	) {
-		info.add("bSpace Worldgen (ir:space)");
+		info.add("bSpace Worldgen (ir:space) | Biodomes: " + this.domeBiomes.size());
+	}
+
+	@Override
+	public void applyBiomeDecoration(final WorldGenLevel level, final ChunkAccess chunk, final StructureManager structures) {
+		// Biodomes own 100% of their interior glass-bounded terrain, trees, and flora; skip wild overworld decoration.
 	}
 
 	@Override
 	public void spawnOriginalMobs(final WorldGenRegion region) {
-		// Peaceful silent vacuum — no wild mobs spawn naturally on asteroids.
+		// Dome mobs are spawned safely on the next server tick after chunk load (SpaceManager + BiomeDomeBuilder).
+	}
+
+	@Override
+	public WeightedList<MobSpawnSettings.SpawnerData> getMobsAt(
+		final Level level,
+		final StructureManager structures,
+		final MobCategory category,
+		final BlockPos pos
+	) {
+		Holder<Biome> here = level.getBiome(pos);
+		if (here.unwrapKey().map(k -> k.equals(SpaceDimensions.SPACE_BIOME)).orElse(true)) {
+			return MobSpawnSettings.EMPTY_MOB_LIST;
+		}
+		return BiomeDomeBuilder.filterSpawns(here, category);
 	}
 
 	private static long mix(long h) {
@@ -149,8 +194,8 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 		return h;
 	}
 
-	private static long cellSeed(final long worldSeed, final int cx, final int cz, final long salt) {
-		return mix(worldSeed ^ (cx * 341873128712L) ^ (cz * 132897987541L) ^ salt);
+	private static long cellSeed(final long worldSeed, final long salt, final int cx, final int cz, final long tag) {
+		return mix(worldSeed ^ salt ^ (cx * 341873128712L) ^ (cz * 132897987541L) ^ tag);
 	}
 
 	private static double nextDouble(final long[] state) {
@@ -174,6 +219,9 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 	) {
 		SpaceConfig cfg = SpaceConfig.get();
 		long worldSeed = region != null ? region.getSeed() : 1337L;
+		long salt = this.worldSalt;
+		List<Holder<Biome>> biomes = this.domeBiomes;
+
 		int chunkX = chunk.getPos().x();
 		int chunkZ = chunk.getPos().z();
 		int minX = chunkX << 4;
@@ -197,13 +245,13 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 			}
 		}
 
-		// 2. Planetoids (grid cells around current chunk so spheres cross chunk borders seamlessly!)
+		// 2. Classic bSpace Planetoids (kept clear of starter pad AND glass biodomes!)
 		int grid = cfg.planetGridChunks;
 		int cellX = Math.floorDiv(chunkX, grid);
 		int cellZ = Math.floorDiv(chunkZ, grid);
 		for (int gx = cellX - 1; gx <= cellX + 1; gx++) {
 			for (int gz = cellZ - 1; gz <= cellZ + 1; gz++) {
-				long[] rng = {cellSeed(worldSeed, gx, gz, 0xB59A1E7L)};
+				long[] rng = {cellSeed(worldSeed, salt, gx, gz, 0xB59A1E7L)};
 				if (nextDouble(rng) > cfg.planetSpawnChance) {
 					continue;
 				}
@@ -212,11 +260,13 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 				int px = gx * span + radius + nextInt(rng, Math.max(1, span - radius * 2));
 				int pz = gz * span + radius + nextInt(rng, Math.max(1, span - radius * 2));
 				int py = 54 + nextInt(rng, 148);
-				// Keep starter landing pad (0, 128, 0) clear!
 				if (Math.hypot(px, pz) < radius + 22) {
 					continue;
 				}
 				if (px + radius < minX || px - radius > maxX || pz + radius < minZ || pz - radius > maxZ) {
+					continue;
+				}
+				if (BiomeDomeBuilder.overlapsAnyDome(worldSeed, salt, px, py, pz, radius, biomes)) {
 					continue;
 				}
 				BlockState shell = SHELL_BLOCKS[nextInt(rng, SHELL_BLOCKS.length)].defaultBlockState();
@@ -247,82 +297,97 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 							if (dSq > rSq) {
 								continue;
 							}
-							BlockState chosen = dSq <= innerSq ? core : shell;
-							// Leave solid shell cap around liquid cores so lava/water stays neatly encapsulated
-							chunk.setBlockState(cursor.set(x, y, z), chosen, 0);
+							chunk.setBlockState(cursor.set(x, y, z), dSq <= innerSq ? core : shell, 0);
 						}
 					}
 				}
 			}
 		}
 
-		// 3. Asteroids (stone / cobblestone / glowstone blobs)
-		long[] aRng = {cellSeed(worldSeed, chunkX, chunkZ, 0xA57E201DL)};
+		// 3. Asteroids (kept clear of biodomes!)
+		long[] aRng = {cellSeed(worldSeed, salt, chunkX, chunkZ, 0xA57E201DL)};
 		if (nextDouble(aRng) < cfg.asteroidChance && Math.hypot(minX + 8, minZ + 8) > 22) {
 			int ax = minX + 4 + nextInt(aRng, 8);
 			int az = minZ + 4 + nextInt(aRng, 8);
 			int ay = 40 + nextInt(aRng, 175);
 			int ar = 2 + nextInt(aRng, 3);
-			boolean glow = nextInt(aRng, 4) == 0;
-			BlockState mat = (glow ? Blocks.GLOWSTONE : (nextInt(aRng, 2) == 0 ? Blocks.STONE : Blocks.COBBLESTONE)).defaultBlockState();
-			for (int dx = -ar; dx <= ar; dx++) {
-				for (int dy = -ar; dy <= ar; dy++) {
-					for (int dz = -ar; dz <= ar; dz++) {
-						int bx = ax + dx;
-						int by = ay + dy;
-						int bz = az + dz;
-						if (bx < minX || bx > maxX || bz < minZ || bz > maxZ || by < 2 || by > 252) {
-							continue;
-						}
-						double n = Math.sqrt(dx * dx + dy * dy + dz * dz) + (nextDouble(aRng) - 0.5D) * 0.9D;
-						if (n <= ar) {
-							chunk.setBlockState(cursor.set(bx, by, bz), mat, 0);
+			if (!BiomeDomeBuilder.overlapsAnyDome(worldSeed, salt, ax, ay, az, ar, biomes)) {
+				boolean glow = nextInt(aRng, 4) == 0;
+				BlockState mat = (glow ? Blocks.GLOWSTONE : (nextInt(aRng, 2) == 0 ? Blocks.STONE : Blocks.COBBLESTONE)).defaultBlockState();
+				for (int dx = -ar; dx <= ar; dx++) {
+					for (int dy = -ar; dy <= ar; dy++) {
+						for (int dz = -ar; dz <= ar; dz++) {
+							int bx = ax + dx;
+							int by = ay + dy;
+							int bz = az + dz;
+							if (bx < minX || bx > maxX || bz < minZ || bz > maxZ || by < 2 || by > 252) {
+								continue;
+							}
+							double n = Math.sqrt(dx * dx + dy * dy + dz * dz) + (nextDouble(aRng) - 0.5D) * 0.9D;
+							if (n <= ar) {
+								chunk.setBlockState(cursor.set(bx, by, bz), mat, 0);
+							}
 						}
 					}
 				}
 			}
 		}
 
-		// 4. Rare Orbiting Satellites (iron body + blue stained glass/lapis solar arrays + antenna beacon)
-		long[] sRng = {cellSeed(worldSeed, chunkX, chunkZ, 0x5A7E1117L)};
+		// 4. Rare Orbiting Satellites
+		long[] sRng = {cellSeed(worldSeed, salt, chunkX, chunkZ, 0x5A7E1117L)};
 		if (nextDouble(sRng) < cfg.satelliteChance && Math.hypot(minX + 8, minZ + 8) > 28) {
 			int sx = minX + 8;
 			int sz = minZ + 8;
 			int sy = 100 + nextInt(sRng, 110);
-			// Core cube (3x2x2 approx inside chunk safely)
-			for (int dx = -1; dx <= 1; dx++) {
-				for (int dy = 0; dy <= 1; dy++) {
-					chunk.setBlockState(cursor.set(sx + dx, sy + dy, sz), Blocks.IRON_BLOCK.defaultBlockState(), 0);
+			if (!BiomeDomeBuilder.overlapsAnyDome(worldSeed, salt, sx, sy, sz, 6, biomes)) {
+				for (int dx = -1; dx <= 1; dx++) {
+					for (int dy = 0; dy <= 1; dy++) {
+						chunk.setBlockState(cursor.set(sx + dx, sy + dy, sz), Blocks.IRON_BLOCK.defaultBlockState(), 0);
+					}
 				}
+				for (int dx = 2; dx <= 5; dx++) {
+					chunk.setBlockState(cursor.set(sx + dx, sy, sz), Blocks.LAPIS_BLOCK.defaultBlockState(), 0);
+					chunk.setBlockState(cursor.set(sx - dx, sy, sz), Blocks.LAPIS_BLOCK.defaultBlockState(), 0);
+					chunk.setBlockState(cursor.set(sx + dx, sy, sz + 1), Blocks.STAINED_GLASS.blue().defaultBlockState(), 0);
+					chunk.setBlockState(cursor.set(sx - dx, sy, sz + 1), Blocks.STAINED_GLASS.blue().defaultBlockState(), 0);
+					chunk.setBlockState(cursor.set(sx + dx, sy, sz - 1), Blocks.STAINED_GLASS.blue().defaultBlockState(), 0);
+					chunk.setBlockState(cursor.set(sx - dx, sy, sz - 1), Blocks.STAINED_GLASS.blue().defaultBlockState(), 0);
+				}
+				chunk.setBlockState(cursor.set(sx, sy + 2, sz), Blocks.IRON_BARS.defaultBlockState(), 0);
+				chunk.setBlockState(cursor.set(sx, sy + 3, sz), Blocks.SEA_LANTERN.defaultBlockState(), 0);
 			}
-			// Solar wings along X
-			for (int dx = 2; dx <= 5; dx++) {
-				chunk.setBlockState(cursor.set(sx + dx, sy, sz), Blocks.LAPIS_BLOCK.defaultBlockState(), 0);
-				chunk.setBlockState(cursor.set(sx - dx, sy, sz), Blocks.LAPIS_BLOCK.defaultBlockState(), 0);
-				chunk.setBlockState(cursor.set(sx + dx, sy, sz + 1), Blocks.STAINED_GLASS.blue().defaultBlockState(), 0);
-				chunk.setBlockState(cursor.set(sx - dx, sy, sz + 1), Blocks.STAINED_GLASS.blue().defaultBlockState(), 0);
-				chunk.setBlockState(cursor.set(sx + dx, sy, sz - 1), Blocks.STAINED_GLASS.blue().defaultBlockState(), 0);
-				chunk.setBlockState(cursor.set(sx - dx, sy, sz - 1), Blocks.STAINED_GLASS.blue().defaultBlockState(), 0);
-			}
-			// Antenna + glowing beacon
-			chunk.setBlockState(cursor.set(sx, sy + 2, sz), Blocks.IRON_BARS.defaultBlockState(), 0);
-			chunk.setBlockState(cursor.set(sx, sy + 3, sz), Blocks.SEA_LANTERN.defaultBlockState(), 0);
 		}
 
-		// 5. Rare Cosmic Black Holes (kept >= 42 blocks away from spawn!)
+		// 5. Rare Cosmic Black Holes (kept clear of spawn AND glass biodomes!)
 		if (cfg.blackHolesEnabled) {
-			long[] bRng = {cellSeed(worldSeed, chunkX, chunkZ, 0xB1AC401EL)};
+			long[] bRng = {cellSeed(worldSeed, salt, chunkX, chunkZ, 0xB1AC401EL)};
 			if (nextDouble(bRng) < cfg.blackHoleChance && Math.hypot(minX + 8, minZ + 8) > 42) {
 				int bx = minX + 4 + nextInt(bRng, 8);
 				int bz = minZ + 4 + nextInt(bRng, 8);
 				int by = 65 + nextInt(bRng, 120);
-				if (chunk.getBlockState(cursor.set(bx, by, bz)).isAir()) {
+				if (!BiomeDomeBuilder.overlapsAnyDome(worldSeed, salt, bx, by, bz, cfg.blackHolePullRadius, biomes)
+					&& chunk.getBlockState(cursor.set(bx, by, bz)).isAir()) {
 					chunk.setBlockState(cursor.set(bx, by, bz), ModBlocks.BLACK_HOLE.defaultBlockState(), 0);
 				}
 			}
 		}
 
-		// 6. Sleek Starter Landing Pad + Sealed Glass Airlock Cabin (x=-4..4, z=-4..4, y=128)
+		// 6. Glass Biome Spheres (biodomes covering ALL registered biomes — drawn LAST so glass stays intact!)
+		if (cfg.enableBiomeDomes && !biomes.isEmpty()) {
+			int dGrid = cfg.domeGridChunks;
+			int dcx = Math.floorDiv(chunkX, dGrid);
+			int dcz = Math.floorDiv(chunkZ, dGrid);
+			for (int gx = dcx - 1; gx <= dcx + 1; gx++) {
+				for (int gz = dcz - 1; gz <= dcz + 1; gz++) {
+					BiomeDomeBuilder.DomeSpec dome = BiomeDomeBuilder.domeForCell(worldSeed, salt, gx, gz, biomes);
+					if (dome != null) {
+						BiomeDomeBuilder.buildDomeSlice(chunk, minX, maxX, minZ, maxZ, dome, cursor);
+					}
+				}
+			}
+		}
+
+		// 7. Identical Starter Landing Pad + Sealed Glass Airlock Cabin (x=-4..4, z=-4..4, y=128) — NEVER changes on wipe!
 		if (minX <= 4 && maxX >= -4 && minZ <= 4 && maxZ >= -4) {
 			buildStarterStationInChunk(chunk, minX, maxX, minZ, maxZ, cursor);
 		}
@@ -352,13 +417,11 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 				BlockState floor = corner ? Blocks.SEA_LANTERN.defaultBlockState()
 					: (border ? Blocks.IRON_BLOCK.defaultBlockState() : Blocks.SMOOTH_STONE.defaultBlockState());
 				chunk.setBlockState(cursor.set(x, y, z), floor, 0);
-				// Clear space above pad
 				for (int dy = 1; dy <= 5; dy++) {
 					chunk.setBlockState(cursor.set(x, y + dy, z), Blocks.AIR.defaultBlockState(), 0);
 				}
 			}
 		}
-		// Build a sealed O2-safe Glass Airlock Cabin on the north side (x=-2..2, z=-4..-1, y=129..132)
 		for (int x = -2; x <= 2; x++) {
 			if (x < minX || x > maxX) {
 				continue;
@@ -368,7 +431,6 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 					continue;
 				}
 				boolean wall = (Math.abs(x) == 2 || z == -4 || z == -1);
-				// Roof at y+4 (room interior height = 3, strictly <= maxRoomHeight=5!)
 				chunk.setBlockState(cursor.set(x, y + 4, z), Blocks.IRON_BLOCK.defaultBlockState(), 0);
 				if (wall) {
 					for (int dy = 1; dy <= 3; dy++) {
@@ -399,7 +461,7 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 	}
 
 	/**
-	 * Safety helper ensuring the starter platform exists at (0, 128, 0) even if a world was pre-generated earlier.
+	 * Ensures the identical starter platform & sealed glass airlock cabin exist at (0, 128, 0).
 	 */
 	public static void ensureStarterPlatform(final net.minecraft.server.level.ServerLevel spaceLevel) {
 		BlockPos center = new BlockPos(0, SpaceDimensions.SPAWN_Y - 1, 0);

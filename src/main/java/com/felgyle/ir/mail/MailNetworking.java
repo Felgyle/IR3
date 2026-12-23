@@ -200,9 +200,20 @@ public final class MailNetworking {
 					MailData.setSender(toSend, mailbox.getAddress());
 				}
 				MailDeliveryManager.DispatchStatus status = MailDeliveryManager.dispatchMailWithStatus(serverLevel, mailbox.getBlockPos(), toSend);
-				if (status == MailDeliveryManager.DispatchStatus.SENT) {
+				if (status.isSent()) {
 					mailbox.setChanged();
-					player.sendOverlayMessage(Component.literal("Почта отправлена по адресу: " + dest).withStyle(ChatFormatting.AQUA));
+					if (status == MailDeliveryManager.DispatchStatus.SENT) {
+						player.sendOverlayMessage(Component.literal("Почта отправлена по адресу: " + dest).withStyle(ChatFormatting.AQUA));
+					} else {
+						String kindText = switch (status) {
+							case SENT_BARRICADED_TRADE -> "обмен доставлен без анимации";
+							case SENT_BARRICADED_PACKAGE -> "посылка доставлена без анимации";
+							default -> "письмо доставлено без анимации";
+						};
+						Component warn = Component.literal("Ящик адресата забарикодирован — " + kindText).withStyle(ChatFormatting.RED);
+						player.sendOverlayMessage(warn);
+						player.sendSystemMessage(warn);
+					}
 				} else {
 					// Put mail back cleanly when send fails
 					if (outgoing.isEmpty()) {
@@ -211,6 +222,7 @@ public final class MailNetworking {
 						outgoing.grow(1);
 					}
 					String err = switch (status) {
+						case MAILBOX_FULL -> "Ящик адресата переполнен!";
 						case NO_FOOD_NETHER -> "Нет корма для курьеров! Положите корм в слот голубя, мыши или улитки!";
 						case NO_FOOD_NIGHT -> "Нет корма для курьеров! Положите корм для мыши, голубя или улитки!";
 						case NO_FOOD_DAY -> "Нет корма для курьеров! Положите корм для голубя, мыши или улитки!";

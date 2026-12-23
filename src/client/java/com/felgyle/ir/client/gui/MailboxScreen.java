@@ -43,10 +43,10 @@ public class MailboxScreen extends AbstractContainerScreen<MailboxMenu> {
 	private static final int COURIER_ICON_X = 161;
 	private static final int COURIER_ICON_SIZE = 26;
 	private static final int COURIER_FRAME_PX = 78; // 3x native SSAA frame resolution -> razor-sharp!
-	private static final int PIGEON_FRAMES = 12;
-	private static final int BAT_FRAMES = 12;
+	private static final int PIGEON_FRAMES = 36;
+	private static final int BAT_FRAMES = 36;
 	private static final int SNAIL_FRAMES = 16;
-	private static final long FLY_FRAME_MS = 95L;
+	private static final long FLY_FRAME_MS = 32L; // ~31 FPS silky smooth wingbeats!
 	private static final long CRAWL_FRAME_MS = 115L;
 
 	private static final Identifier[] DAY_GHOSTS = {
@@ -188,7 +188,7 @@ public class MailboxScreen extends AbstractContainerScreen<MailboxMenu> {
 			}
 		}
 
-		long now = System.currentTimeMillis();
+		long now = System.nanoTime() / 1_000_000L;
 		boolean emptyCursor = this.menu.getCarried().isEmpty();
 
 		// Animated HD grayscale courier icons (trigger when hovering icon OR its food slot)

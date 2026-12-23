@@ -3,6 +3,7 @@ package com.felgyle.ir.mail;
 import com.felgyle.ir.mail.block.MailboxBlockEntity;
 import com.felgyle.ir.mail.block.PigeonholeBlockEntity;
 import com.felgyle.ir.registry.ModEntities;
+import com.felgyle.ir.registry.ModItems;
 import com.felgyle.ir.registry.ModSounds;
 import com.felgyle.ir.world.entity.CharredPigeonEntity;
 import com.felgyle.ir.world.entity.CourierBatEntity;
@@ -18,6 +19,7 @@ import java.util.Map;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -26,6 +28,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import org.jspecify.annotations.Nullable;
@@ -47,11 +50,56 @@ public final class MailDeliveryManager {
 
 	public enum DispatchStatus {
 		SENT,
+		SENT_BARRICADED_LETTER,
+		SENT_BARRICADED_PACKAGE,
+		SENT_BARRICADED_TRADE,
+		MAILBOX_FULL,
 		NO_ADDRESS,
 		NO_FOOD_DAY,
 		NO_FOOD_NIGHT,
 		NO_FOOD_NETHER,
-		NOT_FOUND
+		NOT_FOUND;
+
+		public boolean isSent() {
+			return this == SENT
+				|| this == SENT_BARRICADED_LETTER
+				|| this == SENT_BARRICADED_PACKAGE
+				|| this == SENT_BARRICADED_TRADE;
+		}
+	}
+
+	/**
+	 * Checks whether all 6 cardinal sides around a mailbox block are obstructed by colliding blocks.
+	 */
+	public static boolean isMailboxBarricaded(final ServerLevel level, final BlockPos pos) {
+		if (!level.isLoaded(pos)) {
+			return false;
+		}
+		for (Direction dir : Direction.values()) {
+			BlockPos nb = pos.relative(dir);
+			if (!level.isLoaded(nb)) {
+				return false;
+			}
+			BlockState st = level.getBlockState(nb);
+			if (st.getCollisionShape(level, nb).isEmpty()) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static DispatchStatus barricadedStatusFor(final ItemStack mailStack) {
+		if (mailStack.is(ModItems.PAYBACK_PACKAGE) || !MailData.getPaybackNote(mailStack).isEmpty()) {
+			return DispatchStatus.SENT_BARRICADED_TRADE;
+		}
+		if (MailData.isPackage(mailStack)) {
+			return DispatchStatus.SENT_BARRICADED_PACKAGE;
+		}
+		return DispatchStatus.SENT_BARRICADED_LETTER;
+	}
+
+	public static void unregisterDimensionMailboxes(final ResourceKey<Level> dim) {
+		MAILBOXES.entrySet().removeIf(e -> e.getValue().dimension().equals(dim));
 	}
 
 	public record MailboxRecord(ResourceKey<Level> dimension, BlockPos pos, String displayAddress) {
@@ -276,6 +324,19 @@ public final class MailDeliveryManager {
 			decision = chooseCourierAndConsumeFood(originLevel, originPos, isNether, isNightOrUnderground);
 			if (decision.error() != null) {
 				return decision.error();
+			}
+		}
+
+		// 2b. Barricaded recipient mailbox (all 6 sides blocked): deliver immediately WITHOUT courier animation!
+		if (!isService && target != null && originLevel.getServer() != null) {
+			ServerLevel targetLevel = originLevel.getServer().getLevel(target.dimension());
+			if (targetLevel != null && targetLevel.isLoaded(target.pos()) && isMailboxBarricaded(targetLevel, target.pos())) {
+				if (targetLevel.getBlockEntity(target.pos()) instanceof MailboxBlockEntity targetBox) {
+					if (!targetBox.receiveMail(mailStack)) {
+						return DispatchStatus.MAILBOX_FULL;
+					}
+					return barricadedStatusFor(mailStack);
+				}
 			}
 		}
 
@@ -530,7 +591,11 @@ public final class MailDeliveryManager {
 			}
 			BlockEntity be = targetLevel.getBlockEntity(rec.pos());
 			if (be instanceof MailboxBlockEntity mailbox) {
-				if (summonDeliveryCourier(targetLevel, rec.pos(), delivery.mail, delivery.courier)) {
+				if (isMailboxBarricaded(targetLevel, rec.pos())) {
+					if (mailbox.receiveMail(delivery.mail)) {
+						it.remove();
+					}
+				} else if (summonDeliveryCourier(targetLevel, rec.pos(), delivery.mail, delivery.courier)) {
 					it.remove();
 				} else if (mailbox.receiveMail(delivery.mail)) {
 					it.remove();

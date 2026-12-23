@@ -69,7 +69,39 @@ public final class SpaceCommands {
 					Commands.literal("about")
 						.executes(ctx -> executeAbout(ctx.getSource()))
 				)
+				.then(
+					Commands.literal("wipe")
+						.executes(ctx -> executeWipe(ctx.getSource()))
+				)
 		);
+		// Exact requested command: /spaces space wipe
+		dispatcher.register(
+			Commands.literal("spaces")
+				.then(
+					Commands.literal("space")
+						.then(
+							Commands.literal("wipe")
+								.executes(ctx -> executeWipe(ctx.getSource()))
+						)
+				)
+		);
+	}
+
+	private static int executeWipe(final CommandSourceStack source) {
+		ServerPlayer player = source.getPlayer();
+		boolean inSpace = player != null && SpaceDimensions.isSpace(player.level());
+		boolean ok = SpaceManager.requestWipeSpace(source.getServer(), player);
+		if (!ok) {
+			source.sendFailure(Component.literal("Не удалось сбросить мир космоса!").withStyle(ChatFormatting.RED));
+			return 0;
+		}
+		if (!inSpace) {
+			source.sendSuccess(
+				() -> Component.literal("Мир космоса сброшен! Введите /space enter space — стартовая платформа сохранена.").withStyle(ChatFormatting.GREEN),
+				true
+			);
+		}
+		return 1;
 	}
 
 	private static CompletableFuture<Suggestions> suggestDimensions(final MinecraftServer server, final SuggestionsBuilder builder) {
@@ -194,6 +226,8 @@ public final class SpaceCommands {
 			.append(Component.literal(" — показать все команды").withStyle(ChatFormatting.GRAY)), false);
 		source.sendSuccess(() -> Component.literal("/space about").withStyle(ChatFormatting.AQUA)
 			.append(Component.literal(" — информация о порте bSpace").withStyle(ChatFormatting.GRAY)), false);
+		source.sendSuccess(() -> Component.literal("/spaces space wipe").withStyle(ChatFormatting.AQUA)
+			.append(Component.literal(" — сбросить мир космоса и перегенерировать заново (платформа сохраняется)").withStyle(ChatFormatting.GRAY)), false);
 		return 1;
 	}
 

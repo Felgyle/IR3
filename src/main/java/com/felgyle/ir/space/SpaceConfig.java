@@ -29,6 +29,11 @@ public final class SpaceConfig {
 	public boolean generateFloor = false;
 	public int floorHeight = 0;
 
+	public boolean enableBiomeDomes = true;
+	public int domeGridChunks = 7;
+	public int domeRadiusMin = 15;
+	public int domeRadiusMax = 21;
+
 	public boolean requireGlassHelmetInSpace = true;
 	public int maxRoomHeight = 5;
 	public double spaceGravityMultiplier = 0.28D;
@@ -61,6 +66,9 @@ public final class SpaceConfig {
 		instance.planetRadiusMin = Math.max(6, Math.min(20, instance.planetRadiusMin));
 		instance.planetRadiusMax = Math.max(instance.planetRadiusMin + 2, Math.min(34, instance.planetRadiusMax));
 		instance.planetGridChunks = Math.max(3, Math.min(12, instance.planetGridChunks));
+		instance.domeGridChunks = Math.max(4, Math.min(16, instance.domeGridChunks));
+		instance.domeRadiusMin = Math.max(10, Math.min(24, instance.domeRadiusMin));
+		instance.domeRadiusMax = Math.max(instance.domeRadiusMin + 2, Math.min(28, instance.domeRadiusMax));
 		instance.maxRoomHeight = Math.max(3, Math.min(12, instance.maxRoomHeight));
 		instance.blackHolePullRadius = Math.max(4, Math.min(28, instance.blackHolePullRadius));
 		instance.spaceGravityMultiplier = Math.max(0.10D, Math.min(1.0D, instance.spaceGravityMultiplier));

@@ -23,6 +23,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -195,6 +196,30 @@ public class SnailEntity extends Animal {
 			return InteractionResult.SUCCESS;
 		}
 		return super.mobInteract(player, hand);
+	}
+
+	@Override
+	public boolean causeFallDamage(final double fallDistance, final float damageMultiplier, final DamageSource source) {
+		return false;
+	}
+
+	@Override
+	public boolean hurtServer(final ServerLevel level, final DamageSource source, final float amount) {
+		if (source.is(DamageTypes.IN_WALL)
+			|| source.is(DamageTypes.FLY_INTO_WALL)
+			|| source.is(DamageTypes.CRAMMING)
+			|| source.is(DamageTypes.FALL)) {
+			return false;
+		}
+		if (this.isInCourierMission()
+			&& (source.is(DamageTypes.CACTUS)
+				|| source.is(DamageTypes.SWEET_BERRY_BUSH)
+				|| source.is(DamageTypes.STALAGMITE)
+				|| source.is(DamageTypes.FREEZE)
+				|| source.is(DamageTypes.DROWN))) {
+			return false;
+		}
+		return super.hurtServer(level, source, amount);
 	}
 
 	@Override

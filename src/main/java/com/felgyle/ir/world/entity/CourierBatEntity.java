@@ -17,6 +17,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -126,6 +127,22 @@ public class CourierBatEntity extends Mob {
 	}
 
 	@Override
+	public boolean hurtServer(final ServerLevel level, final DamageSource source, final float amount) {
+		if (source.is(DamageTypes.IN_WALL)
+			|| source.is(DamageTypes.FLY_INTO_WALL)
+			|| source.is(DamageTypes.CRAMMING)
+			|| source.is(DamageTypes.FALL)
+			|| source.is(DamageTypes.CACTUS)
+			|| source.is(DamageTypes.SWEET_BERRY_BUSH)
+			|| source.is(DamageTypes.STALAGMITE)
+			|| source.is(DamageTypes.FREEZE)
+			|| source.is(DamageTypes.DROWN)) {
+			return false;
+		}
+		return super.hurtServer(level, source, amount);
+	}
+
+	@Override
 	public void aiStep() {
 		super.aiStep();
 		if (this.level().isClientSide()) {
@@ -190,7 +207,7 @@ public class CourierBatEntity extends Mob {
 					this.missionTimer = 36;
 					break;
 				}
-				Vec3 goalPerch = CourierRoutePlanner.perchPoint(this.routeFinalTargetPos);
+				Vec3 goalPerch = CourierRoutePlanner.findSafePerchPoint(sl, this.routeFinalTargetPos, 1.15D);
 				Vec3 nextTarget = goalPerch;
 				if (this.routeIndex < this.routeWaypoints.size()) {
 					nextTarget = this.routeWaypoints.get(this.routeIndex);
@@ -259,6 +276,9 @@ public class CourierBatEntity extends Mob {
 	private Vec3 getPerchPoint() {
 		if (this.missionTargetPos == null) {
 			return this.position();
+		}
+		if (this.level() instanceof ServerLevel sl) {
+			return CourierRoutePlanner.findSafePerchPoint(sl, this.missionTargetPos, 1.15D);
 		}
 		return new Vec3(
 			this.missionTargetPos.getX() + 0.5D,

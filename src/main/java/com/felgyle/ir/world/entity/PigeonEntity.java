@@ -26,6 +26,7 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -296,6 +297,26 @@ public class PigeonEntity extends Animal {
 	}
 
 	@Override
+	public boolean hurtServer(final ServerLevel level, final DamageSource source, final float amount) {
+		// Couriers must never die or take chip damage accidentally from walls, ceilings, or tight mailboxes.
+		if (source.is(DamageTypes.IN_WALL)
+			|| source.is(DamageTypes.FLY_INTO_WALL)
+			|| source.is(DamageTypes.CRAMMING)
+			|| source.is(DamageTypes.FALL)) {
+			return false;
+		}
+		if (this.isInCourierMission()
+			&& (source.is(DamageTypes.CACTUS)
+				|| source.is(DamageTypes.SWEET_BERRY_BUSH)
+				|| source.is(DamageTypes.STALAGMITE)
+				|| source.is(DamageTypes.FREEZE)
+				|| source.is(DamageTypes.DROWN))) {
+			return false;
+		}
+		return super.hurtServer(level, source, amount);
+	}
+
+	@Override
 	public void aiStep() {
 		super.aiStep();
 		this.calculateFlapping();
@@ -416,7 +437,7 @@ public class PigeonEntity extends Animal {
 					this.missionTimer = 36;
 					break;
 				}
-				Vec3 goalPerch = CourierRoutePlanner.perchPoint(this.routeFinalTargetPos);
+				Vec3 goalPerch = CourierRoutePlanner.findSafePerchPoint(level, this.routeFinalTargetPos, 1.02D);
 				Vec3 nextTarget = goalPerch;
 				if (this.routeIndex < this.routeWaypoints.size()) {
 					nextTarget = this.routeWaypoints.get(this.routeIndex);
@@ -486,6 +507,9 @@ public class PigeonEntity extends Animal {
 	private Vec3 getPerchPoint() {
 		if (this.missionTargetPos == null) {
 			return this.position();
+		}
+		if (this.level() instanceof ServerLevel sl) {
+			return CourierRoutePlanner.findSafePerchPoint(sl, this.missionTargetPos, 1.02D);
 		}
 		return new Vec3(
 			this.missionTargetPos.getX() + 0.5D,
