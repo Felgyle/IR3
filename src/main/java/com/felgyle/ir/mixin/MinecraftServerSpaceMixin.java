@@ -91,7 +91,7 @@ public abstract class MinecraftServerSpaceMixin implements SpaceServerAccess {
 		ServerLevel existing = this.levels.get(SpaceDimensions.SPACE_LEVEL);
 		if (existing != null) {
 			if (existing.getChunkSource().getGenerator() instanceof SpaceChunkGenerator gen) {
-				gen.configureDomes(allBiomes, worldSeed, worldSalt);
+				gen.configureDomes(access, allBiomes, worldSeed, worldSalt);
 			}
 			return;
 		}
@@ -107,7 +107,7 @@ public abstract class MinecraftServerSpaceMixin implements SpaceServerAccess {
 			return null;
 		}
 		SpaceChunkGenerator generator = new SpaceChunkGenerator(biomeOpt.get());
-		generator.configureDomes(allBiomes, worldSeed, worldSalt);
+		generator.configureDomes(access, allBiomes, worldSeed, worldSalt);
 		LevelStem spaceStem = new LevelStem(dimTypeOpt.get(), generator);
 		ServerLevelData overworldData = this.worldData.overworldData();
 		DerivedLevelData derivedData = new DerivedLevelData(this.worldData, overworldData);

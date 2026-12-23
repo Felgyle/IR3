@@ -1,0 +1,21 @@
+{
+    "replace":  false,
+    "values":  [
+                   "ir:space_light_0",
+                   "ir:space_light_1",
+                   "ir:space_light_2",
+                   "ir:space_light_3",
+                   "ir:space_light_4",
+                   "ir:space_light_5",
+                   "ir:space_light_6",
+                   "ir:space_light_7",
+                   "ir:space_light_8",
+                   "ir:space_light_9",
+                   "ir:space_light_10",
+                   "ir:space_light_11",
+                   "ir:space_light_12",
+                   "ir:space_light_13",
+                   "ir:space_light_14",
+                   "ir:space_light_15"
+               ]
+}

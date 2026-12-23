@@ -5,6 +5,7 @@
 	"mixins": [
 		"BatEntityMixin",
 		"BlockDropAntiDupeMixin",
+		"IceBlockSpaceLightMixin",
 		"InventoryMenuMixin",
 		"LivingEntitySpaceMixin",
 		"MinecraftServerSpaceMixin",
@@ -12,6 +13,7 @@
 		"PistonStructureResolverMixin",
 		"ServerGamePacketListenerImplMixin",
 		"SlimeTntMixin",
+		"SnowLayerBlockSpaceLightMixin",
 		"TrunkPlacerTypeAccessor"
 	],
 	"injectors": {

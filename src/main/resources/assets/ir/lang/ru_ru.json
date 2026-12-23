@@ -748,5 +748,21 @@
   "item.minecraft.potion.effect.levitation": "Зелье левитации",
   "item.minecraft.splash_potion.effect.levitation": "Взрывное зелье левитации",
   "item.minecraft.lingering_potion.effect.levitation": "Туманное зелье левитации",
-  "item.minecraft.tipped_arrow.effect.levitation": "Стрела левитации"
+  "item.minecraft.tipped_arrow.effect.levitation": "Стрела левитации",
+  "block.ir.space_light_0": "Космический свет (уровень 0)",
+  "block.ir.space_light_1": "Космический свет (уровень 1)",
+  "block.ir.space_light_2": "Космический свет (уровень 2)",
+  "block.ir.space_light_3": "Космический свет (уровень 3)",
+  "block.ir.space_light_4": "Космический свет (уровень 4)",
+  "block.ir.space_light_5": "Космический свет (уровень 5)",
+  "block.ir.space_light_6": "Космический свет (уровень 6)",
+  "block.ir.space_light_7": "Космический свет (уровень 7)",
+  "block.ir.space_light_8": "Космический свет (уровень 8)",
+  "block.ir.space_light_9": "Космический свет (уровень 9)",
+  "block.ir.space_light_10": "Космический свет (уровень 10)",
+  "block.ir.space_light_11": "Космический свет (уровень 11)",
+  "block.ir.space_light_12": "Космический свет (уровень 12)",
+  "block.ir.space_light_13": "Космический свет (уровень 13)",
+  "block.ir.space_light_14": "Космический свет (уровень 14)",
+  "block.ir.space_light_15": "Космический свет (уровень 15)"
 }

@@ -1,0 +1,23 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "ir:dovecote_plains", "required": false },
+    { "id": "ir:dovecote_taiga", "required": false },
+    { "id": "ir:dovecote_savanna", "required": false },
+    { "id": "ir:dovecote_desert", "required": false },
+    { "id": "minecraft:igloo", "required": false },
+    { "id": "minecraft:swamp_hut", "required": false },
+    { "id": "minecraft:desert_pyramid", "required": false },
+    { "id": "minecraft:jungle_pyramid", "required": false },
+    { "id": "minecraft:ocean_ruin_cold", "required": false },
+    { "id": "minecraft:ocean_ruin_warm", "required": false },
+    { "id": "minecraft:shipwreck", "required": false },
+    { "id": "minecraft:shipwreck_beached", "required": false },
+    { "id": "minecraft:ruined_portal", "required": false },
+    { "id": "minecraft:ruined_portal_desert", "required": false },
+    { "id": "minecraft:ruined_portal_jungle", "required": false },
+    { "id": "minecraft:ruined_portal_swamp", "required": false },
+    { "id": "minecraft:ruined_portal_ocean", "required": false },
+    { "id": "minecraft:nether_fossil", "required": false }
+  ]
+}

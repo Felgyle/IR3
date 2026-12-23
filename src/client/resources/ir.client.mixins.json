@@ -7,6 +7,7 @@
 		"AbstractCubeMobRendererMixin",
 		"AbstractScrollAreaMixin",
 		"AvatarRendererMixin",
+		"ClientLevelSpaceLightMixin",
 		"CreativeModeInventoryScreenMixin",
 		"HangingSignEditScreenMixin",
 		"InventoryScreenMixin",

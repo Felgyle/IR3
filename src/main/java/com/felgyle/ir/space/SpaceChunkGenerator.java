@@ -9,6 +9,8 @@ import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.entity.MobCategory;
@@ -27,21 +29,28 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import org.jspecify.annotations.Nullable;
 
 /**
  * MC 26.3 bSpace ChunkGenerator combining:
- * - Glass Biome Spheres (biodomes) covering ALL registered vanilla & modded biomes in an outward spiral
+ * - Authentic Glass Biome Spheres (standard + large showcase spheres) covering ALL registered vanilla & modded biomes
+ *   using real Minecraft NormalNoise, Multi-Noise ocean & cave biomes, WorldCarvers, Aquifers, PlacedFeatures, and StructureSets
+ * - Predictable concentric lighting using ONLY ir:space_light_0..15
  * - Original bSpace Planetoids (shells + cores from planets.yml)
  * - Floating stone & glowstone Asteroids
  * - Rare orbiting Satellites & cosmic Black Holes (kept clear of spawn & biodomes)
  * - Identical starter Launch Pad + sealed O2-safe Glass Airlock Cabin at (0, 128, 0)
- * - Strict passive-only mob spawning inside ir:space (except Slimes in swamp biodomes!)
+ * - Authentic Minecraft biome-driven mob spawning inside spheres (zero spawning in outer space vacuum)
  */
 public class SpaceChunkGenerator extends ChunkGenerator {
+	public static final int SEA_LEVEL = 63;
+
 	public static final MapCodec<SpaceChunkGenerator> CODEC = RecordCodecBuilder.mapCodec(instance ->
 		instance.group(
 			Biome.CODEC.fieldOf("biome").forGetter(gen -> gen.biome)
@@ -84,7 +93,9 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 	private final Holder<Biome> biome;
 	private final SpaceBiomeSource spaceBiomeSource;
 	private volatile List<Holder<Biome>> domeBiomes = List.of();
+	private volatile long worldSeed = 1337L;
 	private volatile long worldSalt = 0L;
+	private volatile @Nullable SpaceWorldgenContext worldgenContext;
 
 	public SpaceChunkGenerator(final Holder<Biome> biome) {
 		this(biome, new SpaceBiomeSource(biome));
@@ -96,10 +107,18 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 		this.spaceBiomeSource = source;
 	}
 
-	public void configureDomes(final List<Holder<Biome>> biomes, final long worldSeed, final long salt) {
+	public void configureDomes(
+		final RegistryAccess access,
+		final List<Holder<Biome>> biomes,
+		final long worldSeed,
+		final long salt
+	) {
 		this.domeBiomes = List.copyOf(biomes);
+		this.worldSeed = worldSeed;
 		this.worldSalt = salt;
-		this.spaceBiomeSource.configure(biomes, worldSeed, salt);
+		SpaceWorldgenContext ctx = SpaceWorldgenContext.create(access, worldSeed, salt);
+		this.worldgenContext = ctx;
+		this.spaceBiomeSource.configure(biomes, worldSeed, salt, ctx);
 	}
 
 	public List<Holder<Biome>> getDomeBiomes() {
@@ -108,6 +127,10 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 
 	public long getWorldSalt() {
 		return this.worldSalt;
+	}
+
+	public @Nullable SpaceWorldgenContext getWorldgenContext() {
+		return this.worldgenContext;
 	}
 
 	@Override
@@ -127,7 +150,7 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 
 	@Override
 	public int getSeaLevel() {
-		return SpaceConfig.get().generateFloor ? SpaceConfig.get().floorHeight : 0;
+		return SpaceConfig.get().generateFloor ? Math.max(SEA_LEVEL, SpaceConfig.get().floorHeight) : SEA_LEVEL;
 	}
 
 	@Override
@@ -138,7 +161,18 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 		final LevelHeightAccessor heightAccessor,
 		final RandomState randomState
 	) {
-		return 0;
+		List<Holder<Biome>> biomes = this.domeBiomes;
+		if (SpaceConfig.get().enableBiomeDomes && !biomes.isEmpty()) {
+			BiomeDomeBuilder.DomeSpec dome = BiomeDomeBuilder.findHorizontalDome(this.worldSeed, this.worldSalt, x, z, biomes);
+			if (dome != null) {
+				int surfY = BiomeDomeBuilder.estimateTerrainSurfaceY(dome, this.worldgenContext, x, z);
+				if (type == Heightmap.Types.OCEAN_FLOOR_WG || type == Heightmap.Types.OCEAN_FLOOR) {
+					return surfY + 1;
+				}
+				return Math.max(surfY, BiomeDomeBuilder.isOceanFamily(dome.family()) ? dome.waterLevel() : surfY) + 1;
+			}
+		}
+		return this.getMinY();
 	}
 
 	@Override
@@ -148,6 +182,30 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 		final LevelHeightAccessor heightAccessor,
 		final RandomState randomState
 	) {
+		List<Holder<Biome>> biomes = this.domeBiomes;
+		if (SpaceConfig.get().enableBiomeDomes && !biomes.isEmpty()) {
+			BiomeDomeBuilder.DomeSpec dome = BiomeDomeBuilder.findHorizontalDome(this.worldSeed, this.worldSalt, x, z, biomes);
+			if (dome != null) {
+				int minY = heightAccessor.getMinY();
+				int height = heightAccessor.getHeight();
+				BlockState[] column = new BlockState[height];
+				int surfY = BiomeDomeBuilder.estimateTerrainSurfaceY(dome, this.worldgenContext, x, z);
+				int waterY = BiomeDomeBuilder.isOceanFamily(dome.family()) ? dome.waterLevel() : Integer.MIN_VALUE;
+				for (int i = 0; i < height; i++) {
+					int y = minY + i;
+					if (!BiomeDomeBuilder.insideInterior(dome, x, y, z, 1.1D)) {
+						column[i] = Blocks.AIR.defaultBlockState();
+					} else if (y <= surfY) {
+						column[i] = Blocks.STONE.defaultBlockState();
+					} else if (y <= waterY) {
+						column[i] = Blocks.WATER.defaultBlockState();
+					} else {
+						column[i] = Blocks.AIR.defaultBlockState();
+					}
+				}
+				return new NoiseColumn(minY, column);
+			}
+		}
 		return new NoiseColumn(this.getMinY(), new BlockState[0]);
 	}
 
@@ -162,13 +220,61 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 	}
 
 	@Override
+	public void createStructures(
+		final RegistryAccess registries,
+		final ChunkGeneratorStructureState state,
+		final StructureManager structureManager,
+		final ChunkAccess chunk,
+		final StructureTemplateManager templateManager,
+		final ResourceKey<Level> dimension
+	) {
+		SpaceConfig cfg = SpaceConfig.get();
+		if (!cfg.enableBiomeDomes || !cfg.enableDomeStructures || this.domeBiomes.isEmpty()) {
+			return;
+		}
+		// Only allow structures to start in chunks whose center lies inside a large showcase sphere
+		// (so structures never spawn in space vacuum or poke out of tiny spheres).
+		int midX = chunk.getPos().getMiddleBlockX();
+		int midZ = chunk.getPos().getMiddleBlockZ();
+		BiomeDomeBuilder.DomeSpec dome = BiomeDomeBuilder.findHorizontalDome(this.worldSeed, this.worldSalt, midX, midZ, this.domeBiomes);
+		if (dome == null || !dome.showcase()) {
+			return;
+		}
+		double distFromCenter = Math.hypot(midX - dome.cx(), midZ - dome.cz());
+		if (distFromCenter > dome.radius() * 0.45D) {
+			return;
+		}
+		super.createStructures(registries, state, structureManager, chunk, templateManager, dimension);
+	}
+
+	@Override
 	public void applyBiomeDecoration(final WorldGenLevel level, final ChunkAccess chunk, final StructureManager structures) {
-		// Biodomes own 100% of their interior glass-bounded terrain, trees, and flora; skip wild overworld decoration.
+		SpaceConfig cfg = SpaceConfig.get();
+		List<Holder<Biome>> biomes = this.domeBiomes;
+		if (!cfg.enableBiomeDomes || biomes.isEmpty()) {
+			return;
+		}
+		long seed = level.getSeed();
+		long salt = this.worldSalt;
+		int chunkX = chunk.getPos().x();
+		int chunkZ = chunk.getPos().z();
+		int dGrid = cfg.domeGridChunks;
+		int dcx = Math.floorDiv(chunkX, dGrid);
+		int dcz = Math.floorDiv(chunkZ, dGrid);
+		for (int gx = dcx - 1; gx <= dcx + 1; gx++) {
+			for (int gz = dcz - 1; gz <= dcz + 1; gz++) {
+				BiomeDomeBuilder.DomeSpec dome = BiomeDomeBuilder.domeForCell(seed, salt, gx, gz, biomes);
+				if (dome != null) {
+					BiomeDomeBuilder.decorateDomeChunk(level, chunk, this, structures, dome, this.worldgenContext);
+				}
+			}
+		}
 	}
 
 	@Override
 	public void spawnOriginalMobs(final WorldGenRegion region) {
-		// Dome mobs are spawned safely on the next server tick after chunk load (SpaceManager + BiomeDomeBuilder).
+		// Dome wildlife is populated safely on the next server tick after chunk load using authentic
+		// Minecraft biome MobSpawnSettings & SpawnPlacements (SpaceManager + BiomeDomeBuilder).
 	}
 
 	@Override
@@ -179,10 +285,7 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 		final BlockPos pos
 	) {
 		Holder<Biome> here = level.getBiome(pos);
-		if (here.unwrapKey().map(k -> k.equals(SpaceDimensions.SPACE_BIOME)).orElse(true)) {
-			return MobSpawnSettings.EMPTY_MOB_LIST;
-		}
-		return BiomeDomeBuilder.filterSpawns(here, category);
+		return BiomeDomeBuilder.getNaturalSpawns(here, category);
 	}
 
 	private static long mix(long h) {
@@ -218,7 +321,7 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 		final Set<Holder<Biome>> possibleBiomes
 	) {
 		SpaceConfig cfg = SpaceConfig.get();
-		long worldSeed = region != null ? region.getSeed() : 1337L;
+		long worldSeed = region != null ? region.getSeed() : this.worldSeed;
 		long salt = this.worldSalt;
 		List<Holder<Biome>> biomes = this.domeBiomes;
 
@@ -372,7 +475,7 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 			}
 		}
 
-		// 6. Glass Biome Spheres (biodomes covering ALL registered biomes — drawn LAST so glass stays intact!)
+		// 6. Glass Biome Spheres: authentic noise terrain + carvers + aquifers (full glass shell + features + concentric space_light_* run in applyBiomeDecoration!)
 		if (cfg.enableBiomeDomes && !biomes.isEmpty()) {
 			int dGrid = cfg.domeGridChunks;
 			int dcx = Math.floorDiv(chunkX, dGrid);
@@ -381,7 +484,7 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 				for (int gz = dcz - 1; gz <= dcz + 1; gz++) {
 					BiomeDomeBuilder.DomeSpec dome = BiomeDomeBuilder.domeForCell(worldSeed, salt, gx, gz, biomes);
 					if (dome != null) {
-						BiomeDomeBuilder.buildDomeSlice(chunk, minX, maxX, minZ, maxZ, dome, cursor);
+						BiomeDomeBuilder.buildDomeTerrainSlice(chunk, this, minX, maxX, minZ, maxZ, dome, this.worldgenContext, cursor);
 					}
 				}
 			}

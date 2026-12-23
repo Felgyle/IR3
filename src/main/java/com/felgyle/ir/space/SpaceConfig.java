@@ -10,7 +10,7 @@ import java.nio.file.Path;
 import net.fabricmc.loader.api.FabricLoader;
 
 /**
- * Tunable configuration ported from bSpace-v2.4 (config.yml, ids.yml, planets.yml).
+ * Tunable configuration for ir:space (bSpace + Glass Biome Spheres).
  * Automatically persisted to config/ir_space.json on first load.
  */
 public final class SpaceConfig {
@@ -30,9 +30,26 @@ public final class SpaceConfig {
 	public int floorHeight = 0;
 
 	public boolean enableBiomeDomes = true;
-	public int domeGridChunks = 8;
-	public int domeRadiusMin = 18;
-	public int domeRadiusMax = 24;
+	public int domeGridChunks = 10;
+	public int domeRadiusMin = 20;
+	public int domeRadiusMax = 28;
+	public double showcaseDomeChance = 0.40D;
+	public int showcaseDomeRadiusMin = 34;
+	public int showcaseDomeRadiusMax = 46;
+
+	public boolean domeLightingEnabled = true;
+	public int domeLightMaxLevel = 15;
+	public int domeLightMinLevel = 8;
+	public int domeLightSpacing = 6;
+	public int domeLightVerticalSpacing = 6;
+	public int domeLightMinHeightOffset = 2;
+	public int domeLightMaxHeightOffset = 14;
+	public int domeLightUnderwaterMaxLevel = 13;
+	public int domeLightUnderwaterMinLevel = 6;
+
+	public boolean enableBiomeCarvers = true;
+	public boolean enableUndergroundCavesInLargeDomes = true;
+	public boolean enableDomeStructures = true;
 
 	public boolean requireGlassHelmetInSpace = true;
 	public int maxRoomHeight = 5;
@@ -66,9 +83,27 @@ public final class SpaceConfig {
 		instance.planetRadiusMin = Math.max(6, Math.min(20, instance.planetRadiusMin));
 		instance.planetRadiusMax = Math.max(instance.planetRadiusMin + 2, Math.min(34, instance.planetRadiusMax));
 		instance.planetGridChunks = Math.max(3, Math.min(12, instance.planetGridChunks));
-		instance.domeGridChunks = Math.max(4, Math.min(16, instance.domeGridChunks));
-		instance.domeRadiusMin = Math.max(10, Math.min(24, instance.domeRadiusMin));
-		instance.domeRadiusMax = Math.max(instance.domeRadiusMin + 2, Math.min(28, instance.domeRadiusMax));
+
+		instance.domeGridChunks = Math.max(6, Math.min(20, instance.domeGridChunks));
+		instance.domeRadiusMin = Math.max(12, Math.min(34, instance.domeRadiusMin));
+		instance.domeRadiusMax = Math.max(instance.domeRadiusMin + 2, Math.min(44, instance.domeRadiusMax));
+		instance.showcaseDomeChance = Math.max(0.0D, Math.min(1.0D, instance.showcaseDomeChance));
+		instance.showcaseDomeRadiusMin = Math.max(instance.domeRadiusMax, Math.min(48, instance.showcaseDomeRadiusMin));
+		int maxSafeByGrid = Math.max(instance.showcaseDomeRadiusMin, instance.domeGridChunks * 8 - 10);
+		instance.showcaseDomeRadiusMax = Math.max(
+			instance.showcaseDomeRadiusMin + 2,
+			Math.min(Math.min(54, maxSafeByGrid), instance.showcaseDomeRadiusMax)
+		);
+
+		instance.domeLightMaxLevel = Math.max(0, Math.min(15, instance.domeLightMaxLevel));
+		instance.domeLightMinLevel = Math.max(0, Math.min(instance.domeLightMaxLevel, instance.domeLightMinLevel));
+		instance.domeLightSpacing = Math.max(3, Math.min(16, instance.domeLightSpacing));
+		instance.domeLightVerticalSpacing = Math.max(3, Math.min(16, instance.domeLightVerticalSpacing));
+		instance.domeLightMinHeightOffset = Math.max(1, Math.min(12, instance.domeLightMinHeightOffset));
+		instance.domeLightMaxHeightOffset = Math.max(instance.domeLightMinHeightOffset + 2, Math.min(36, instance.domeLightMaxHeightOffset));
+		instance.domeLightUnderwaterMaxLevel = Math.max(0, Math.min(15, instance.domeLightUnderwaterMaxLevel));
+		instance.domeLightUnderwaterMinLevel = Math.max(0, Math.min(instance.domeLightUnderwaterMaxLevel, instance.domeLightUnderwaterMinLevel));
+
 		instance.maxRoomHeight = Math.max(3, Math.min(12, instance.maxRoomHeight));
 		instance.blackHolePullRadius = Math.max(4, Math.min(28, instance.blackHolePullRadius));
 		instance.spaceGravityMultiplier = Math.max(0.10D, Math.min(1.0D, instance.spaceGravityMultiplier));
