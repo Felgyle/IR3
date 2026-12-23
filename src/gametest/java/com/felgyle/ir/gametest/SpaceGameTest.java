@@ -158,7 +158,16 @@ public final class SpaceGameTest {
 			helper.fail("Expected Zombie blocked even in Swamp dome");
 		}
 
-		// Load a real dome chunk at (1, 0) cell and verify clear glass shell blocks exist!
+		// Verify filterSpawns NEVER returns null across ALL biomes x ALL MobCategory values
+		for (Holder<Biome> b : allBiomes) {
+			for (MobCategory cat : MobCategory.values()) {
+				if (BiomeDomeBuilder.filterSpawns(b, cat) == null) {
+					helper.fail("filterSpawns returned null for " + b.unwrapKey() + " / " + cat);
+				}
+			}
+		}
+
+		// Load a real dome chunk at (1, 0) cell, verify clear glass shell AND populateDomeMobs runs cleanly!
 		BiomeDomeBuilder.DomeSpec sample = BiomeDomeBuilder.domeForCell(spaceLevel.getSeed(), SpaceManager.getGenerationNonce(), 1, 0, allBiomes);
 		if (sample == null) {
 			helper.fail("Expected cell (1, 0) to produce a glass biodome");
@@ -175,6 +184,8 @@ public final class SpaceGameTest {
 		if (!foundGlass) {
 			helper.fail("Expected glass shell at top of biodome " + sample.biomeId() + " around " + topGlass);
 		}
+		// Must not throw NPE when spawning biome mobs for ANY biome
+		BiomeDomeBuilder.populateDomeMobs(spaceLevel, sample);
 		helper.succeed();
 	}
 

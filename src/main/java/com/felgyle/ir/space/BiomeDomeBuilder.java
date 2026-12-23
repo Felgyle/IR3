@@ -302,7 +302,11 @@ public final class BiomeDomeBuilder {
 			return MobSpawnSettings.EMPTY_MOB_LIST;
 		}
 		MobSpawnSettings settings = biome.value().getAttributes().applyModifier(EnvironmentAttributes.NATURAL_MOB_SPAWNS, MobSpawnSettings.EMPTY);
-		return settings.getMobsInCategory(category);
+		if (settings == null) {
+			return MobSpawnSettings.EMPTY_MOB_LIST;
+		}
+		WeightedList<MobSpawnSettings.SpawnerData> list = settings.getMobsToSpawn(category);
+		return list != null ? list : MobSpawnSettings.EMPTY_MOB_LIST;
 	}
 
 	public static Family classify(final Identifier id, final Biome biome) {
