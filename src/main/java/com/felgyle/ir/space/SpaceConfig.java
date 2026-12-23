@@ -30,9 +30,9 @@ public final class SpaceConfig {
 	public int floorHeight = 0;
 
 	public boolean enableBiomeDomes = true;
-	public int domeGridChunks = 7;
-	public int domeRadiusMin = 15;
-	public int domeRadiusMax = 21;
+	public int domeGridChunks = 8;
+	public int domeRadiusMin = 18;
+	public int domeRadiusMax = 24;
 
 	public boolean requireGlassHelmetInSpace = true;
 	public int maxRoomHeight = 5;

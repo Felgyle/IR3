@@ -141,21 +141,39 @@ public final class SpaceGameTest {
 			helper.fail("Expected spiral domes to cover nearly all " + n + " biomes in inner ring, saw " + seen.size());
 		}
 
-		// Verify mob filter: Slimes allowed in Swamp, blocked in Plains, no Zombies/Skeletons anywhere!
+		// Verify mob filter: Slimes allowed in Swamp, Monsters allowed in Caves, blocked in Plains!
 		Holder<Biome> swamp = server.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME).getOrThrow(Biomes.SWAMP);
 		Holder<Biome> plains = server.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME).getOrThrow(Biomes.PLAINS);
+		Holder<Biome> dripstone = server.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME).getOrThrow(Biomes.DRIPSTONE_CAVES);
+		Holder<Biome> ocean = server.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME).getOrThrow(Biomes.OCEAN);
 		var swampMonsters = BiomeDomeBuilder.filterSpawns(swamp, MobCategory.MONSTER).unwrap();
 		if (swampMonsters.size() != 1 || swampMonsters.getFirst().value().type() != EntityTypes.SLIME) {
 			helper.fail("Expected ONLY Slime allowed in Swamp biodome MONSTER list");
 		}
 		if (!BiomeDomeBuilder.filterSpawns(plains, MobCategory.MONSTER).isEmpty()) {
-			helper.fail("Expected ZERO hostile mobs in non-swamp biodome MONSTER list");
+			helper.fail("Expected ZERO hostile mobs in non-swamp surface biodome MONSTER list");
+		}
+		if (BiomeDomeBuilder.filterSpawns(dripstone, MobCategory.MONSTER).isEmpty()) {
+			helper.fail("Expected cave monsters allowed in Dripstone Caves biodome MONSTER list");
 		}
 		if (!BiomeDomeBuilder.isHostileAllowedInDome(Biomes.MANGROVE_SWAMP.identifier(), EntityTypes.SLIME)) {
 			helper.fail("Expected Slime allowed in Mangrove Swamp dome");
 		}
 		if (BiomeDomeBuilder.isHostileAllowedInDome(Biomes.SWAMP.identifier(), EntityTypes.ZOMBIE)) {
-			helper.fail("Expected Zombie blocked even in Swamp dome");
+			helper.fail("Expected Zombie blocked in Swamp dome");
+		}
+		if (!BiomeDomeBuilder.isHostileAllowedInDome(Biomes.DEEP_DARK.identifier(), EntityTypes.ZOMBIE)) {
+			helper.fail("Expected Zombie allowed in dark Deep Dark cave dome");
+		}
+
+		// Verify ocean domes produce varied water fill levels (shallow, mid, deep)
+		Set<Integer> oceanLevels = new HashSet<>();
+		for (long s = 1; s <= 40; s++) {
+			var fakeOcean = new BiomeDomeBuilder.DomeSpec(1, 0, 160, 120, 40, 20, ocean, Biomes.OCEAN.identifier(), BiomeDomeBuilder.Family.OCEAN, s * 9973L);
+			oceanLevels.add(BiomeDomeBuilder.oceanWaterLevel(fakeOcean));
+		}
+		if (oceanLevels.size() < 3) {
+			helper.fail("Expected at least 3 distinct ocean water fill levels, got " + oceanLevels);
 		}
 
 		// Verify filterSpawns NEVER returns null across ALL biomes x ALL MobCategory values
@@ -167,7 +185,7 @@ public final class SpaceGameTest {
 			}
 		}
 
-		// Load a real dome chunk at (1, 0) cell, verify clear glass shell AND populateDomeMobs runs cleanly!
+		// Load a real dome chunk at (1, 0) cell, verify clear glass shell, NO visible lamps, AND populateDomeMobs runs cleanly!
 		BiomeDomeBuilder.DomeSpec sample = BiomeDomeBuilder.domeForCell(spaceLevel.getSeed(), SpaceManager.getGenerationNonce(), 1, 0, allBiomes);
 		if (sample == null) {
 			helper.fail("Expected cell (1, 0) to produce a glass biodome");
@@ -183,6 +201,31 @@ public final class SpaceGameTest {
 		}
 		if (!foundGlass) {
 			helper.fail("Expected glass shell at top of biodome " + sample.biomeId() + " around " + topGlass);
+		}
+		boolean sawLamp = false;
+		boolean sawInvisibleLight = false;
+		for (int dx = -6; dx <= 6; dx++) {
+			for (int dy = -6; dy <= 6; dy++) {
+				for (int dz = -6; dz <= 6; dz++) {
+					var st = spaceLevel.getBlockState(new BlockPos(sample.cx() + dx, sample.cy() + dy, sample.cz() + dz));
+					if (st.is(Blocks.SEA_LANTERN) || st.is(Blocks.GLOWSTONE) || st.is(Blocks.SHROOMLIGHT)
+						|| st.is(Blocks.OCHRE_FROGLIGHT) || st.is(Blocks.VERDANT_FROGLIGHT) || st.is(Blocks.PEARLESCENT_FROGLIGHT)) {
+						sawLamp = true;
+					}
+					if (st.is(Blocks.LIGHT)) {
+						sawInvisibleLight = true;
+					}
+				}
+			}
+		}
+		if (sawLamp) {
+			helper.fail("Did not expect visible lamps/sea lanterns inside biodome " + sample.biomeId());
+		}
+		if (!BiomeDomeBuilder.isCaveFamily(sample.family()) && !sawInvisibleLight) {
+			helper.fail("Expected invisible Blocks.LIGHT inside non-cave biodome " + sample.biomeId());
+		}
+		if (BiomeDomeBuilder.isCaveFamily(sample.family()) && sawInvisibleLight) {
+			helper.fail("Expected NO Blocks.LIGHT inside dark cave biodome " + sample.biomeId());
 		}
 		// Must not throw NPE when spawning biome mobs for ANY biome
 		BiomeDomeBuilder.populateDomeMobs(spaceLevel, sample);
