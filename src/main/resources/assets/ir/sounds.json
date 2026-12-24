@@ -726,5 +726,14 @@
       "ir:block/plushie/nyaa"
     ],
     "subtitle": "subtitles.ir.block.plushie.tap"
+  },
+  "item.mace.oneshot": {
+    "sounds": [
+      "ir:item/mace/bong",
+      "ir:item/mace/exploded",
+      "ir:item/mace/pipe",
+      "ir:item/mace/slap_hard"
+    ],
+    "subtitle": "subtitles.ir.item.mace.oneshot"
   }
 }

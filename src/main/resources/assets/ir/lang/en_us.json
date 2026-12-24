@@ -770,5 +770,6 @@
   "block.ir.plushie": "Plushie",
   "item.ir.plushie": "Plushie",
   "item.ir.plushie.named": "Plushie %s",
-  "subtitles.ir.block.plushie.tap": "Plushie squeaks"
+  "subtitles.ir.block.plushie.tap": "Plushie squeaks",
+  "subtitles.ir.item.mace.oneshot": "Mace flattens target"
 }

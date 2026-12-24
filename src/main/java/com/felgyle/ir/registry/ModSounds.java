@@ -55,6 +55,7 @@ public final class ModSounds {
 	public static final SoundEvent COURIER_MAIL_PICKUP = register("entity.courier.mail_pickup");
 	public static final SoundEvent UI_WRITE = register("ui.write");
 	public static final SoundEvent PLUSHIE_TAP = register("block.plushie.tap");
+	public static final SoundEvent MACE_ONESHOT = register("item.mace.oneshot");
 
 	private ModSounds() {
 	}
