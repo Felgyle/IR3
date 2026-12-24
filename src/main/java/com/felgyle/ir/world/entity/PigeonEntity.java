@@ -78,6 +78,7 @@ public class PigeonEntity extends Animal {
 	private static final int MISSION_DELIVER_APPROACH = 4;
 	private static final int MISSION_DELIVER_PERCH = 5;
 	private static final int MISSION_ROUTE_TO_TARGET = 6;
+	private static final int MISSION_RETURN_HOME = 7;
 
 	private static final EntityDataAccessor<Integer> DATA_VARIANT = SynchedEntityData.defineId(
 		PigeonEntity.class,
@@ -89,6 +90,7 @@ public class PigeonEntity extends Animal {
 	);
 
 	private @Nullable BlockPos homePigeonhole;
+	private @Nullable BlockPos homeReturnPos;
 	private @Nullable BlockPos missionTargetPos;
 	private @Nullable BlockPos routeFinalTargetPos;
 	private List<Vec3> routeWaypoints = List.of();
@@ -100,6 +102,8 @@ public class PigeonEntity extends Animal {
 	private boolean foodBoosted = false;
 	private ItemStack carryingDeliveryMail = ItemStack.EMPTY;
 	private int restSearchCooldown = 100;
+	private Vec3 lastProgressPos = Vec3.ZERO;
+	private int stuckTicks = 0;
 
 	public float flap;
 	public float flapSpeed;
@@ -188,6 +192,7 @@ public class PigeonEntity extends Animal {
 		final ItemStack directMailStack
 	) {
 		this.missionTargetPos = mailboxPos.immutable();
+		this.homeReturnPos = despawnAfter ? null : this.blockPosition().immutable();
 		this.routeFinalTargetPos = directTargetMailbox != null ? directTargetMailbox.immutable() : null;
 		this.carryingDeliveryMail = directMailStack.isEmpty() ? ItemStack.EMPTY : directMailStack.copy();
 		this.routeWaypoints = List.of();
@@ -196,36 +201,45 @@ public class PigeonEntity extends Animal {
 		this.foodBoosted = foodBoosted;
 		this.despawnAfterMission = despawnAfter;
 		this.missionState = MISSION_PICKUP_APPROACH;
+		this.lastProgressPos = this.position();
+		this.stuckTicks = 0;
 		double dist = this.position().distanceTo(Vec3.atCenterOf(mailboxPos));
-		this.missionTimer = Mth.clamp((int) Math.ceil(dist / 0.28D) + 12, 34, 180);
+		this.missionTimer = Mth.clamp((int) Math.ceil(dist / 0.30D) + 10, 26, 120);
 		this.setNoGravity(true);
 		this.setCargoType(CARGO_NONE);
 	}
 
 	/**
-	 * Immediate takeoff when handed mail directly by right-clicking a live pigeon.
+	 * Immediate fast takeoff when handed mail directly by right-clicking a live pigeon;
+	 * remembers its starting point so it returns and becomes a normal pigeon afterward.
 	 */
 	public void startDirectCourierFlight(final int cargoType) {
+		this.homeReturnPos = this.blockPosition().immutable();
 		this.pendingCargoType = cargoType;
 		this.setCargoType(cargoType);
 		this.despawnAfterMission = false;
 		this.missionState = MISSION_FLY_AWAY;
-		this.missionTimer = 60;
+		this.missionTimer = 28;
+		this.lastProgressPos = this.position();
+		this.stuckTicks = 0;
 		this.setNoGravity(true);
 		this.setDeltaMovement(0.0D, 0.25D, 0.0D);
 	}
 
 	/**
-	 * Starts a visible swoop-down delivery mission to a target Mailbox carrying the actual mail item!
+	 * Starts a visible fast swoop-down delivery mission to a target Mailbox carrying the actual mail item!
 	 */
 	public void startDeliveryMission(final BlockPos targetMailboxPos, final ItemStack mailStack, final int cargoType) {
 		this.missionTargetPos = targetMailboxPos.immutable();
+		this.homeReturnPos = null;
 		this.carryingDeliveryMail = mailStack.copy();
 		this.pendingCargoType = cargoType;
 		this.setCargoType(cargoType);
 		this.despawnAfterMission = true;
 		this.missionState = MISSION_DELIVER_APPROACH;
-		this.missionTimer = 36;
+		this.missionTimer = 26;
+		this.lastProgressPos = this.position();
+		this.stuckTicks = 0;
 		this.setNoGravity(true);
 	}
 
@@ -379,6 +393,7 @@ public class PigeonEntity extends Animal {
 		if ((this.tickCount % 12) == 0 && (this.missionState == MISSION_PICKUP_APPROACH
 			|| this.missionState == MISSION_DELIVER_APPROACH
 			|| this.missionState == MISSION_ROUTE_TO_TARGET
+			|| this.missionState == MISSION_RETURN_HOME
 			|| this.missionState == MISSION_FLY_AWAY)) {
 			level.playSound(null, this.blockPosition(), this.getFlySound(), SoundSource.NEUTRAL, 0.6F, 1.05F);
 		}
@@ -386,20 +401,19 @@ public class PigeonEntity extends Animal {
 		switch (this.missionState) {
 			case MISSION_PICKUP_APPROACH -> {
 				Vec3 perch = this.getPerchPoint();
-				this.steerToward(perch, 0.30D);
-				if (this.position().distanceTo(perch) < 0.55D || this.missionTimer <= 0) {
+				this.steerToward(perch, 0.34D);
+				if (this.position().distanceTo(perch) < 0.6D || this.missionTimer <= 0) {
 					this.setPos(perch.x, perch.y, perch.z);
 					this.setDeltaMovement(Vec3.ZERO);
 					this.missionState = MISSION_PICKUP_PERCH;
-					this.missionTimer = 24; // ~1.2s clearly visible perch on top of mailbox!
+					this.missionTimer = 18;
 				}
 			}
 			case MISSION_PICKUP_PERCH -> {
 				Vec3 perch = this.getPerchPoint();
 				this.setPos(perch.x, perch.y + Math.sin(this.tickCount * 0.4D) * 0.04D, perch.z);
 				this.setDeltaMovement(Vec3.ZERO);
-				if (this.missionTimer == 14) {
-					// Equip hat + backpack (package) or hat + letter in beak (letter)!
+				if (this.missionTimer == 10) {
 					this.setCargoType(this.pendingCargoType);
 					level.playSound(null, this.blockPosition(), ModSounds.COURIER_MAIL_PICKUP, SoundSource.NEUTRAL, 0.9F, 1.05F);
 					if (this.foodBoosted) {
@@ -409,44 +423,46 @@ public class PigeonEntity extends Animal {
 				}
 				if (this.missionTimer <= 0) {
 					if (this.routeFinalTargetPos != null && !this.carryingDeliveryMail.isEmpty()
+						&& MailDeliveryManager.isWithinLiveRouteRange(this.blockPosition(), this.routeFinalTargetPos)
 						&& level.isPositionEntityTicking(this.routeFinalTargetPos)) {
-						// Live physical obstacle- & hazard-avoiding route right to the target mailbox!
 						BlockPos originBp = this.missionTargetPos != null ? this.missionTargetPos : this.blockPosition();
 						this.routeWaypoints = CourierRoutePlanner.computeRoute(level, originBp, this.routeFinalTargetPos, this.fireImmune());
 						this.routeIndex = 0;
 						this.missionTargetPos = this.routeFinalTargetPos;
 						double dist = this.position().distanceTo(Vec3.atCenterOf(this.routeFinalTargetPos));
 						this.missionState = MISSION_ROUTE_TO_TARGET;
-						this.missionTimer = Mth.clamp((int) Math.ceil(dist / 0.16D) + 120, 120, 1600);
+						this.missionTimer = Mth.clamp((int) Math.ceil(dist / 0.20D) + 80, 80, 600);
+						this.lastProgressPos = this.position();
+						this.stuckTicks = 0;
 					} else {
+						// Target is > 4 chunks away or remote queue handles arrival: snappy fast takeoff!
 						this.missionState = MISSION_FLY_AWAY;
-						this.missionTimer = 50;
+						this.missionTimer = 26;
 					}
 				}
 			}
 			case MISSION_ROUTE_TO_TARGET -> {
 				if (this.routeFinalTargetPos == null || this.carryingDeliveryMail.isEmpty()) {
-					this.missionState = MISSION_FLY_AWAY;
-					this.missionTimer = 40;
+					this.beginReturnOrFlyAway();
 					break;
 				}
-				// If target chunk got unloaded mid-flight (player walked far away), hand off safely to remote delivery queue!
-				if ((this.tickCount % 20) == 0 && !level.isPositionEntityTicking(this.routeFinalTargetPos)) {
+				if ((this.tickCount % 16) == 0 && (!MailDeliveryManager.isWithinLiveRouteRange(this.blockPosition(), this.routeFinalTargetPos)
+					|| !level.isPositionEntityTicking(this.routeFinalTargetPos))) {
 					this.handoffToRemoteQueue();
 					this.missionState = MISSION_FLY_AWAY;
-					this.missionTimer = 36;
+					this.missionTimer = 22;
 					break;
 				}
 				Vec3 goalPerch = CourierRoutePlanner.findSafePerchPoint(level, this.routeFinalTargetPos, 1.02D);
 				Vec3 nextTarget = goalPerch;
 				if (this.routeIndex < this.routeWaypoints.size()) {
 					nextTarget = this.routeWaypoints.get(this.routeIndex);
-					if (this.position().distanceTo(nextTarget) < 0.85D) {
+					if (this.position().distanceTo(nextTarget) < 0.9D) {
 						this.routeIndex++;
 						nextTarget = this.routeIndex < this.routeWaypoints.size() ? this.routeWaypoints.get(this.routeIndex) : goalPerch;
 					}
 				}
-				double speed = this.foodBoosted ? 0.30D : 0.23D;
+				double speed = this.foodBoosted ? 0.34D : 0.27D;
 				Vec3 safeVel = CourierRoutePlanner.steerSafely(level, this.position(), nextTarget, speed, this.fireImmune());
 				this.setDeltaMovement(safeVel);
 				if (safeVel.lengthSqr() > 0.0001D) {
@@ -455,46 +471,91 @@ public class PigeonEntity extends Animal {
 					this.yBodyRot = yaw;
 					this.yHeadRot = yaw;
 				}
-				if (this.position().distanceTo(goalPerch) < 0.85D || this.missionTimer <= 0) {
+				if (this.checkStuck()) {
 					this.setPos(goalPerch.x, goalPerch.y, goalPerch.z);
 					this.setDeltaMovement(Vec3.ZERO);
 					this.missionState = MISSION_DELIVER_PERCH;
-					this.missionTimer = 22;
+					this.missionTimer = 18;
+					break;
+				}
+				if (this.position().distanceTo(goalPerch) < 0.9D || this.missionTimer <= 0) {
+					this.setPos(goalPerch.x, goalPerch.y, goalPerch.z);
+					this.setDeltaMovement(Vec3.ZERO);
+					this.missionState = MISSION_DELIVER_PERCH;
+					this.missionTimer = 18;
 				}
 			}
 			case MISSION_DELIVER_APPROACH -> {
 				Vec3 perch = this.getPerchPoint();
-				this.steerToward(perch, 0.30D);
-				if (this.position().distanceTo(perch) < 0.55D || this.missionTimer <= 0) {
+				this.steerToward(perch, 0.34D);
+				if (this.position().distanceTo(perch) < 0.6D || this.missionTimer <= 0) {
 					this.setPos(perch.x, perch.y, perch.z);
 					this.setDeltaMovement(Vec3.ZERO);
 					this.missionState = MISSION_DELIVER_PERCH;
-					this.missionTimer = 22;
+					this.missionTimer = 18;
 				}
 			}
 			case MISSION_DELIVER_PERCH -> {
 				Vec3 perch = this.getPerchPoint();
 				this.setPos(perch.x, perch.y + Math.sin(this.tickCount * 0.4D) * 0.04D, perch.z);
 				this.setDeltaMovement(Vec3.ZERO);
-				if (this.missionTimer == 12) {
+				if (this.missionTimer == 10) {
 					this.completeDeliveryIntoMailbox(level);
 					this.setCargoType(CARGO_NONE);
 					level.sendParticles(ParticleTypes.HAPPY_VILLAGER, perch.x, perch.y + 0.4D, perch.z, 6, 0.3D, 0.2D, 0.3D, 0.02D);
 				}
 				if (this.missionTimer <= 0) {
-					this.missionState = MISSION_FLY_AWAY;
-					this.missionTimer = 46;
+					this.beginReturnOrFlyAway();
 				}
 			}
 			case MISSION_FLY_AWAY -> {
-				double angle = this.tickCount * 0.14D;
-				Vec3 move = new Vec3(Math.cos(angle) * 0.20D, 0.22D, Math.sin(angle) * 0.20D);
+				double angle = this.tickCount * 0.16D;
+				Vec3 move = new Vec3(Math.cos(angle) * 0.22D, 0.26D, Math.sin(angle) * 0.22D);
 				this.setDeltaMovement(move);
 				float yaw = (float) (Mth.atan2(move.z, move.x) * Mth.RAD_TO_DEG) - 90.0F;
 				this.setYRot(yaw);
 				this.yBodyRot = yaw;
 				this.yHeadRot = yaw;
 				if (this.missionTimer <= 0) {
+					if (!this.despawnAfterMission && this.getReturnDestination() != null) {
+						this.startReturnHome(level);
+					} else {
+						this.finishCourierMission(level);
+					}
+				}
+			}
+			case MISSION_RETURN_HOME -> {
+				BlockPos home = this.getReturnDestination();
+				if (home == null || !level.isLoaded(home)) {
+					this.finishCourierMission(level);
+					break;
+				}
+				Vec3 homeVec = Vec3.atCenterOf(home).add(0.0D, 0.35D, 0.0D);
+				if (!MailDeliveryManager.isWithinLiveRouteRange(this.blockPosition(), home)) {
+					this.setPos(homeVec.x, homeVec.y, homeVec.z);
+					this.setDeltaMovement(Vec3.ZERO);
+					this.finishCourierMission(level);
+					break;
+				}
+				Vec3 nextTarget = homeVec;
+				if (this.routeIndex < this.routeWaypoints.size()) {
+					nextTarget = this.routeWaypoints.get(this.routeIndex);
+					if (this.position().distanceTo(nextTarget) < 0.95D) {
+						this.routeIndex++;
+						nextTarget = this.routeIndex < this.routeWaypoints.size() ? this.routeWaypoints.get(this.routeIndex) : homeVec;
+					}
+				}
+				Vec3 safeVel = CourierRoutePlanner.steerSafely(level, this.position(), nextTarget, 0.32D, this.fireImmune());
+				this.setDeltaMovement(safeVel);
+				if (safeVel.lengthSqr() > 0.0001D) {
+					float yaw = (float) (Mth.atan2(safeVel.z, safeVel.x) * Mth.RAD_TO_DEG) - 90.0F;
+					this.setYRot(yaw);
+					this.yBodyRot = yaw;
+					this.yHeadRot = yaw;
+				}
+				if (this.position().distanceTo(homeVec) < 1.35D || this.missionTimer <= 0 || this.checkStuck()) {
+					this.setPos(homeVec.x, homeVec.y, homeVec.z);
+					this.setDeltaMovement(Vec3.ZERO);
 					this.finishCourierMission(level);
 				}
 			}
@@ -502,6 +563,56 @@ public class PigeonEntity extends Animal {
 				this.finishCourierMission(level);
 			}
 		}
+	}
+
+	private @Nullable BlockPos getReturnDestination() {
+		return this.homePigeonhole != null ? this.homePigeonhole : this.homeReturnPos;
+	}
+
+	private void beginReturnOrFlyAway() {
+		if (!this.despawnAfterMission && this.getReturnDestination() != null && this.level() instanceof ServerLevel sl) {
+			this.startReturnHome(sl);
+		} else {
+			this.missionState = MISSION_FLY_AWAY;
+			this.missionTimer = 26;
+		}
+	}
+
+	private void startReturnHome(final ServerLevel level) {
+		BlockPos home = this.getReturnDestination();
+		if (home == null) {
+			this.finishCourierMission(level);
+			return;
+		}
+		this.setCargoType(CARGO_NONE);
+		this.missionTargetPos = home;
+		this.routeFinalTargetPos = null;
+		this.lastProgressPos = this.position();
+		this.stuckTicks = 0;
+		if (level.isLoaded(home) && MailDeliveryManager.isWithinLiveRouteRange(this.blockPosition(), home)) {
+			this.routeWaypoints = CourierRoutePlanner.computeRoute(level, this.blockPosition(), home, this.fireImmune());
+			this.routeIndex = 0;
+			double dist = this.position().distanceTo(Vec3.atCenterOf(home));
+			this.missionState = MISSION_RETURN_HOME;
+			this.missionTimer = Mth.clamp((int) Math.ceil(dist / 0.22D) + 80, 60, 500);
+		} else {
+			this.routeWaypoints = List.of();
+			this.missionState = MISSION_RETURN_HOME;
+			this.missionTimer = 1;
+		}
+	}
+
+	private boolean checkStuck() {
+		if ((this.tickCount % 10) != 0) {
+			return false;
+		}
+		if (this.position().distanceToSqr(this.lastProgressPos) < 0.20D) {
+			this.stuckTicks += 10;
+			return this.stuckTicks >= 40;
+		}
+		this.lastProgressPos = this.position();
+		this.stuckTicks = 0;
+		return false;
 	}
 
 	private Vec3 getPerchPoint() {
@@ -580,9 +691,11 @@ public class PigeonEntity extends Animal {
 		this.missionState = MISSION_NONE;
 		this.missionTargetPos = null;
 		this.routeFinalTargetPos = null;
+		this.homeReturnPos = null;
 		this.routeWaypoints = List.of();
 		this.routeIndex = 0;
 		this.foodBoosted = false;
+		this.stuckTicks = 0;
 
 		if (this.homePigeonhole != null && level.getBlockEntity(this.homePigeonhole) instanceof PigeonholeBlockEntity hole) {
 			if (hole.tryAcceptPigeon(level, this)) {
@@ -666,6 +779,10 @@ public class PigeonEntity extends Animal {
 		if (this.homePigeonhole != null) {
 			output.putLong("HomePigeonhole", this.homePigeonhole.asLong());
 		}
+		if (this.homeReturnPos != null) {
+			output.putLong("HomeReturnPos", this.homeReturnPos.asLong());
+		}
+		output.putBoolean("DespawnAfterMission", this.despawnAfterMission);
 	}
 
 	@Override
@@ -674,6 +791,8 @@ public class PigeonEntity extends Animal {
 		this.setVariant(input.getIntOr("Variant", 0));
 		this.setCargoType(input.getIntOr("CargoType", CARGO_NONE));
 		this.homePigeonhole = input.getLong("HomePigeonhole").map(BlockPos::of).orElse(null);
+		this.homeReturnPos = input.getLong("HomeReturnPos").map(BlockPos::of).orElse(null);
+		this.despawnAfterMission = input.getBooleanOr("DespawnAfterMission", false);
 	}
 
 	protected SoundEvent getFlySound() {

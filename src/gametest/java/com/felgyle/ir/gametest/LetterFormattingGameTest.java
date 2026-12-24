@@ -105,4 +105,34 @@ public final class LetterFormattingGameTest {
 
 		helper.succeed();
 	}
+
+	@GameTest(maxTicks = 10)
+	public void courierLiveRouteChunkRangeAndIdleState(final GameTestHelper helper) {
+		net.minecraft.core.BlockPos origin = new net.minecraft.core.BlockPos(0, 64, 0);
+		if (!com.felgyle.ir.mail.MailDeliveryManager.isWithinLiveRouteRange(origin, new net.minecraft.core.BlockPos(64, 64, 0))) {
+			helper.fail("Expected 4 chunks (dx=4) to be within live route range");
+			return;
+		}
+		if (!com.felgyle.ir.mail.MailDeliveryManager.isWithinLiveRouteRange(origin, new net.minecraft.core.BlockPos(0, 64, -64))) {
+			helper.fail("Expected 4 chunks (dz=-4) to be within live route range");
+			return;
+		}
+		if (com.felgyle.ir.mail.MailDeliveryManager.isWithinLiveRouteRange(origin, new net.minecraft.core.BlockPos(80, 64, 0))) {
+			helper.fail("Expected 5 chunks (dx=5) to use fast animation instead of live route");
+			return;
+		}
+		if (com.felgyle.ir.mail.MailDeliveryManager.isWithinLiveRouteRange(origin, new net.minecraft.core.BlockPos(0, 64, 80))) {
+			helper.fail("Expected 5 chunks (dz=5) to use fast animation instead of live route");
+			return;
+		}
+		com.felgyle.ir.world.entity.CourierBatEntity bat = com.felgyle.ir.registry.ModEntities.COURIER_BAT.create(
+			helper.getLevel(),
+			net.minecraft.world.entity.EntitySpawnReason.EVENT
+		);
+		if (bat == null || bat.isInCourierMission()) {
+			helper.fail("Expected newly created CourierBatEntity to start idle (not in mission)");
+			return;
+		}
+		helper.succeed();
+	}
 }

@@ -63,6 +63,7 @@ public class SnailEntity extends Animal {
 	private static final int MISSION_DELIVER_APPROACH = 4;
 	private static final int MISSION_DELIVER_WAIT = 5;
 	private static final int MISSION_CRAWL_AWAY = 6;
+	private static final int MISSION_RETURN_HOME = 7;
 
 	private static final EntityDataAccessor<Boolean> DATA_MAIL_COURIER = SynchedEntityData.defineId(
 		SnailEntity.class,
@@ -71,11 +72,14 @@ public class SnailEntity extends Animal {
 
 	private @Nullable BlockPos missionTargetPos;
 	private @Nullable BlockPos routeFinalTargetPos;
+	private @Nullable BlockPos homeReturnPos;
 	private int missionState = MISSION_NONE;
 	private int missionTimer = 0;
 	private boolean foodBoosted = false;
 	private boolean despawnAfterMission = false;
 	private ItemStack carryingDeliveryMail = ItemStack.EMPTY;
+	private Vec3 lastProgressPos = Vec3.ZERO;
+	private int stuckTicks = 0;
 
 	public SnailEntity(final EntityType<? extends Animal> entityType, final Level level) {
 		super(entityType, level);
@@ -125,29 +129,38 @@ public class SnailEntity extends Animal {
 		final ItemStack directMailStack
 	) {
 		this.missionTargetPos = mailboxPos.immutable();
+		this.homeReturnPos = despawnAfter ? null : this.blockPosition().immutable();
 		this.routeFinalTargetPos = directTargetMailbox != null ? directTargetMailbox.immutable() : null;
 		this.carryingDeliveryMail = directMailStack.isEmpty() ? ItemStack.EMPTY : directMailStack.copy();
 		this.foodBoosted = foodBoosted;
 		this.despawnAfterMission = despawnAfter;
 		this.missionState = MISSION_PICKUP_APPROACH;
-		this.missionTimer = 80;
+		this.missionTimer = 60;
+		this.lastProgressPos = this.position();
+		this.stuckTicks = 0;
 		this.setMailCourier(false);
 	}
 
 	public void startDeliveryMission(final BlockPos targetMailboxPos, final ItemStack mailStack) {
 		this.missionTargetPos = targetMailboxPos.immutable();
+		this.homeReturnPos = null;
 		this.carryingDeliveryMail = mailStack.copy();
 		this.despawnAfterMission = true;
 		this.setMailCourier(true);
 		this.missionState = MISSION_DELIVER_APPROACH;
-		this.missionTimer = 90;
+		this.missionTimer = 55;
+		this.lastProgressPos = this.position();
+		this.stuckTicks = 0;
 	}
 
 	public void startDirectCourierMission() {
+		this.homeReturnPos = this.blockPosition().immutable();
 		this.setMailCourier(true);
 		this.despawnAfterMission = false;
 		this.missionState = MISSION_CRAWL_AWAY;
-		this.missionTimer = 90;
+		this.missionTimer = 38;
+		this.lastProgressPos = this.position();
+		this.stuckTicks = 0;
 	}
 
 	@Override
@@ -245,15 +258,15 @@ public class SnailEntity extends Animal {
 				}
 				Vec3 target = Vec3.atBottomCenterOf(this.missionTargetPos);
 				this.getNavigation().moveTo(target.x, target.y, target.z, speedMod);
-				if (this.position().distanceTo(target) < 1.85D || this.missionTimer <= 0) {
+				if (this.position().distanceTo(target) < 1.85D || this.missionTimer <= 0 || this.checkStuck(50)) {
 					this.getNavigation().stop();
 					this.missionState = MISSION_PICKUP_WAIT;
-					this.missionTimer = 28;
+					this.missionTimer = 22;
 				}
 			}
 			case MISSION_PICKUP_WAIT -> {
 				this.getNavigation().stop();
-				if (this.missionTimer == 16) {
+				if (this.missionTimer == 12) {
 					this.setMailCourier(true);
 					level.playSound(null, this.blockPosition(), ModSounds.COURIER_MAIL_PICKUP, SoundSource.NEUTRAL, 0.85F, 0.85F);
 					if (this.foodBoosted) {
@@ -262,37 +275,41 @@ public class SnailEntity extends Animal {
 				}
 				if (this.missionTimer <= 0) {
 					if (this.routeFinalTargetPos != null && !this.carryingDeliveryMail.isEmpty()
+						&& MailDeliveryManager.isWithinLiveRouteRange(this.blockPosition(), this.routeFinalTargetPos)
 						&& level.isPositionEntityTicking(this.routeFinalTargetPos)) {
 						this.missionTargetPos = this.routeFinalTargetPos;
 						double dist = this.position().distanceTo(Vec3.atBottomCenterOf(this.routeFinalTargetPos));
 						this.missionState = MISSION_ROUTE_TO_TARGET;
-						this.missionTimer = Mth.clamp((int) Math.ceil(dist / 0.075D) + 180, 160, 2400);
+						this.missionTimer = Mth.clamp((int) Math.ceil(dist / 0.10D) + 100, 100, 900);
+						this.lastProgressPos = this.position();
+						this.stuckTicks = 0;
 					} else {
+						// Fast animation departure when > 4 chunks away
 						this.missionState = MISSION_CRAWL_AWAY;
-						this.missionTimer = 70;
+						this.missionTimer = 34;
 					}
 				}
 			}
 			case MISSION_ROUTE_TO_TARGET -> {
 				if (this.routeFinalTargetPos == null || this.carryingDeliveryMail.isEmpty()) {
-					this.missionState = MISSION_CRAWL_AWAY;
-					this.missionTimer = 50;
+					this.beginReturnOrCrawlAway(level);
 					break;
 				}
-				if ((this.tickCount % 20) == 0 && !level.isPositionEntityTicking(this.routeFinalTargetPos)) {
+				if ((this.tickCount % 16) == 0 && (!MailDeliveryManager.isWithinLiveRouteRange(this.blockPosition(), this.routeFinalTargetPos)
+					|| !level.isPositionEntityTicking(this.routeFinalTargetPos))) {
 					this.handoffToRemoteQueue();
 					this.missionState = MISSION_CRAWL_AWAY;
-					this.missionTimer = 40;
+					this.missionTimer = 30;
 					break;
 				}
 				Vec3 goal = Vec3.atBottomCenterOf(this.routeFinalTargetPos);
 				if ((this.tickCount % 16) == 0 || this.getNavigation().isDone()) {
 					this.getNavigation().moveTo(goal.x, goal.y, goal.z, speedMod);
 				}
-				if (this.position().distanceTo(goal) < 2.1D || this.missionTimer <= 0) {
+				if (this.position().distanceTo(goal) < 2.1D || this.missionTimer <= 0 || this.checkStuck(50)) {
 					this.getNavigation().stop();
 					this.missionState = MISSION_DELIVER_WAIT;
-					this.missionTimer = 26;
+					this.missionTimer = 22;
 				}
 			}
 			case MISSION_DELIVER_APPROACH -> {
@@ -302,39 +319,107 @@ public class SnailEntity extends Animal {
 				}
 				Vec3 target = Vec3.atBottomCenterOf(this.missionTargetPos);
 				this.getNavigation().moveTo(target.x, target.y, target.z, 1.35D);
-				if (this.position().distanceTo(target) < 1.95D || this.missionTimer <= 0) {
+				if (this.position().distanceTo(target) < 1.95D || this.missionTimer <= 0 || this.checkStuck(50)) {
 					this.getNavigation().stop();
 					this.missionState = MISSION_DELIVER_WAIT;
-					this.missionTimer = 26;
+					this.missionTimer = 22;
 				}
 			}
 			case MISSION_DELIVER_WAIT -> {
 				this.getNavigation().stop();
-				if (this.missionTimer == 14) {
+				if (this.missionTimer == 12) {
 					this.completeDeliveryIntoMailbox(level);
 					this.setMailCourier(false);
 					level.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 0.8D, this.getZ(), 6, 0.3D, 0.2D, 0.3D, 0.02D);
 				}
 				if (this.missionTimer <= 0) {
-					this.missionState = MISSION_CRAWL_AWAY;
-					this.missionTimer = 60;
+					this.beginReturnOrCrawlAway(level);
 				}
 			}
-			default -> {
+			case MISSION_CRAWL_AWAY -> {
 				if ((this.tickCount % 20) == 0 && this.getNavigation().isDone()) {
 					double angle = this.getRandom().nextDouble() * Mth.TWO_PI;
 					this.getNavigation().moveTo(
 						this.getX() + Math.cos(angle) * 8.0D,
 						this.getY(),
 						this.getZ() + Math.sin(angle) * 8.0D,
-						1.05D
+						1.25D
 					);
 				}
 				if (this.missionTimer <= 0) {
+					if (!this.despawnAfterMission && this.homeReturnPos != null) {
+						this.startReturnHome(level);
+					} else {
+						this.finishMission(level);
+					}
+				}
+			}
+			case MISSION_RETURN_HOME -> {
+				if (this.homeReturnPos == null || !level.isLoaded(this.homeReturnPos)) {
+					this.finishMission(level);
+					break;
+				}
+				Vec3 homeVec = Vec3.atBottomCenterOf(this.homeReturnPos);
+				if (!MailDeliveryManager.isWithinLiveRouteRange(this.blockPosition(), this.homeReturnPos)) {
+					this.setPos(homeVec.x, homeVec.y, homeVec.z);
+					this.getNavigation().stop();
+					this.finishMission(level);
+					break;
+				}
+				if ((this.tickCount % 16) == 0 || this.getNavigation().isDone()) {
+					this.getNavigation().moveTo(homeVec.x, homeVec.y, homeVec.z, 1.35D);
+				}
+				if (this.position().distanceTo(homeVec) < 2.0D || this.missionTimer <= 0 || this.checkStuck(50)) {
+					this.getNavigation().stop();
 					this.finishMission(level);
 				}
 			}
+			default -> {
+				this.finishMission(level);
+			}
 		}
+	}
+
+	private void beginReturnOrCrawlAway(final ServerLevel level) {
+		if (!this.despawnAfterMission && this.homeReturnPos != null) {
+			this.startReturnHome(level);
+		} else {
+			this.missionState = MISSION_CRAWL_AWAY;
+			this.missionTimer = 32;
+		}
+	}
+
+	private void startReturnHome(final ServerLevel level) {
+		if (this.homeReturnPos == null) {
+			this.finishMission(level);
+			return;
+		}
+		this.setMailCourier(false);
+		this.missionTargetPos = this.homeReturnPos;
+		this.routeFinalTargetPos = null;
+		this.lastProgressPos = this.position();
+		this.stuckTicks = 0;
+		if (level.isLoaded(this.homeReturnPos) && MailDeliveryManager.isWithinLiveRouteRange(this.blockPosition(), this.homeReturnPos)) {
+			double dist = this.position().distanceTo(Vec3.atBottomCenterOf(this.homeReturnPos));
+			this.missionState = MISSION_RETURN_HOME;
+			this.missionTimer = Mth.clamp((int) Math.ceil(dist / 0.11D) + 80, 60, 700);
+		} else {
+			this.missionState = MISSION_RETURN_HOME;
+			this.missionTimer = 1;
+		}
+	}
+
+	private boolean checkStuck(final int thresholdTicks) {
+		if ((this.tickCount % 10) != 0) {
+			return false;
+		}
+		if (this.position().distanceToSqr(this.lastProgressPos) < 0.12D) {
+			this.stuckTicks += 10;
+			return this.stuckTicks >= thresholdTicks;
+		}
+		this.lastProgressPos = this.position();
+		this.stuckTicks = 0;
+		return false;
 	}
 
 	private void handoffToRemoteQueue() {
@@ -376,7 +461,9 @@ public class SnailEntity extends Animal {
 		this.missionState = MISSION_NONE;
 		this.missionTargetPos = null;
 		this.routeFinalTargetPos = null;
+		this.homeReturnPos = null;
 		this.foodBoosted = false;
+		this.stuckTicks = 0;
 		if (this.despawnAfterMission) {
 			level.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 0.3D, this.getZ(), 5, 0.25D, 0.2D, 0.25D, 0.02D);
 			this.discard();
@@ -400,12 +487,18 @@ public class SnailEntity extends Animal {
 	protected void addAdditionalSaveData(final ValueOutput output) {
 		super.addAdditionalSaveData(output);
 		output.putBoolean("MailCourier", this.isMailCourier());
+		output.putBoolean("DespawnAfterMission", this.despawnAfterMission);
+		if (this.homeReturnPos != null) {
+			output.putLong("HomeReturnPos", this.homeReturnPos.asLong());
+		}
 	}
 
 	@Override
 	protected void readAdditionalSaveData(final ValueInput input) {
 		super.readAdditionalSaveData(input);
 		this.setMailCourier(input.getBooleanOr("MailCourier", false));
+		this.despawnAfterMission = input.getBooleanOr("DespawnAfterMission", false);
+		this.homeReturnPos = input.getLong("HomeReturnPos").map(BlockPos::of).orElse(null);
 	}
 
 	@Override

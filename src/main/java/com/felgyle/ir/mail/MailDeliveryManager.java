@@ -25,6 +25,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -35,18 +37,21 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Global postal delivery system for Envelope:
- * - Strictly requires at least 1 courier food item in Sun or Moon slot when sending from a Mailbox
- * - Smart food-slot courier selection: Moon slot -> Courier Bat (even daytime!), Sun slot -> Pigeon (even nighttime!)
- * - When the target mailbox is inside the player's currently loaded simulation area (ANY simulation distance!),
- *   the SAME live courier physically flies a 3D obstacle- and hazard-avoiding route directly to it!
- * - When the target mailbox is unloaded / far away / another dimension, uses sky-takeoff & sky-swoop delivery
- *   while preserving the EXACT courier type & plumage color!
+ * - Strictly requires at least 1 courier food item in Sun, Moon, or Snail slot when sending from a Mailbox
+ * - Smart food-slot courier selection: Moon slot -> Bat, Sun slot -> Pigeon, Snail slot -> Snail
+ * - Live physical route when the target mailbox is within the 4 nearest chunks (Chebyshev <= 4) and ticking;
+ *   otherwise uses a fast takeoff & swoop-in animation so couriers never stall across long distances
+ * - Existing nearby pigeons, charred pigeons, bats, and snails return home and revert to normal mobs after
+ *   delivery; only temporary couriers spawned from food disappear after finishing!
  */
 public final class MailDeliveryManager {
 	public static final int COURIER_PIGEON = 0;
 	public static final int COURIER_BAT = 1;
 	public static final int COURIER_CHARRED = 2;
 	public static final int COURIER_SNAIL = 3;
+
+	/** Maximum Chebyshev chunk distance for live obstacle-avoiding courier flight/crawling. */
+	public static final int LIVE_ROUTE_MAX_CHUNKS = 4;
 
 	public enum DispatchStatus {
 		SENT,
@@ -66,6 +71,15 @@ public final class MailDeliveryManager {
 				|| this == SENT_BARRICADED_PACKAGE
 				|| this == SENT_BARRICADED_TRADE;
 		}
+	}
+
+	/**
+	 * Returns true if {@code a} and {@code b} are within the 4 nearest chunks (Chebyshev distance <= 4).
+	 */
+	public static boolean isWithinLiveRouteRange(final BlockPos a, final BlockPos b) {
+		int dx = Math.abs((a.getX() >> 4) - (b.getX() >> 4));
+		int dz = Math.abs((a.getZ() >> 4) - (b.getZ() >> 4));
+		return Math.max(dx, dz) <= LIVE_ROUTE_MAX_CHUNKS;
 	}
 
 	/**
@@ -198,7 +212,7 @@ public final class MailDeliveryManager {
 		final ItemStack mailStack,
 		final int pigeonVariant
 	) {
-		return dispatchInternal(originLevel, originPos, mailStack, false, new CourierInfo(COURIER_PIGEON, pigeonVariant)) == DispatchStatus.SENT;
+		return dispatchInternal(originLevel, originPos, mailStack, false, new CourierInfo(COURIER_PIGEON, pigeonVariant)).isSent();
 	}
 
 	public static boolean dispatchMailDirectFromSnail(
@@ -206,7 +220,7 @@ public final class MailDeliveryManager {
 		final BlockPos originPos,
 		final ItemStack mailStack
 	) {
-		return dispatchInternal(originLevel, originPos, mailStack, false, new CourierInfo(COURIER_SNAIL, 0)) == DispatchStatus.SENT;
+		return dispatchInternal(originLevel, originPos, mailStack, false, new CourierInfo(COURIER_SNAIL, 0)).isSent();
 	}
 
 	public static boolean dispatchMail(final ServerLevel originLevel, final BlockPos originPos, final ItemStack mailStack) {
@@ -254,7 +268,6 @@ public final class MailDeliveryManager {
 			return new DispatchDecision(null, COURIER_CHARRED, true);
 		}
 
-		// Food-driven selection: if only Snail slot has food, dispatch a Mail Snail!
 		if (hasSnail && !hasDay && !hasNight) {
 			snailFood.shrink(1);
 			mailbox.setChanged();
@@ -270,7 +283,6 @@ public final class MailDeliveryManager {
 			mailbox.setChanged();
 			return new DispatchDecision(null, COURIER_PIGEON, true);
 		}
-		// Both Pigeon & Bat slots have food -> follow time/sky
 		if (isNightOrUnderground) {
 			nightFood.shrink(1);
 			mailbox.setChanged();
@@ -340,11 +352,12 @@ public final class MailDeliveryManager {
 			}
 		}
 
-		// 3. Determine whether the target mailbox is in the currently loaded simulation area (ANY sim distance!)
+		// 3. Only fly a live obstacle-avoiding route if the target mailbox is within the 4 nearest chunks and ticking!
 		boolean liveRoute = !isService
 			&& spawnPickupCourier
 			&& target != null
 			&& target.dimension().equals(originLevel.dimension())
+			&& isWithinLiveRouteRange(originPos, target.pos())
 			&& originLevel.isPositionEntityTicking(target.pos())
 			&& originLevel.isLoaded(target.pos());
 
@@ -360,17 +373,17 @@ public final class MailDeliveryManager {
 				: new CourierInfo(decision.courierKind(), 0);
 		}
 
-		long flightDelay = decision.foodBoosted() ? 45L : 100L;
+		// Fast animation delay when target mailbox is beyond 4 chunks / unloaded / remote dimension
+		long flightDelay = decision.foodBoosted() ? 22L : 40L;
 
 		if (isService) {
 			List<ItemStack> responses = PostalServiceHandler.processServiceMail(originLevel, address, mailStack, returnAddr);
 			for (ItemStack resp : responses) {
-				queueDirectDelivery(returnAddr, resp, flightDelay + 35L, actualCourier);
+				queueDirectDelivery(returnAddr, resp, flightDelay + 25L, actualCourier);
 			}
 			return DispatchStatus.SENT;
 		}
 
-		// If flying a live physical route, the courier itself carries & deposits the mail — do NOT queue a duplicate!
 		if (!liveRoute) {
 			PENDING.add(new PendingDelivery(normalize(address), mailStack.copy(), serverTickCounter + flightDelay, actualCourier));
 		}
@@ -390,8 +403,15 @@ public final class MailDeliveryManager {
 		double oz = (level.getRandom().nextDouble() - 0.5D) * 5.0D;
 		double spawnY = findClearAirY(level, originPos, courierKind == COURIER_BAT ? 3.5D : 6.0D);
 
-		// A. Charred Pigeon courier (Nether)
+		// A. Charred Pigeon courier (Nether): reuse nearby existing charred pigeon first!
 		if (courierKind == COURIER_CHARRED) {
+			List<CharredPigeonEntity> charredList = level.getEntitiesOfClass(CharredPigeonEntity.class, new AABB(originPos).inflate(16.0D));
+			for (CharredPigeonEntity charred : charredList) {
+				if (!charred.isBaby() && !charred.isInCourierMission()) {
+					charred.startPickupMission(originPos, cargoType, foodBoosted, false, directTargetPos, directMail);
+					return new CourierInfo(COURIER_CHARRED, 6);
+				}
+			}
 			CharredPigeonEntity charred = ModEntities.CHARRED_PIGEON.create(level, EntitySpawnReason.EVENT);
 			if (charred != null) {
 				charred.setPos(originPos.getX() + 0.5D + ox, spawnY, originPos.getZ() + 0.5D + oz);
@@ -402,20 +422,44 @@ public final class MailDeliveryManager {
 			return new CourierInfo(COURIER_CHARRED, 6);
 		}
 
-		// B. Courier Bat (night, underground, OR daytime when Moon food slot has bat food!)
+		// B. Courier Bat: reuse nearby idle CourierBat OR temporarily enlist nearby vanilla Bat (restored upon return!)
 		if (courierKind == COURIER_BAT) {
+			List<CourierBatEntity> courierBats = level.getEntitiesOfClass(CourierBatEntity.class, new AABB(originPos).inflate(16.0D));
+			for (CourierBatEntity existingBat : courierBats) {
+				if (!existingBat.isInCourierMission()) {
+					existingBat.startPickupMission(originPos, cargoType, foodBoosted, false, false, directTargetPos, directMail);
+					return new CourierInfo(COURIER_BAT, 0);
+				}
+			}
+			List<Bat> wildBats = level.getEntitiesOfClass(Bat.class, new AABB(originPos).inflate(16.0D));
+			for (Bat wildBat : wildBats) {
+				if (wildBat.isAlive()) {
+					CourierBatEntity bat = ModEntities.COURIER_BAT.create(level, EntitySpawnReason.CONVERSION);
+					if (bat != null) {
+						bat.setPos(wildBat.getX(), wildBat.getY(), wildBat.getZ());
+						bat.setYRot(wildBat.getYRot());
+						if (wildBat.hasCustomName()) {
+							bat.setCustomName(wildBat.getCustomName());
+						}
+						wildBat.discard();
+						bat.startPickupMission(originPos, cargoType, foodBoosted, false, true, directTargetPos, directMail);
+						level.addFreshEntity(bat);
+						return new CourierInfo(COURIER_BAT, 0);
+					}
+				}
+			}
 			CourierBatEntity bat = ModEntities.COURIER_BAT.create(level, EntitySpawnReason.EVENT);
 			if (bat != null) {
 				bat.setPos(originPos.getX() + 0.5D + ox * 0.5D, spawnY, originPos.getZ() + 0.5D + oz * 0.5D);
-				bat.startPickupMission(originPos, cargoType, foodBoosted, directTargetPos, directMail);
+				bat.startPickupMission(originPos, cargoType, foodBoosted, true, false, directTargetPos, directMail);
 				level.addFreshEntity(bat);
 			}
 			return new CourierInfo(COURIER_BAT, 0);
 		}
 
-		// B2. Mail Snail (3rd food slot: grass, fern, bush, moss, moss carpet, carrot, beetroot)
+		// B2. Mail Snail: reuse nearby free snail (returns home & reverts to wild snail!)
 		if (courierKind == COURIER_SNAIL) {
-			List<SnailEntity> snails = level.getEntitiesOfClass(SnailEntity.class, new AABB(originPos).inflate(14.0D));
+			List<SnailEntity> snails = level.getEntitiesOfClass(SnailEntity.class, new AABB(originPos).inflate(16.0D));
 			for (SnailEntity snail : snails) {
 				if (!snail.isBaby() && !snail.isInCourierMission()) {
 					snail.startPickupMission(originPos, foodBoosted, false, directTargetPos, directMail);
@@ -434,7 +478,7 @@ public final class MailDeliveryManager {
 		}
 
 		// C. Pigeon courier:
-		// 1. Search all loaded chunks within +/-3 chunks (~48 blocks) for the closest Pigeonhole with a pigeon inside
+		// 1. Closest Pigeonhole with a pigeon inside within +/-3 chunks
 		int centerCx = originPos.getX() >> 4;
 		int centerCz = originPos.getZ() >> 4;
 		int chunkRadius = 3;
@@ -464,17 +508,17 @@ public final class MailDeliveryManager {
 			}
 		}
 
-		// 2. Check any free nearby pigeon within 12 blocks
-		List<PigeonEntity> pigeons = level.getEntitiesOfClass(PigeonEntity.class, new AABB(originPos).inflate(12.0D));
+		// 2. Check any free nearby regular pigeon within 16 blocks (returns home & stays normal!)
+		List<PigeonEntity> pigeons = level.getEntitiesOfClass(PigeonEntity.class, new AABB(originPos).inflate(16.0D));
 		for (PigeonEntity pigeon : pigeons) {
-			if (!pigeon.isBaby() && !pigeon.isInCourierMission()) {
+			if (!(pigeon instanceof CharredPigeonEntity) && !pigeon.isBaby() && !pigeon.isInCourierMission()) {
 				int v = pigeon.getVariant();
 				pigeon.startPickupMission(originPos, cargoType, foodBoosted, false, directTargetPos, directMail);
 				return new CourierInfo(COURIER_PIGEON, v);
 			}
 		}
 
-		// 3. Always summon an automatic courier pigeon swooping in from the sky and remember its exact color!
+		// 3. Summon a temporary courier pigeon from the sky (disappears after finishing)
 		int variant = level.getRandom().nextInt(6);
 		PigeonEntity courier = ModEntities.PIGEON.create(level, EntitySpawnReason.EVENT);
 		if (courier != null) {

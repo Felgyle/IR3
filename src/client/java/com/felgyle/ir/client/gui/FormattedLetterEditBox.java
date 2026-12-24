@@ -504,6 +504,11 @@ public class FormattedLetterEditBox extends AbstractWidget {
 	}
 
 	@Override
+	public boolean capturesInput() {
+		return this.visible && this.active && this.isFocused();
+	}
+
+	@Override
 	public boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
 		if (!this.visible || !this.active || event.button() != InputConstants.MOUSE_BUTTON_LEFT || !isMouseOver(event.x(), event.y())) {
 			return false;
@@ -786,10 +791,15 @@ public class FormattedLetterEditBox extends AbstractWidget {
 				MutableComponent comp = LetterFormatting.toComponent(plainStr, this.styles, line.start(), line.end(), DEFAULT_TEXT_COLOR);
 				graphics.text(this.font, comp, x0, ly, DEFAULT_TEXT_COLOR, false);
 			}
-			if (this.isFocused() && i == cursorLineIdx && ((Util.getMillis() - this.focusedTime) / 350L) % 2L == 0L) {
+			if (this.isFocused() && i == cursorLineIdx) {
 				int cx = x0 + measureRange(line.start(), this.cursor);
-				int cColor = LetterFormatting.getColorRgb(this.typingStyle.colorIndex(), CURSOR_COLOR);
-				graphics.fill(cx, ly - 1, cx + 1, ly + LINE_HEIGHT - 1, cColor);
+				if (this.capturesInput()) {
+					Minecraft.getInstance().textInputManager().setTextInputArea(cx, ly, cx + 1, ly + LINE_HEIGHT + 1);
+				}
+				if (((Util.getMillis() - this.focusedTime) / 350L) % 2L == 0L) {
+					int cColor = LetterFormatting.getColorRgb(this.typingStyle.colorIndex(), CURSOR_COLOR);
+					graphics.fill(cx, ly - 1, cx + 1, ly + LINE_HEIGHT - 1, cColor);
+				}
 			}
 		}
 

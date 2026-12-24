@@ -177,7 +177,7 @@ public class LetterEditScreen extends Screen {
 	private boolean hitInkwell(final double mouseX, final double mouseY) {
 		int ix = getInkwellX();
 		int iy = getInkwellY();
-		return mouseX >= ix && mouseX < ix + INKWELL_W && mouseY >= iy && mouseY < iy + INKWELL_H;
+		return mouseX >= ix && mouseX < ix + INKWELL_W + 1 && mouseY >= iy && mouseY < iy + INKWELL_H;
 	}
 
 	private int getTrackX() {
@@ -395,10 +395,16 @@ public class LetterEditScreen extends Screen {
 		int iy = getInkwellY();
 		int inkV = hoveredInk ? INKWELL_H : (this.paletteOpen ? INKWELL_H * 2 : 0);
 		graphics.blit(RenderPipelines.GUI_TEXTURED, TOOLBAR_TEX, ix, iy, (float) INKWELL_U, (float) inkV, INKWELL_W, INKWELL_H, 256, 256);
+		// Crisp 1px brown wooden walls framing both sides of the inkwell shelf (matches style/palette outlines)
+		graphics.fill(ix + 7, iy + 17, ix + 8, iy + 27, 0xFF7A593B);
+		graphics.fill(ix + 7, iy + 27, ix + 8, iy + 28, 0xFF613C1E);
+		graphics.fill(ix + 19, iy + 17, ix + 20, iy + 27, 0xFF7A593B);
+		graphics.fill(ix + 19, iy + 27, ix + 20, iy + 28, 0xFF613C1E);
+		// Tint only the 2 ink-opening pixels inside the bottle collar with the active ink color
 		if (activeStyle.colorIndex() >= 0) {
 			int swatchRgb = LetterFormatting.getColorRgb(activeStyle.colorIndex(), 0xFF3E2D1E);
-			graphics.fill(ix + 10, iy + 18, ix + 15, iy + 22, 0xFF4B3826);
-			graphics.fill(ix + 11, iy + 19, ix + 14, iy + 21, swatchRgb);
+			graphics.fill(ix + 12, iy + 16, ix + 13, iy + 17, swatchRgb);
+			graphics.fill(ix + 14, iy + 16, ix + 15, iy + 17, swatchRgb);
 		}
 
 		// 4. Contextual Russian tooltips
