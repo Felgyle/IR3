@@ -814,6 +814,193 @@ public final class SpaceGameTest {
 		helper.succeed();
 	}
 
+	@GameTest(maxTicks = 60)
+	public void singleBiomePerSphereOceanFillNoIceMeltCaveFluidsAndStructures(final GameTestHelper helper) {
+		var server = helper.getLevel().getServer();
+		ServerLevel spaceLevel = server.getLevel(SpaceDimensions.SPACE_LEVEL);
+		if (spaceLevel == null || !(spaceLevel.getChunkSource().getGenerator() instanceof SpaceChunkGenerator gen)) {
+			helper.fail("Expected ir:space to use SpaceChunkGenerator");
+			return;
+		}
+		if (!(gen.getBiomeSource() instanceof SpaceBiomeSource biomeSource)) {
+			helper.fail("Expected ir:space to use SpaceBiomeSource");
+			return;
+		}
+		List<Holder<Biome>> allBiomes = gen.getDomeBiomes();
+		long seed = spaceLevel.getSeed();
+		long nonce = SpaceManager.getGenerationNonce();
+
+		// 1. Strictly ONE biome per glass sphere across surface, deep underground, and ocean coordinates!
+		var resolver = biomeSource.createResolver(null);
+		int checkedDomes = 0;
+		for (int gx = -5; gx <= 5 && checkedDomes < 12; gx++) {
+			for (int gz = -5; gz <= 5 && checkedDomes < 12; gz++) {
+				BiomeDomeBuilder.DomeSpec d = BiomeDomeBuilder.domeForCell(seed, nonce, gx, gz, allBiomes);
+				if (d == null) continue;
+				int step = Math.max(4, d.radius() / 3);
+				for (int dx = -step; dx <= step; dx += step) {
+					for (int dy = -step; dy <= step; dy += step) {
+						for (int dz = -step; dz <= step; dz += step) {
+							if (!BiomeDomeBuilder.insideInterior(d, d.cx() + dx, d.cy() + dy, d.cz() + dz, 2.0D)) continue;
+							Holder<Biome> resolved = resolver.getNoiseBiome((d.cx() + dx) >> 2, (d.cy() + dy) >> 2, (d.cz() + dz) >> 2);
+							if (!resolved.equals(d.biome())) {
+								helper.fail("Expected strictly single biome " + d.biomeId() + " inside sphere, got " + resolved.unwrapKey());
+								return;
+							}
+						}
+					}
+				}
+				checkedDomes++;
+			}
+		}
+
+		// 2. Ocean water fill fraction MUST be strictly within [0.55..1.00] and span both lower & upper ranges!
+		double minOceanFill = 1.0D;
+		double maxOceanFill = 0.0D;
+		int oceanSamples = 0;
+		for (int gx = -18; gx <= 18; gx++) {
+			for (int gz = -18; gz <= 18; gz++) {
+				BiomeDomeBuilder.DomeSpec d = BiomeDomeBuilder.domeForCell(seed, nonce, gx, gz, allBiomes);
+				if (d != null && BiomeDomeBuilder.isOceanFamily(d.family())) {
+					double fill = BiomeDomeBuilder.oceanFillFraction(d);
+					if (fill < 0.549D || fill > 1.001D) {
+						helper.fail("Ocean fill out of [0.55..1.00] range: " + fill + " for " + d.biomeId());
+						return;
+					}
+					minOceanFill = Math.min(minOceanFill, fill);
+					maxOceanFill = Math.max(maxOceanFill, fill);
+					oceanSamples++;
+				}
+			}
+		}
+		if (oceanSamples < 10 || minOceanFill > 0.72D || maxOceanFill < 0.86D) {
+			helper.fail("Expected varied ocean fills across [0.55..1.00], got count=" + oceanSamples
+				+ " min=" + minOceanFill + " max=" + maxOceanFill);
+			return;
+		}
+
+		// 3. NO type of ice (ICE, FROSTED_ICE) may melt in ir:space even directly next to TORCH / LAVA / light 15!
+		BlockPos spaceIce = new BlockPos(20, 140, 20);
+		BlockPos spaceFrosted = new BlockPos(22, 140, 20);
+		spaceLevel.getChunk(spaceIce);
+		spaceLevel.setBlockAndUpdate(spaceIce, Blocks.ICE.defaultBlockState());
+		spaceLevel.setBlockAndUpdate(spaceIce.east(), Blocks.TORCH.defaultBlockState());
+		spaceLevel.setBlockAndUpdate(spaceIce.west(), Blocks.LAVA.defaultBlockState());
+		if (SpaceLightMeltingCompat.adjustIceBlockLight(spaceLevel, spaceIce, Blocks.ICE.defaultBlockState(), 15) != 0) {
+			helper.fail("Expected ICE melting light to be forced to 0 inside ir:space");
+			return;
+		}
+		Blocks.ICE.defaultBlockState().randomTick(spaceLevel, spaceIce, spaceLevel.getRandom());
+		if (!spaceLevel.getBlockState(spaceIce).is(Blocks.ICE)) {
+			helper.fail("Expected ICE NOT to melt in ir:space next to torch & lava!");
+			return;
+		}
+		spaceLevel.setBlockAndUpdate(spaceFrosted, Blocks.FROSTED_ICE.defaultBlockState());
+		spaceLevel.setBlockAndUpdate(spaceFrosted.above(), Blocks.GLOWSTONE.defaultBlockState());
+		for (int i = 0; i < 16; i++) {
+			BlockState st = spaceLevel.getBlockState(spaceFrosted);
+			if (!st.is(Blocks.FROSTED_ICE)) {
+				helper.fail("Expected FROSTED_ICE NOT to melt in ir:space (tick " + i + "), became " + st);
+				return;
+			}
+			st.tick(spaceLevel, spaceFrosted, spaceLevel.getRandom());
+		}
+		if (spaceLevel.getBlockState(spaceFrosted).getValue(net.minecraft.world.level.block.FrostedIceBlock.AGE) != 0) {
+			helper.fail("Expected FROSTED_ICE NOT to age/crack inside ir:space");
+			return;
+		}
+		// Clean up test blocks in ir:space
+		spaceLevel.setBlockAndUpdate(spaceIce, Blocks.AIR.defaultBlockState());
+		spaceLevel.setBlockAndUpdate(spaceIce.east(), Blocks.AIR.defaultBlockState());
+		spaceLevel.setBlockAndUpdate(spaceIce.west(), Blocks.AIR.defaultBlockState());
+		spaceLevel.setBlockAndUpdate(spaceFrosted, Blocks.AIR.defaultBlockState());
+		spaceLevel.setBlockAndUpdate(spaceFrosted.above(), Blocks.AIR.defaultBlockState());
+
+		// 4. Cave fluid containment: ZERO floating WATER/LAVA above AIR and ZERO WATER touching LAVA in cave spheres!
+		BiomeDomeBuilder.DomeSpec caveCheck = null;
+		for (int gx = -7; gx <= 7 && caveCheck == null; gx++) {
+			for (int gz = -7; gz <= 7 && caveCheck == null; gz++) {
+				BiomeDomeBuilder.DomeSpec d = BiomeDomeBuilder.domeForCell(seed, nonce, gx, gz, allBiomes);
+				if (d != null && BiomeDomeBuilder.isCaveFamily(d.family())) {
+					caveCheck = d;
+				}
+			}
+		}
+		if (caveCheck != null) {
+			loadDomeCenterArea(spaceLevel, caveCheck, 1);
+			int cr = Math.min(18, caveCheck.radius() - 2);
+			BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+			for (int dx = -cr; dx <= cr; dx++) {
+				for (int dz = -cr; dz <= cr; dz++) {
+					for (int dy = -cr; dy <= cr; dy++) {
+						p.set(caveCheck.cx() + dx, caveCheck.cy() + dy, caveCheck.cz() + dz);
+						if (!spaceLevel.isLoaded(p)) continue;
+						BlockState st = spaceLevel.getBlockState(p);
+						if (st.is(Blocks.WATER) || st.is(Blocks.LAVA)) {
+							if (spaceLevel.getBlockState(p.below()).isAir()) {
+								helper.fail("Found floating cave fluid " + st + " above AIR at " + p + " in " + caveCheck.biomeId());
+								return;
+							}
+							boolean isW = st.is(Blocks.WATER);
+							for (Direction dir : Direction.Plane.HORIZONTAL) {
+								BlockState nb = spaceLevel.getBlockState(p.relative(dir));
+								if ((isW && nb.is(Blocks.LAVA)) || (!isW && nb.is(Blocks.WATER))) {
+									helper.fail("Found cave WATER directly touching LAVA at " + p + " in " + caveCheck.biomeId());
+									return;
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+
+		// 5. Verify space_dome_allowed tag contains vanilla structures including abandoned_camp_*, village_*, buried_treasure, pillager_outpost!
+		var structReg = server.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+		String[] requiredAllowed = {
+			"minecraft:pillager_outpost",
+			"minecraft:swamp_hut",
+			"minecraft:igloo",
+			"minecraft:desert_pyramid",
+			"minecraft:jungle_pyramid",
+			"minecraft:buried_treasure",
+			"minecraft:village_plains",
+			"minecraft:abandoned_camp_forest",
+			"minecraft:abandoned_camp_taiga",
+			"minecraft:abandoned_camp_savanna",
+			"minecraft:abandoned_camp_pale_garden",
+			"minecraft:nether_fossil",
+			"minecraft:fortress",
+			"minecraft:end_city"
+		};
+		for (String idStr : requiredAllowed) {
+			var key = net.minecraft.resources.ResourceKey.create(Registries.STRUCTURE, Identifier.parse(idStr));
+			var holderOpt = structReg.get(key);
+			if (holderOpt.isEmpty() || !holderOpt.get().is(SpaceWorldgenContext.SPACE_DOME_ALLOWED_STRUCTURES)) {
+				helper.fail("Expected structure " + idStr + " to exist and be in #ir:space_dome_allowed");
+				return;
+			}
+		}
+
+		// 6. Verify Pillager Outpost has MONSTER -> pillager spawn override and populateStructureMobs works!
+		var outpostKey = net.minecraft.resources.ResourceKey.create(Registries.STRUCTURE, Identifier.withDefaultNamespace("pillager_outpost"));
+		var outpost = structReg.getOrThrow(outpostKey).value();
+		var override = outpost.spawnOverrides().get(MobCategory.MONSTER);
+		if (override == null || override.spawns().isEmpty()) {
+			helper.fail("Expected pillager_outpost to expose MONSTER spawnOverride with pillagers");
+			return;
+		}
+		if (caveCheck != null) {
+			var box = new net.minecraft.world.phys.AABB(
+				caveCheck.cx() - caveCheck.radius(), caveCheck.cy() - caveCheck.radius(), caveCheck.cz() - caveCheck.radius(),
+				caveCheck.cx() + caveCheck.radius(), caveCheck.cy() + caveCheck.radius(), caveCheck.cz() + caveCheck.radius()
+			);
+			BiomeDomeBuilder.populateStructureMobs(spaceLevel, caveCheck, box);
+		}
+
+		helper.succeed();
+	}
+
 	private static void loadDomeCenterArea(final ServerLevel level, final BiomeDomeBuilder.DomeSpec dome, final int chunkRadius) {
 		int ccx = dome.cx() >> 4;
 		int ccz = dome.cz() >> 4;

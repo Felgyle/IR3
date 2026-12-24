@@ -111,7 +111,7 @@ public final class SpaceDomeLighting {
 						existing.is(Blocks.WATER)
 						&& existing.getFluidState().is(Fluids.WATER)
 						&& existing.getFluidState().isSource()
-						&& y < waterLevel
+						&& y <= waterLevel
 						&& y >= terrainY + 2
 					) {
 						// Keep deep ocean trenches slightly dimmer than the bright upper shelf

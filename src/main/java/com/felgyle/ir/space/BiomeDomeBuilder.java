@@ -287,21 +287,15 @@ public final class BiomeDomeBuilder {
 		int cy;
 		int waterLevel;
 		if (isOceanFamily(family)) {
-			// Three ocean depth buckets centered around sea level 63 so fish/squids/dolphins pass natural Y rules!
-			int bucket = nextInt(rng, 3);
-			if (bucket == 0) {
-				// Shallow sunlit lagoon
-				cy = Mth.clamp(SpaceChunkGenerator.SEA_LEVEL + Math.round(radius * 0.22F), minSafeCy, maxSafeCy);
-				waterLevel = SpaceChunkGenerator.SEA_LEVEL - 1;
-			} else if (bucket == 1) {
-				// Classic balanced half-sphere ocean
-				cy = Mth.clamp(SpaceChunkGenerator.SEA_LEVEL, minSafeCy, maxSafeCy);
-				waterLevel = SpaceChunkGenerator.SEA_LEVEL;
-			} else {
-				// Deep abyssal aquarium orb (water fills upper half, seafloor deep below)
-				cy = Mth.clamp(SpaceChunkGenerator.SEA_LEVEL - Math.round(radius * 0.16F), minSafeCy, maxSafeCy);
-				waterLevel = SpaceChunkGenerator.SEA_LEVEL;
-			}
+			// Smooth random ocean fill strictly from 55% up to 100% of the sphere's interior height!
+			double fillFraction = 0.55D + nextDouble(rng) * 0.45D;
+			int innerHalf = Math.max(2, radius - 1);
+			int interiorSpan = innerHalf * 2;
+			int relWaterHeight = fillFraction >= 0.992D
+				? interiorSpan
+				: Mth.clamp((int) Math.round(fillFraction * interiorSpan), (int) Math.ceil(0.55D * interiorSpan), interiorSpan);
+			cy = Mth.clamp(SpaceChunkGenerator.SEA_LEVEL - Math.round((relWaterHeight - innerHalf) * 0.25F), minSafeCy, maxSafeCy);
+			waterLevel = (cy - innerHalf) + relWaterHeight;
 		} else if (isSwampBiome(id) || family == Family.SWAMP || family == Family.MANGROVE) {
 			// Swamps sit around y=62..65 so surface is in y=54..66 (matching Slime.checkSlimeSpawnRules 50 < y < 70!)
 			cy = Mth.clamp(SpaceChunkGenerator.SEA_LEVEL + 1 + nextInt(rng, 4), minSafeCy, maxSafeCy);
@@ -609,11 +603,11 @@ public final class BiomeDomeBuilder {
 
 		float raw;
 		if (isOceanFamily(dome.family())) {
-			// Sculpted ocean bathymetry: deep central trenches, sandy ridges, coral mounds & outer shelves!
+			// Sculpted ocean bathymetry anchored to sphere center cy (so 55%..100% water fill always gives a deep aquarium!)
 			boolean deepBiome = dome.biomeId().getPath().startsWith("deep_");
-			float basinDepth = (deepBiome ? 0.52F : 0.42F) * dome.radius();
-			float shelfRise = (float) Math.pow(Mth.clamp(radial, 0.0D, 1.0D), 1.65D) * (dome.radius() * 0.28F);
-			raw = (dome.waterLevel() - dome.cy()) - basinDepth + shelfRise + combined * 1.15F;
+			float basinDepth = (deepBiome ? 0.52F : 0.44F) * dome.radius();
+			float shelfRise = (float) Math.pow(Mth.clamp(radial, 0.0D, 1.0D), 1.65D) * (dome.radius() * 0.26F);
+			raw = -basinDepth + shelfRise + combined * 1.05F;
 		} else if (dome.family() == Family.RIVER || dome.family() == Family.FROZEN_RIVER) {
 			// Authentic meandering Minecraft river slice: rotated flow direction, alias-free smooth Minecraft noise meanders,
 			// and a C1-smooth continuous valley cross-section (deep U-shaped riverbed -> gentle sloping banks -> rolling hills).
@@ -698,10 +692,18 @@ public final class BiomeDomeBuilder {
 		}
 
 		int maxAllowed = isOceanFamily(dome.family())
-			? Math.min(dome.waterLevel() - dome.cy() - 2, -1)
+			? Math.min(dome.waterLevel() - dome.cy() - 2, -2)
 			: Math.max(6, dome.radius() - 9);
 		int minAllowed = -dome.radius() + 5;
 		return dome.cy() + Mth.clamp(Math.round(raw), minAllowed, maxAllowed);
+	}
+
+	/**
+	 * Returns the fraction [0.0..1.0] of an ocean sphere's vertical interior filled with water.
+	 */
+	public static double oceanFillFraction(final DomeSpec dome) {
+		double innerHalf = Math.max(1.0D, dome.radius() - 1);
+		return Mth.clamp((dome.waterLevel() - (dome.cy() - innerHalf)) / (2.0D * innerHalf), 0.0D, 1.0D);
 	}
 
 	public static boolean insideInterior(final DomeSpec dome, final int x, final int y, final int z, final double pad) {
@@ -814,8 +816,8 @@ public final class BiomeDomeBuilder {
 					}
 
 					if (y <= surfY) {
-						// Underground carvers & aquifers deep below surface in large showcase spheres
-						if (enableUndergroundCaves && y <= surfY - 6 && insideInterior(dome, x, y, z, 3.0D)) {
+						// Underground carvers & coherent contained pools deep below surface in large showcase spheres
+						if (enableUndergroundCaves && y <= surfY - 7 && y >= cy - r + 5 && insideInterior(dome, x, y, z, 3.5D)) {
 							boolean carved = (carveGrid != null && carveGrid.isCarved(lx, y, lz))
 								|| isNoiseCaveAt(ctx, x, y, z, dome.showcase());
 							if (carved) {
@@ -913,6 +915,9 @@ public final class BiomeDomeBuilder {
 					}
 				}
 			}
+		}
+		if (enableUndergroundCaves) {
+			containFluidsInChunkColumn(chunk, x0, x1, y0, Math.min(y1, cy - Math.round(r * 0.48F)), z0, z1, dome, deepslate, cursor);
 		}
 	}
 
@@ -1031,6 +1036,8 @@ public final class BiomeDomeBuilder {
 				}
 			}
 		}
+		// Guarantee all cave dome fluids sit inside solid rock basins (never spilling out side arches or floating over air!)
+		containFluidsInChunkColumn(chunk, x0, x1, y0, y1, z0, z1, dome, secondaryRock, cursor);
 	}
 
 	/**
@@ -1104,8 +1111,9 @@ public final class BiomeDomeBuilder {
 	}
 
 	/**
-	 * Aquifer fluid computation driven by Minecraft's real aquifer NormalNoise channels
-	 * (AQUIFER_FLUID_LEVEL_FLOODEDNESS, AQUIFER_LAVA, AQUIFER_BARRIER).
+	 * Coherent, physically contained cave fluid computation driven by low-frequency aquifer zones:
+	 * - Separates WATER basins, DRY rock buffers, and deep LAVA basins horizontally so water and lava NEVER collide.
+	 * - Keeps all cave pools strictly recessed below dome interior floor levels and away from glass shells.
 	 */
 	private static BlockState resolveAquiferFluid(
 		final @Nullable SpaceWorldgenContext ctx,
@@ -1119,27 +1127,113 @@ public final class BiomeDomeBuilder {
 		if (isOcean) {
 			return y <= dome.waterLevel() ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
 		}
-		int fluidCeiling = dome.waterLevel();
-		if (lushCave && y <= fluidCeiling) {
-			return Blocks.WATER.defaultBlockState();
+		int r = dome.radius();
+		int minPoolY = dome.cy() - r + 5;
+		if (y < minPoolY || !insideInterior(dome, x, y, z, 3.5D)) {
+			return Blocks.AIR.defaultBlockState();
+		}
+		// Dedicated Lush Caves dome: keep water pools recessed cleanly in lower clay-lined basins
+		if (lushCave) {
+			int lushPoolY = dome.cy() - Math.round(r * 0.36F);
+			if (y <= lushPoolY && Math.hypot(x - dome.cx(), z - dome.cz()) <= r * 0.68D) {
+				return Blocks.WATER.defaultBlockState();
+			}
+			return Blocks.AIR.defaultBlockState();
 		}
 		if (ctx == null) {
 			return Blocks.AIR.defaultBlockState();
 		}
-		int deepFloor = dome.cy() - Math.round(dome.radius() * 0.58F);
-		if (y > deepFloor + 6) {
+		int waterPoolY = dome.cy() - Math.round(r * 0.56F);
+		int lavaPoolY = dome.cy() - Math.round(r * 0.66F);
+		if (y > waterPoolY) {
 			return Blocks.AIR.defaultBlockState();
 		}
-		float floodedness = ctx.sampleAquiferFloodedness(x, y, z);
-		float barrier = ctx.sampleAquiferBarrier(x, y, z);
-		if (floodedness > 0.25F && barrier < 0.45F && y <= deepFloor + 4) {
-			float lavaChance = ctx.sampleAquiferLava(x, y, z);
-			if (y <= deepFloor && lavaChance > 0.38F) {
-				return Blocks.LAVA.defaultBlockState();
-			}
+		// Broad smooth horizontal aquifer zone separates water (-1..-0.28), dry buffer (-0.28..0.34), and lava (0.34..1)
+		float zone = ctx.sampleContinentalness(x * 0.45D, z * 0.45D);
+		if (zone > 0.34F && y <= lavaPoolY) {
+			return Blocks.LAVA.defaultBlockState();
+		}
+		if (zone < -0.28F && y <= waterPoolY) {
 			return Blocks.WATER.defaultBlockState();
 		}
 		return Blocks.AIR.defaultBlockState();
+	}
+
+	/**
+	 * Post-pass ensuring cave WATER/LAVA NEVER floats above AIR, touches GLASS, spills across side arches,
+	 * or sits directly adjacent to the opposite fluid (converts any stray edge voxel to solid stone/basin rim).
+	 */
+	private static void containFluidsInChunkColumn(
+		final ChunkAccess chunk,
+		final int x0, final int x1,
+		final int y0, final int y1,
+		final int z0, final int z1,
+		final DomeSpec dome,
+		final BlockState rockLip,
+		final BlockPos.MutableBlockPos cursor
+	) {
+		int minX = chunk.getPos().getMinBlockX();
+		int maxX = minX + 15;
+		int minZ = chunk.getPos().getMinBlockZ();
+		int maxZ = minZ + 15;
+
+		for (int x = x0; x <= x1; x++) {
+			for (int z = z0; z <= z1; z++) {
+				for (int y = y0; y <= y1; y++) {
+					if (!insideInterior(dome, x, y, z, 1.1D)) {
+						continue;
+					}
+					cursor.set(x, y, z);
+					BlockState st = chunk.getBlockState(cursor);
+					boolean isWater = st.is(Blocks.WATER);
+					boolean isLava = st.is(Blocks.LAVA);
+					if (!isWater && !isLava) {
+						continue;
+					}
+					// Seal floating floor directly underneath fluid
+					if (y > y0) {
+						cursor.set(x, y - 1, z);
+						BlockState below = chunk.getBlockState(cursor);
+						if (below.isAir() || below.is(Blocks.GLASS)) {
+							chunk.setBlockState(cursor, rockLip, 0);
+						}
+					}
+					// Remove fluid directly touching glass shell or opposite fluid / open horizontal air drop-off
+					boolean needsSeal = false;
+					int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+					for (int[] d : dirs) {
+						int nx = x + d[0];
+						int nz = z + d[1];
+						if (nx < minX || nx > maxX || nz < minZ || nz > maxZ) {
+							continue;
+						}
+						cursor.set(nx, y, nz);
+						BlockState nb = chunk.getBlockState(cursor);
+						if (nb.is(Blocks.GLASS)) {
+							needsSeal = true;
+							break;
+						}
+						if ((isWater && nb.is(Blocks.LAVA)) || (isLava && nb.is(Blocks.WATER))) {
+							needsSeal = true;
+							break;
+						}
+						if (nb.isAir() && y > y0) {
+							// Keep open pool surfaces intact when rock holds the floor; seal side spills with a rock dam!
+							cursor.set(nx, y - 1, nz);
+							BlockState nbBelow = chunk.getBlockState(cursor);
+							if (nbBelow.isAir() || nbBelow.is(Blocks.GLASS)) {
+								needsSeal = true;
+								break;
+							}
+							chunk.setBlockState(cursor.set(nx, y, nz), rockLip, 0);
+						}
+					}
+					if (needsSeal) {
+						chunk.setBlockState(cursor.set(x, y, z), rockLip, 0);
+					}
+				}
+			}
+		}
 	}
 
 	private static BlockState pickBadlandsBand(final int y) {
@@ -1190,12 +1284,12 @@ public final class BiomeDomeBuilder {
 		WorldgenRandom random = new WorldgenRandom(new XoroshiroRandomSource(0L));
 		long decorationSeed = random.setDecorationSeed(level.getSeed() ^ dome.rngSeed(), minX, minZ);
 
-		// Collect all distinct real biomes present inside this chunk slice of the sphere
-		Set<Holder<Biome>> chunkBiomes = collectBiomesInDomeSlice(level, dome, minX, maxX, minZ, maxZ);
+		// Strictly ONE biome per glass sphere — zero sub-biome mixing inside decoration!
+		Set<Holder<Biome>> chunkBiomes = Set.of(dome.biome());
 
 		// 1. Place allowed registered biome structures (from StructureSets) inside biome spheres
 		//    and build natural terrain foundations (Beardifier) beneath any overhanging structure bases!
-		if (SpaceConfig.get().enableDomeStructures && dome.radius() >= 22 && structureManager.shouldGenerateStructures()) {
+		if (SpaceConfig.get().enableDomeStructures && dome.radius() >= 20 && structureManager.shouldGenerateStructures()) {
 			bounded.setStructureMode(true);
 			try {
 				placeAllowedStructuresInDome(bounded, chunk, generator, structureManager, dome, random, decorationSeed);
@@ -1275,7 +1369,7 @@ public final class BiomeDomeBuilder {
 				boolean isTreeFeature = step == GenerationStep.Decoration.VEGETAL_DECORATION
 					&& isTreeOrCanopyFeature(entry.key());
 				random.setFeatureSeed(decorationSeed, featureCounter++, stepOrd);
-				bounded.setTreePlacementMode(isTreeFeature);
+				bounded.setTreePlacementProfile(isTreeFeature, entry.key());
 				try {
 					if (step == GenerationStep.Decoration.TOP_LAYER_MODIFICATION) {
 						// freeze_top_layer only has a BiomeFilter (no heightmap), which checks chunkOrigin at Y=0 (void ir:space!)
@@ -1288,10 +1382,15 @@ public final class BiomeDomeBuilder {
 					Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
 					IndustrialReNew.LOGGER.warn("Skipped placed feature in ir:space dome {}: {} ({})", dome.biomeId(), ex.getMessage(), cause.toString());
 				} finally {
-					bounded.setTreePlacementMode(false);
+					bounded.setTreePlacementProfile(false, null);
 				}
 			}
 		}
+
+		// 2a. Flower & pebble polish: vanilla flower features use rarity_filter: 32 and pebbles use rarity_filter: 18,
+		//     which leaves most spheres completely barren and others over-clustered. Ensure a light natural scattering
+		//     using ONLY the biome's own registered flower/pebble features on sturdy ground away from glass & structures!
+		ensureNaturalFlowersAndPebblesInsideSphere(bounded, generator, dome, chunkBiomes, pfRegistry, minX, maxX, minZ, maxZ, random, decorationSeed);
 
 		// 2b. Ocean biomes (warm_ocean coral reefs & kelp use 80..400-block noise_based_count that can evaluate to 0
 		//     over an entire 3x3 chunk sphere): invoke the biome's OWN registered underwater features on seabed spots
@@ -1324,7 +1423,7 @@ public final class BiomeDomeBuilder {
 		// 3. Cave biomes (Lush Caves, Dripstone Caves, Deep Dark) in vanilla often use HeightRangePlacement y <= 0,
 		//    which is below a floating sphere's Y band. Invoke their REAL registered UNDERGROUND_DECORATION /
 		//    VEGETAL_DECORATION Features directly on carved interior cave surfaces so caves look 100% authentic!
-		if (isCaveFamily(dome.family()) || isCaveBiome(dome.biomeId()) || hasCaveSubBiome(chunkBiomes)) {
+		if (isCaveFamily(dome.family()) || isCaveBiome(dome.biomeId())) {
 			placeCaveBiomeFeaturesInsideSphere(bounded, generator, dome, chunkBiomes, pfRegistry, minX, maxX, minZ, maxZ, random, decorationSeed);
 		}
 
@@ -1334,45 +1433,6 @@ public final class BiomeDomeBuilder {
 
 		// 5. Place predictable concentric ir:space_light_0..15 lighting (never vanilla Blocks.LIGHT or torches)
 		SpaceDomeLighting.placeConcentricLights(level, minX, maxX, minZ, maxZ, dome, ctx, cursor);
-	}
-
-	private static Set<Holder<Biome>> collectBiomesInDomeSlice(
-		final WorldGenLevel level,
-		final DomeSpec dome,
-		final int minX, final int maxX,
-		final int minZ, final int maxZ
-	) {
-		Set<Holder<Biome>> result = new LinkedHashSet<>();
-		result.add(dome.biome());
-		BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
-		int minY = Math.max(level.getMinY() + 4, dome.cy() - dome.radius() + 4);
-		int maxY = Math.min(level.getMaxY() - 4, dome.cy() + dome.radius() - 4);
-		for (int x = minX + 4; x <= maxX; x += 8) {
-			for (int z = minZ + 4; z <= maxZ; z += 8) {
-				for (int y = minY; y <= maxY; y += 12) {
-					if (!insideInterior(dome, x, y, z, 2.0D)) {
-						continue;
-					}
-					Holder<Biome> b = level.getBiome(probe.set(x, y, z));
-					if (b.unwrapKey().map(k -> !k.equals(SpaceDimensions.SPACE_BIOME)).orElse(false)) {
-						result.add(b);
-					}
-				}
-			}
-		}
-		return result;
-	}
-
-	private static boolean hasCaveSubBiome(final Set<Holder<Biome>> biomes) {
-		for (Holder<Biome> b : biomes) {
-			if (b.is(SpaceWorldgenContext.SPACE_CAVE_BIOMES)) {
-				return true;
-			}
-			if (b.unwrapKey().map(k -> isCaveBiome(k.identifier())).orElse(false)) {
-				return true;
-			}
-		}
-		return false;
 	}
 
 	private record PlacedFeatureEntry(PlacedFeature feature, @Nullable Identifier key) {
@@ -1387,10 +1447,116 @@ public final class BiomeDomeBuilder {
 			|| p.contains("dark_forest_vegetation")
 			|| p.contains("pale_garden_vegetation")
 			|| p.contains("mushroom_island_vegetation")
+			|| p.contains("huge_brown_mushroom")
+			|| p.contains("huge_red_mushroom")
+			|| p.contains("mushroom")
 			|| p.contains("fungi")
 			|| p.contains("bamboo")
 			|| p.contains("hollow_")
 			|| p.contains("chorus");
+	}
+
+	private static void ensureNaturalFlowersAndPebblesInsideSphere(
+		final DomeBoundedWorldGenLevel bounded,
+		final ChunkGenerator generator,
+		final DomeSpec dome,
+		final Set<Holder<Biome>> chunkBiomes,
+		final Registry<PlacedFeature> pfRegistry,
+		final int minX, final int maxX,
+		final int minZ, final int maxZ,
+		final WorldgenRandom random,
+		final long decorationSeed
+	) {
+		Family fam = dome.family();
+		boolean flowerBiome = switch (fam) {
+			case PLAINS, SUNFLOWER, MEADOW, FLOWER_FOREST, CHERRY, FOREST, BIRCH, DARK_FOREST -> true;
+			default -> false;
+		};
+		int vegStep = GenerationStep.Decoration.VEGETAL_DECORATION.ordinal();
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+
+		if (flowerBiome) {
+			List<PlacedFeature> flowerFeatures = new ArrayList<>();
+			for (Holder<Biome> b : chunkBiomes) {
+				List<HolderSet<PlacedFeature>> byStep = b.value().getGenerationSettings().features();
+				if (vegStep >= byStep.size()) {
+					continue;
+				}
+				for (Holder<PlacedFeature> pfHolder : byStep.get(vegStep)) {
+					Identifier key = pfHolder.unwrapKey().map(k -> k.identifier())
+						.orElseGet(() -> pfRegistry.getKey(pfHolder.value()));
+					if (key == null) {
+						continue;
+					}
+					String path = key.getPath();
+					if (path.contains("flower") || path.contains("wildflowers") || path.contains("pink_petals")) {
+						flowerFeatures.add(pfHolder.value());
+					}
+				}
+			}
+			if (!flowerFeatures.isEmpty()) {
+				int existingFlowers = 0;
+				List<BlockPos> flowerSpots = new ArrayList<>();
+				for (int x = minX + 1; x <= maxX - 1; x += 2) {
+					for (int z = minZ + 1; z <= maxZ - 1; z += 2) {
+						int topY = bounded.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+						if (topY <= bounded.getMinY() + 2 || topY >= dome.cy() + dome.radius() - 3) {
+							continue;
+						}
+						cursor.set(x, topY, z);
+						if (!bounded.isInsideWritableInterior(cursor)) {
+							continue;
+						}
+						BlockState st = bounded.getBlockState(cursor);
+						if (st.is(net.minecraft.tags.BlockTags.FLOWERS) || st.is(net.minecraft.tags.BlockTags.SMALL_FLOWERS)) {
+							existingFlowers++;
+						} else if (st.isAir() && bounded.getBlockState(cursor.below()).is(Blocks.GRASS_BLOCK)
+							&& !bounded.isInsideAnyStructureBox(x, topY, z)) {
+							flowerSpots.add(cursor.immutable());
+						}
+					}
+				}
+				int target = (fam == Family.FLOWER_FOREST || fam == Family.MEADOW) ? 6 : 2;
+				if (existingFlowers < target && !flowerSpots.isEmpty()) {
+					random.setFeatureSeed(decorationSeed, 419, vegStep);
+					int tries = Math.min(fam == Family.FLOWER_FOREST ? 3 : 1, flowerSpots.size());
+					for (int i = 0; i < tries; i++) {
+						BlockPos spot = flowerSpots.get(random.nextInt(flowerSpots.size()));
+						PlacedFeature pf = flowerFeatures.get(random.nextInt(flowerFeatures.size()));
+						try {
+							pf.feature().value().place(bounded, generator, random, spot);
+						} catch (RuntimeException ignored) {
+						}
+					}
+				}
+			}
+		}
+
+		// Gentle scattered pebbles in pebble-friendly biomes (avoid dense clumps and never in structures/water/snow)
+		if (bounded.isAllowPebbles()) {
+			PlacedFeature pebbleFeature = pfRegistry.getValue(com.felgyle.ir.IndustrialReNew.id("pebbles"));
+			if (pebbleFeature != null) {
+				random.setFeatureSeed(decorationSeed, 431, vegStep);
+				int tries = (fam == Family.RIVER || fam == Family.STONY_SHORE || fam == Family.BEACH) ? 3 : 1;
+				for (int i = 0; i < tries; i++) {
+					int x = minX + 1 + random.nextInt(14);
+					int z = minZ + 1 + random.nextInt(14);
+					int topY = bounded.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+					if (topY <= bounded.getMinY() + 2 || topY >= dome.cy() + dome.radius() - 3) {
+						continue;
+					}
+					cursor.set(x, topY, z);
+					if (!bounded.isInsideWritableInterior(cursor) || !bounded.getBlockState(cursor).isAir()
+						|| !bounded.getFluidState(cursor).isEmpty()) {
+						continue;
+					}
+					try {
+						pebbleFeature.feature().value().place(bounded, generator, random, cursor.immutable());
+					} catch (RuntimeException ignored) {
+					}
+				}
+			}
+		}
 	}
 
 	private static void collectStructureExclusionBoxes(
@@ -2092,6 +2258,8 @@ public final class BiomeDomeBuilder {
 		}
 
 		int spawned = 0;
+		// Populate structure-native inhabitants (Pillager Outpost -> Pillagers, Swamp Hut -> Witch & Cat!)
+		spawned += populateStructureMobs(level, dome, domeBox);
 		// Pale Garden spheres: awaken natural Creaking Hearts and spawn linked Creakings!
 		if (dome.family() == Family.PALE_GARDEN) {
 			spawned += populatePaleGardenCreakings(level, dome, domeBox);
@@ -2273,6 +2441,150 @@ public final class BiomeDomeBuilder {
 		if (!(mob instanceof AbstractFish) && !(mob instanceof WaterAnimal) && type.getCategory() != MobCategory.MONSTER) {
 			mob.setPersistenceRequired();
 		}
+		return level.addFreshEntity(mob);
+	}
+
+	/**
+	 * Populates native occupants inside generated structures within a sphere:
+	 * - minecraft:pillager_outpost -> 2..4 armed Pillagers (with crossbows, persistent)
+	 * - minecraft:swamp_hut -> 1 Witch + 1 Cat (persistent)
+	 */
+	public static int populateStructureMobs(
+		final ServerLevel level,
+		final DomeSpec dome,
+		final net.minecraft.world.phys.AABB domeBox
+	) {
+		StructureManager sm = level.structureManager();
+		if (!sm.shouldGenerateStructures()) {
+			return 0;
+		}
+		Registry<Structure> structureRegistry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+		int minCX = (dome.cx() - dome.radius()) >> 4;
+		int maxCX = (dome.cx() + dome.radius()) >> 4;
+		int minCZ = (dome.cz() - dome.radius()) >> 4;
+		int maxCZ = (dome.cz() + dome.radius()) >> 4;
+		int spawned = 0;
+		Set<Long> visitedStarts = new LinkedHashSet<>();
+
+		for (int cx = minCX; cx <= maxCX; cx++) {
+			for (int cz = minCZ; cz <= maxCZ; cz++) {
+				if (level.getChunkSource().getChunkNow(cx, cz) == null) {
+					continue;
+				}
+				for (StructureStart start : sm.startsForStructure(cx, cz, s -> true)) {
+					if (!start.isValid()) {
+						continue;
+					}
+					long startKey = (((long) start.getChunkPos().x()) << 32) ^ (start.getChunkPos().z() & 0xFFFFFFFFL);
+					if (!visitedStarts.add(startKey)) {
+						continue;
+					}
+					Identifier structId = structureRegistry.getKey(start.getStructure());
+					if (structId == null) {
+						continue;
+					}
+					String path = structId.getPath();
+					BoundingBox bb = start.getBoundingBox();
+					if (path.equals("pillager_outpost")) {
+						int existing = level.getEntitiesOfClass(
+							net.minecraft.world.entity.monster.illager.Pillager.class,
+							domeBox,
+							net.minecraft.world.entity.monster.illager.Pillager::isAlive
+						).size();
+						int target = 3 + level.getRandom().nextInt(2); // 3..4 Pillagers
+						int needed = Math.max(0, target - existing);
+						for (int i = 0; i < needed; i++) {
+							BlockPos pos = findSafeSpotInOrNearBox(level, dome, bb, 5);
+							if (pos != null && instantiatePersistentMob(level, EntityTypes.PILLAGER, pos)) {
+								spawned++;
+							}
+						}
+					} else if (path.equals("swamp_hut")) {
+						int existingWitches = level.getEntitiesOfClass(
+							net.minecraft.world.entity.monster.Witch.class,
+							domeBox,
+							net.minecraft.world.entity.monster.Witch::isAlive
+						).size();
+						if (existingWitches == 0) {
+							BlockPos pos = findSafeSpotInOrNearBox(level, dome, bb, 2);
+							if (pos != null && instantiatePersistentMob(level, EntityTypes.WITCH, pos)) {
+								spawned++;
+							}
+						}
+						int existingCats = level.getEntitiesOfClass(
+							net.minecraft.world.entity.animal.feline.Cat.class,
+							domeBox,
+							net.minecraft.world.entity.animal.feline.Cat::isAlive
+						).size();
+						if (existingCats == 0) {
+							BlockPos pos = findSafeSpotInOrNearBox(level, dome, bb, 2);
+							if (pos != null && instantiatePersistentMob(level, EntityTypes.CAT, pos)) {
+								spawned++;
+							}
+						}
+					}
+				}
+			}
+		}
+		return spawned;
+	}
+
+	private static @Nullable BlockPos findSafeSpotInOrNearBox(
+		final ServerLevel level,
+		final DomeSpec dome,
+		final BoundingBox bb,
+		final int padXZ
+	) {
+		RandomSource random = level.getRandom();
+		int x0 = bb.minX() - padXZ;
+		int x1 = bb.maxX() + padXZ;
+		int z0 = bb.minZ() - padXZ;
+		int z1 = bb.maxZ() + padXZ;
+		int y0 = Math.max(level.getMinY() + 3, bb.minY() - 2);
+		int y1 = Math.min(level.getMaxY() - 3, bb.maxY() + 1);
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+
+		for (int attempt = 0; attempt < 48; attempt++) {
+			int x = x0 + random.nextInt(Math.max(1, x1 - x0 + 1));
+			int z = z0 + random.nextInt(Math.max(1, z1 - z0 + 1));
+			if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) {
+				continue;
+			}
+			for (int y = y0; y <= y1; y++) {
+				if (!insideInterior(dome, x, y, z, 2.5D)) {
+					continue;
+				}
+				cursor.set(x, y, z);
+				BlockState cur = level.getBlockState(cursor);
+				BlockState above = level.getBlockState(cursor.above());
+				BlockState below = level.getBlockState(cursor.below());
+				if (isAirOrSpaceLight(cur) && isAirOrSpaceLight(above)
+					&& !below.isAir() && !SpaceLightBlock.isSpaceLightState(below)
+					&& !below.is(Blocks.GLASS) && below.getFluidState().isEmpty()
+					&& !below.getCollisionShape(level, cursor.below()).isEmpty()) {
+					return cursor.immutable();
+				}
+			}
+		}
+		return null;
+	}
+
+	private static boolean instantiatePersistentMob(final ServerLevel level, final EntityType<?> type, final BlockPos pos) {
+		var entity = type.create(level, EntitySpawnReason.STRUCTURE);
+		if (!(entity instanceof Mob mob)) {
+			if (entity != null) {
+				entity.discard();
+			}
+			return false;
+		}
+		mob.setPos(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
+		mob.setYRot(level.getRandom().nextFloat() * 360.0F);
+		if (!mob.checkSpawnObstruction(level)) {
+			mob.discard();
+			return false;
+		}
+		mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.STRUCTURE, null);
+		mob.setPersistenceRequired();
 		return level.addFreshEntity(mob);
 	}
 

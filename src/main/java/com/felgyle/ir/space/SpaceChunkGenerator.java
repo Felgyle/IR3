@@ -246,7 +246,7 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 		int midX = chunkPos.getMiddleBlockX();
 		int midZ = chunkPos.getMiddleBlockZ();
 		BiomeDomeBuilder.DomeSpec dome = BiomeDomeBuilder.findHorizontalDome(this.worldSeed, this.worldSalt, midX, midZ, this.domeBiomes);
-		if (dome == null || dome.radius() < 22) {
+		if (dome == null || dome.radius() < 20) {
 			return;
 		}
 		// Generate biome-matched structures right from the sphere's center chunk so structures
@@ -264,7 +264,7 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 		// Soul Sand Valley spheres always generate giant Nether bone fossils (like vanilla Soul Sand Valley!)
 		double chance = isSoulValley
 			? (isCenterChunk ? 1.0D : 0.75D)
-			: (dome.showcase() ? cfg.domeStructureChance : cfg.domeStructureChance * 0.55D);
+			: (dome.showcase() ? cfg.domeStructureChance : Math.min(1.0D, cfg.domeStructureChance * 0.72D));
 		if (nextDouble(rng) > chance) {
 			return;
 		}
@@ -332,7 +332,10 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 			Holder<Structure> candidate = matching.get((startOffset + i) % matching.size());
 			Identifier structId = candidate.unwrapKey().map(ResourceKey::identifier)
 				.orElse(Identifier.withDefaultNamespace("unknown"));
-			if (isLargeDomeStructure(structId) && (!dome.showcase() || dome.radius() < 36)) {
+			if (isHugeShowcaseStructure(structId) && (!dome.showcase() || dome.radius() < 36)) {
+				continue;
+			}
+			if (isLargeDomeStructure(structId) && dome.radius() < 32) {
 				continue;
 			}
 			Structure structure = candidate.value();
@@ -367,6 +370,16 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 			|| p.equals("desert_pyramid")
 			|| p.equals("jungle_pyramid")
 			|| p.equals("trail_ruins");
+	}
+
+	private static boolean isHugeShowcaseStructure(final Identifier id) {
+		String p = id.getPath();
+		return p.startsWith("village_")
+			|| p.equals("mineshaft")
+			|| p.equals("mineshaft_mesa")
+			|| p.equals("fortress")
+			|| p.equals("bastion_remnant")
+			|| p.equals("end_city");
 	}
 
 	private static boolean structureFitsInDome(
@@ -431,15 +444,11 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 		final MobCategory category,
 		final BlockPos pos
 	) {
-		Holder<Biome> here = level.getBiome(pos);
-		WeightedList<MobSpawnSettings.SpawnerData> natural = BiomeDomeBuilder.getNaturalSpawns(here, category);
-		if (natural.isEmpty()) {
-			return natural;
-		}
 		// Enforce balanced per-dome mob caps so Minecraft's void-concentrated global cap never overfills a single sphere!
 		List<Holder<Biome>> biomes = this.domeBiomes;
+		BiomeDomeBuilder.DomeSpec dome = null;
 		if (!biomes.isEmpty()) {
-			BiomeDomeBuilder.DomeSpec dome = BiomeDomeBuilder.findContainingDome(
+			dome = BiomeDomeBuilder.findContainingDome(
 				this.worldSeed, this.worldSalt, pos.getX(), pos.getY(), pos.getZ(), biomes
 			);
 			if (dome != null) {
@@ -458,7 +467,33 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 				}
 			}
 		}
-		return natural;
+
+		// Honor vanilla StructureSpawnOverride entries (e.g. Pillager Outpost -> Pillager, Swamp Hut -> Witch/Cat, Fortress -> Blaze)
+		if (structures.shouldGenerateStructures()) {
+			for (var entry : structures.getAllStructuresAt(pos).entrySet()) {
+				Structure structure = entry.getKey();
+				var override = structure.spawnOverrides().get(category);
+				if (override == null) {
+					continue;
+				}
+				org.apache.commons.lang3.mutable.MutableBoolean matched = new org.apache.commons.lang3.mutable.MutableBoolean(false);
+				java.util.function.Predicate<StructureStart> predicate =
+					override.boundingBox() == net.minecraft.world.level.levelgen.structure.StructureSpawnOverride.BoundingBoxType.PIECE
+						? start -> structures.structureHasPieceAt(pos, start)
+						: start -> start.getBoundingBox().isInside(pos);
+				structures.fillStartsForStructure(structure, entry.getValue(), start -> {
+					if (matched.isFalse() && start.isValid() && predicate.test(start)) {
+						matched.setTrue();
+					}
+				});
+				if (matched.isTrue()) {
+					return override.spawns();
+				}
+			}
+		}
+
+		Holder<Biome> here = level.getBiome(pos);
+		return BiomeDomeBuilder.getNaturalSpawns(here, category);
 	}
 
 	public static int perDomeMobCap(final BiomeDomeBuilder.DomeSpec dome, final MobCategory category) {

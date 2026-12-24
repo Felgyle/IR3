@@ -96,38 +96,7 @@ public final class SpaceBiomeSource extends BiomeSource {
 			if (dome == null) {
 				return this.spaceBiome;
 			}
-			SpaceWorldgenContext ctx = this.worldgenContext;
-			if (ctx == null) {
-				return dome.biome();
-			}
-
-			// Ocean spheres: genuine multi-noise ocean sub-biome resolution (continentalness, temperature, depth, erosion)
-			if (BiomeDomeBuilder.isOceanFamily(dome.family()) && dome.showcase()) {
-				return ctx.resolveOceanBiome(dome, wx, wy, wz);
-			}
-
-			// Large showcase terrestrial spheres: deep underground transitions naturally to real cave biomes via depth multi-noise
-			// Never inject underground cave biomes into Pale Garden or Mushroom Fields (prevents Lush Caves / Azalea contamination!).
-			if (
-				SpaceConfig.get().enableUndergroundCavesInLargeDomes
-				&& dome.showcase()
-				&& dome.family() != BiomeDomeBuilder.Family.PALE_GARDEN
-				&& dome.family() != BiomeDomeBuilder.Family.MUSHROOM
-				&& !BiomeDomeBuilder.isCaveFamily(dome.family())
-				&& !BiomeDomeBuilder.isOceanFamily(dome.family())
-				&& !BiomeDomeBuilder.isNetherOrEndFamily(dome.family())
-			) {
-				int approxSurface = BiomeDomeBuilder.estimateTerrainSurfaceY(dome, ctx, wx, wz);
-				int blocksBelowSurface = approxSurface - wy;
-				if (blocksBelowSurface >= 10) {
-					float depthNorm = Math.min(1.0F, 0.25F + (blocksBelowSurface - 10) / Math.max(10.0F, dome.radius() * 0.65F));
-					Holder<Biome> caveBiome = ctx.resolveUndergroundCaveBiome(dome, wx, wy, wz, depthNorm);
-					if (caveBiome != null) {
-						return caveBiome;
-					}
-				}
-			}
-
+			// Strictly ONE biome per glass sphere — zero sub-biome or underground cave biome mixing!
 			return dome.biome();
 		};
 	}

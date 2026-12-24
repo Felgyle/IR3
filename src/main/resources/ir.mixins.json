@@ -6,6 +6,7 @@
 		"AbstractPiglinSpaceMixin",
 		"BatEntityMixin",
 		"BlockDropAntiDupeMixin",
+		"FrostedIceBlockSpaceMixin",
 		"HoglinSpaceMixin",
 		"IceBlockSpaceLightMixin",
 		"InventoryMenuMixin",

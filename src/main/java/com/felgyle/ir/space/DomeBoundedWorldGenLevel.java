@@ -80,6 +80,9 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 	private final List<BoundingBox> structureExclusionBoxes = new ArrayList<>();
 	private boolean structureMode = false;
 	private boolean treePlacementMode = false;
+	private int treeCheckCanopyR = 4;
+	private int treeCheckHeight = 10;
+	private double treeCheckGlassPad = 2.2D;
 
 	public DomeBoundedWorldGenLevel(
 		final WorldGenLevel delegate,
@@ -95,8 +98,8 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 		this.minRegionBlockZ = (this.centerChunkZ - 1) << 4;
 		this.maxRegionBlockZ = ((this.centerChunkZ + 1) << 4) + 15;
 		double innerLimit = Math.max(2.0D, dome.radius() - 1.45D);
-		double trunkLimit = Math.max(2.0D, dome.radius() - 3.6D);
-		double canopyLimit = Math.max(2.0D, dome.radius() - 2.35D);
+		double trunkLimit = Math.max(2.0D, dome.radius() - 4.2D);
+		double canopyLimit = Math.max(2.0D, dome.radius() - 2.0D);
 		this.maxInteriorRadiusSq = innerLimit * innerLimit;
 		this.maxTreeTrunkRadiusSq = trunkLimit * trunkLimit;
 		this.maxTreeCanopyRadiusSq = canopyLimit * canopyLimit;
@@ -125,6 +128,48 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 
 	public void setTreePlacementMode(final boolean treePlacementMode) {
 		this.treePlacementMode = treePlacementMode;
+		if (treePlacementMode) {
+			this.treeCheckCanopyR = 4;
+			this.treeCheckHeight = 10;
+			this.treeCheckGlassPad = 2.2D;
+		}
+	}
+
+	/**
+	 * Configures exact per-feature bounding-cylinder clearance checks against the curved glass dome
+	 * so trees and giant mushrooms NEVER start growing where their trunk, leaves, or cap would clip glass.
+	 */
+	public void setTreePlacementProfile(final boolean enabled, final net.minecraft.resources.@Nullable Identifier featureKey) {
+		this.treePlacementMode = enabled;
+		if (!enabled) {
+			return;
+		}
+		String p = featureKey != null ? featureKey.getPath() : "";
+		if (p.contains("mega") || p.contains("dark_forest") || p.contains("dark_oak") || p.contains("pale_garden") || p.contains("pale_oak")) {
+			this.treeCheckCanopyR = 5;
+			this.treeCheckHeight = 13;
+			this.treeCheckGlassPad = 2.2D;
+		} else if (p.contains("jungle") || p.contains("spruce") || p.contains("pine") || p.contains("old_growth") || p.contains("rubber")) {
+			this.treeCheckCanopyR = 4;
+			this.treeCheckHeight = 14;
+			this.treeCheckGlassPad = 2.2D;
+		} else if (p.contains("cherry") || p.contains("acacia") || p.contains("savanna")) {
+			this.treeCheckCanopyR = 5;
+			this.treeCheckHeight = 10;
+			this.treeCheckGlassPad = 2.2D;
+		} else if (p.contains("mushroom") || p.contains("fungi")) {
+			this.treeCheckCanopyR = 4;
+			this.treeCheckHeight = 9;
+			this.treeCheckGlassPad = 2.2D;
+		} else if (p.contains("chorus")) {
+			this.treeCheckCanopyR = 3;
+			this.treeCheckHeight = 10;
+			this.treeCheckGlassPad = 2.2D;
+		} else {
+			this.treeCheckCanopyR = 3;
+			this.treeCheckHeight = 9;
+			this.treeCheckGlassPad = 2.2D;
+		}
 	}
 
 	public void addStructureExclusionBox(final BoundingBox box) {
@@ -330,13 +375,22 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 			if (!this.allowTrees && isTreeBlock(state)) {
 				return false;
 			}
-			// Pebbles only spawn in appropriate rocky/river/forest biomes and NEVER inside/on structures or snow/mushroom domes
+			// Pebbles only spawn in appropriate rocky/river/forest biomes and NEVER inside/on structures, underwater, in snow/mushroom domes, or tightly clumped
 			if (state.getBlock() instanceof PebbleBlock) {
 				if (!this.allowPebbles || this.isInsideAnyStructureBox(pos.getX(), pos.getY(), pos.getZ())) {
 					return false;
 				}
+				if (!this.delegate.getFluidState(pos).isEmpty()) {
+					return false;
+				}
 				BlockState below = this.delegate.getBlockState(pos.below());
-				if (isStructureOrManmadeBlock(below) || isCanopyBlock(below) || below.is(Blocks.SNOW_BLOCK) || below.is(Blocks.ICE) || below.is(Blocks.PACKED_ICE)) {
+				if (isStructureOrManmadeBlock(below) || isCanopyBlock(below)
+					|| below.is(Blocks.SNOW_BLOCK) || below.is(Blocks.SNOW)
+					|| below.is(Blocks.ICE) || below.is(Blocks.PACKED_ICE) || below.is(Blocks.BLUE_ICE)
+					|| !below.isFaceSturdy(this.delegate, pos.below(), net.minecraft.core.Direction.UP)) {
+					return false;
+				}
+				if (hasNearbyPebble(pos.getX(), pos.getY(), pos.getZ(), 2)) {
 					return false;
 				}
 			}
@@ -415,6 +469,29 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 		return this.delegate.addFreshEntity(entity);
 	}
 
+	private boolean hasNearbyPebble(final int x, final int y, final int z, final int radius) {
+		BlockPos.MutableBlockPos scan = new BlockPos.MutableBlockPos();
+		for (int dx = -radius; dx <= radius; dx++) {
+			for (int dz = -radius; dz <= radius; dz++) {
+				for (int dy = -1; dy <= 1; dy++) {
+					if (dx == 0 && dy == 0 && dz == 0) {
+						continue;
+					}
+					int nx = x + dx;
+					int ny = y + dy;
+					int nz = z + dz;
+					if (!this.isBlockInRegion(nx, nz)) {
+						continue;
+					}
+					if (this.delegate.getBlockState(scan.set(nx, ny, nz)).getBlock() instanceof PebbleBlock) {
+						return true;
+					}
+				}
+			}
+		}
+		return false;
+	}
+
 	@Override
 	public int getHeight(final Heightmap.Types type, final int x, final int z) {
 		if (!this.isBlockInRegion(x, z)) {
@@ -431,14 +508,14 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 		int topY = Math.min(this.delegate.getMaxY() - 2, this.dome.cy() + halfH);
 		int botY = Math.max(this.delegate.getMinY() + 2, this.dome.cy() - halfH);
 
-		// In tree placement mode: reject positions too close to the glass rim, too close to structures,
-		// or with insufficient headroom under the glass dome BEFORE the tree even begins generating!
+		// In tree/mushroom placement mode: reject positions too close to the glass rim or structures
+		// BEFORE the trunk/cap even begins generating!
 		if (this.treePlacementMode) {
 			double horizDist = Math.hypot(dx, dz);
-			if (horizDist > this.dome.radius() - 5.0D) {
+			if (horizDist > this.dome.radius() - (this.treeCheckCanopyR + 2.5D)) {
 				return this.delegate.getMinY();
 			}
-			if (this.isHorizontallyInsideAnyStructureBox(x, z, 1)) {
+			if (this.isHorizontallyInsideAnyStructureBox(x, z, 2)) {
 				return this.delegate.getMinY();
 			}
 		}
@@ -449,6 +526,7 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 			|| type == Heightmap.Types.WORLD_SURFACE
 			|| type == Heightmap.Types.OCEAN_FLOOR_WG
 			|| type == Heightmap.Types.OCEAN_FLOOR
+			|| type == Heightmap.Types.MOTION_BLOCKING
 			|| type == Heightmap.Types.MOTION_BLOCKING_NO_LEAVES);
 		Predicate<BlockState> predicate = type.isOpaque();
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
@@ -458,7 +536,7 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 			if (state.isAir() || SpaceLightBlock.isSpaceLightState(state) || state.is(Blocks.GLASS)) {
 				continue;
 			}
-			// Never let heightmap-driven soil/flora/trees land on top of neighbor chunks' tree leaves!
+			// Never let heightmap-driven soil/flora/trees/pebbles land on top of tree leaves, logs, or giant mushroom caps!
 			if (state.is(BlockTags.LEAVES)) {
 				continue;
 			}
@@ -472,8 +550,8 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 			if (predicate.test(state)) {
 				int resultY = y + 1;
 				if (this.treePlacementMode) {
-					// Ensure adequate vertical headroom beneath the curved glass ceiling & genuine natural ground
-					if (topY - resultY < 6 || !isNaturalSoilForTrees(state) || isStructureOrManmadeBlock(state)) {
+					// Verify entire bounding cylinder (trunk + canopy width + full height) fits cleanly inside the glass sphere!
+					if (!treeFitsUnderGlassDome(x, resultY, z) || !isNaturalSoilForTrees(state) || isStructureOrManmadeBlock(state)) {
 						return this.delegate.getMinY();
 					}
 					// Reject if another tree trunk/canopy already occupies this exact column right above ground
@@ -488,6 +566,28 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 			}
 		}
 		return botY;
+	}
+
+	private boolean treeFitsUnderGlassDome(final int x, final int baseY, final int z) {
+		int cr = this.treeCheckCanopyR;
+		int h = this.treeCheckHeight;
+		double pad = this.treeCheckGlassPad;
+		int midY = baseY + Math.max(3, h / 2);
+		int topY = baseY + h;
+		if (!BiomeDomeBuilder.insideInterior(this.dome, x, topY, z, pad)) {
+			return false;
+		}
+		int[][] offsets = {
+			{cr, 0}, {-cr, 0}, {0, cr}, {0, -cr},
+			{cr - 1, cr - 1}, {cr - 1, -(cr - 1)}, {-(cr - 1), cr - 1}, {-(cr - 1), -(cr - 1)}
+		};
+		for (int[] off : offsets) {
+			if (!BiomeDomeBuilder.insideInterior(this.dome, x + off[0], midY, z + off[1], pad)
+				|| !BiomeDomeBuilder.insideInterior(this.dome, x + off[0], topY, z + off[1], pad)) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	@Override

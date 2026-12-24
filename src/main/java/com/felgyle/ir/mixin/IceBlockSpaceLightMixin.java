@@ -5,16 +5,19 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.IceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Why: IceBlock.randomTick melts ice whenever block light exceeds (11 - lightDampening).
- * Fabric API has no event for ice melting ticks; this thin hook delegates to SpaceLightMeltingCompat
- * so ir:space_light_0..15 illuminate icy biomes without melting ice, while real torches/lava still melt it.
- * Fallback: If IceBlock.randomTick changes signature, re-target the LightLayer.BLOCK brightness check.
+ * Why: IceBlock.randomTick melts ice whenever block light exceeds (11 - lightDampening), and IceBlock.melt
+ * converts any IceBlock subclass (ICE, FROSTED_ICE, etc.) into water or air.
+ * In ir:space, NO type of ice may melt under ANY light or heat source. Outside ir:space, ir:space_light_0..15
+ * still avoid melting ice while real torches/lava continue to work normally.
  */
 @Mixin(IceBlock.class)
 public abstract class IceBlockSpaceLightMixin {
@@ -33,5 +36,17 @@ public abstract class IceBlockSpaceLightMixin {
 		final RandomSource random
 	) {
 		return SpaceLightMeltingCompat.adjustIceBlockLight(level, pos, state, originalBlockLight);
+	}
+
+	@Inject(method = "melt", at = @At("HEAD"), cancellable = true)
+	private void ir$cancelAllIceMeltingInSpace(
+		final BlockState state,
+		final Level level,
+		final BlockPos pos,
+		final CallbackInfo ci
+	) {
+		if (SpaceLightMeltingCompat.isIceMeltingDisabled(level)) {
+			ci.cancel();
+		}
 	}
 }

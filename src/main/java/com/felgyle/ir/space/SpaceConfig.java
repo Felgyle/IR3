@@ -50,7 +50,7 @@ public final class SpaceConfig {
 	public boolean enableBiomeCarvers = true;
 	public boolean enableUndergroundCavesInLargeDomes = true;
 	public boolean enableDomeStructures = true;
-	public double domeStructureChance = 0.55D;
+	public double domeStructureChance = 0.62D;
 
 	public boolean requireGlassHelmetInSpace = true;
 	public int maxRoomHeight = 5;
