@@ -770,6 +770,9 @@
   "block.ir.plushie": "Plushie",
   "item.ir.plushie": "Plushie",
   "item.ir.plushie.named": "Plushie %s",
+  "tooltip.ir.plushie.with_cape": "with cape",
+  "tooltip.ir.plushie.without_cape": "without cape",
+  "tooltip.ir.plushie.no_cape_equipped": "no cape equipped",
   "subtitles.ir.block.plushie.tap": "Plushie squeaks",
   "subtitles.ir.item.mace.oneshot": "Mace flattens target"
 }

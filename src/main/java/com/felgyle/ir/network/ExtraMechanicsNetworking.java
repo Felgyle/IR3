@@ -1,6 +1,8 @@
 package com.felgyle.ir.network;
 
 import com.felgyle.ir.IndustrialReNew;
+import com.felgyle.ir.registry.ModSounds;
+import com.felgyle.ir.world.item.PlushieItem;
 import com.felgyle.ir.world.level.block.PlushieBlock;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -11,7 +13,9 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -27,6 +31,20 @@ public final class ExtraMechanicsNetworking {
 		public static final StreamCodec<RegistryFriendlyByteBuf, TogglePlushieCapePayload> CODEC = StreamCodec.composite(
 			BlockPos.STREAM_CODEC, TogglePlushieCapePayload::pos,
 			TogglePlushieCapePayload::new
+		);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	public record TogglePlushieItemCapePayload(int containerId, int slotIndex) implements CustomPacketPayload {
+		public static final Type<TogglePlushieItemCapePayload> TYPE = new Type<>(IndustrialReNew.id("plushie_toggle_item_cape"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, TogglePlushieItemCapePayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, TogglePlushieItemCapePayload::containerId,
+			ByteBufCodecs.VAR_INT, TogglePlushieItemCapePayload::slotIndex,
+			TogglePlushieItemCapePayload::new
 		);
 
 		@Override
@@ -51,6 +69,7 @@ public final class ExtraMechanicsNetworking {
 
 	public static void initialize() {
 		PayloadTypeRegistry.serverboundPlay().register(TogglePlushieCapePayload.TYPE, TogglePlushieCapePayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(TogglePlushieItemCapePayload.TYPE, TogglePlushieItemCapePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PancakeSquishPayload.TYPE, PancakeSquishPayload.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(TogglePlushieCapePayload.TYPE, (payload, context) -> {
@@ -67,6 +86,28 @@ public final class ExtraMechanicsNetworking {
 			if (state.getBlock() instanceof PlushieBlock plushieBlock) {
 				plushieBlock.toggleCape(level, pos, state);
 			}
+		});
+
+		ServerPlayNetworking.registerGlobalReceiver(TogglePlushieItemCapePayload.TYPE, (payload, context) -> {
+			ServerPlayer player = context.player();
+			if (player.containerMenu.containerId != payload.containerId()) {
+				return;
+			}
+			ItemStack stack;
+			if (payload.slotIndex() == -1) {
+				stack = player.containerMenu.getCarried();
+			} else if (payload.slotIndex() >= 0 && payload.slotIndex() < player.containerMenu.slots.size()) {
+				stack = player.containerMenu.getSlot(payload.slotIndex()).getItem();
+			} else {
+				return;
+			}
+			if (stack.isEmpty() || !(stack.getItem() instanceof PlushieItem)) {
+				return;
+			}
+			PlushieItem.toggleCapeEnabled(stack);
+			player.containerMenu.broadcastChanges();
+			float pitch = 0.94F + player.level().getRandom().nextFloat() * 0.14F;
+			player.level().playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.PLUSHIE_TAP, SoundSource.PLAYERS, 0.85F, pitch);
 		});
 	}
 

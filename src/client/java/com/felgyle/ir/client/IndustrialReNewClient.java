@@ -165,6 +165,13 @@ public class IndustrialReNewClient implements ClientModInitializer {
 			var p = net.minecraft.client.Minecraft.getInstance().player;
 			return p != null ? p.getGameProfile().name() : null;
 		});
+		com.felgyle.ir.world.item.PlushieItem.setClientHasCapePredicate(profile -> {
+			var mc = net.minecraft.client.Minecraft.getInstance();
+			if (profile != null) {
+				return mc.playerSkinRenderCache().getOrDefault(profile).playerSkin().cape() != null;
+			}
+			return mc.player != null && mc.player.getSkin().cape() != null;
+		});
 		ParticleProviderRegistry.getInstance().register(ModParticles.RUBBER_LEAVES, RubberLeavesParticle.Provider::new);
 		MenuScreens.register(ModMenus.CRUCIBLE, CrucibleScreen::new);
 		MenuScreens.register(ModMenus.SEWING_TABLE, SewingTableScreen::new);

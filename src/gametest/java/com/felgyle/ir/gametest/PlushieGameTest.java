@@ -120,6 +120,30 @@ public final class PlushieGameTest {
 				helper.fail("Expected SHOW_CAPE to toggle back to true");
 				return;
 			}
+			// Verify cape state persists when mined/cloned AND 8-direction rotation property works
+			pb.toggleCape(level, pos, level.getBlockState(pos)); // now false
+			ItemStack clonedOff = be.createItemStack();
+			if (com.felgyle.ir.world.item.PlushieItem.isCapeEnabled(clonedOff)) {
+				helper.fail("Expected cloned/dropped plushie to remember ShowCape=false");
+				return;
+			}
+			BlockState diag = level.getBlockState(pos).setValue(PlushieBlock.ROTATION, 3);
+			level.setBlockAndUpdate(pos, diag);
+			if (level.getBlockState(pos).getValue(PlushieBlock.ROTATION) != 3) {
+				helper.fail("Expected diagonal rotation 3 to persist");
+				return;
+			}
+		}
+
+		// Verify default item cape state is true and toggles cleanly
+		ItemStack fresh = new ItemStack(ModItems.PLUSHIE);
+		if (!com.felgyle.ir.world.item.PlushieItem.isCapeEnabled(fresh)) {
+			helper.fail("Expected fresh plushie stack to default to cape enabled");
+			return;
+		}
+		if (com.felgyle.ir.world.item.PlushieItem.toggleCapeEnabled(fresh) || com.felgyle.ir.world.item.PlushieItem.isCapeEnabled(fresh)) {
+			helper.fail("Expected toggleCapeEnabled to switch fresh plushie to false");
+			return;
 		}
 
 		helper.succeed();

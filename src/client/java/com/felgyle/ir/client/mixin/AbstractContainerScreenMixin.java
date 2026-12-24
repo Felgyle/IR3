@@ -5,8 +5,13 @@ import com.felgyle.ir.client.gui.MailboxScreen;
 import com.felgyle.ir.client.inventory.ContainerScreenBounds;
 import com.felgyle.ir.client.inventory.ExpandableInventoryController;
 import com.felgyle.ir.mail.block.MailboxBlockEntity;
+import com.felgyle.ir.network.ExtraMechanicsNetworking;
+import com.felgyle.ir.world.item.PlushieItem;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.resources.Identifier;
@@ -195,9 +200,24 @@ public abstract class AbstractContainerScreenMixin implements ContainerScreenBou
 		final boolean doubleClick,
 		final CallbackInfoReturnable<Boolean> cir
 	) {
-		if ((Object) this instanceof InventoryScreen
+		Object self = this;
+		if (self instanceof InventoryScreen
 			&& ExpandableInventoryController.mouseClicked(this.leftPos, this.topPos, event.x(), event.y(), event.button())) {
 			cir.setReturnValue(true);
+			return;
+		}
+		if (!(self instanceof CreativeModeInventoryScreen)) {
+			Minecraft mc = Minecraft.getInstance();
+			if (mc.options.keyPickItem.matchesMouse(event)) {
+				AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) self;
+				if (screen.getMenu().getCarried().getItem() instanceof PlushieItem) {
+					ClientPlayNetworking.send(new ExtraMechanicsNetworking.TogglePlushieItemCapePayload(screen.getMenu().containerId, -1));
+					cir.setReturnValue(true);
+				} else if (this.hoveredSlot != null && this.hoveredSlot.getItem().getItem() instanceof PlushieItem) {
+					ClientPlayNetworking.send(new ExtraMechanicsNetworking.TogglePlushieItemCapePayload(screen.getMenu().containerId, this.hoveredSlot.index));
+					cir.setReturnValue(true);
+				}
+			}
 		}
 	}
 }

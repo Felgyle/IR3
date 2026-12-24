@@ -5,9 +5,9 @@ import com.felgyle.ir.world.item.PlushieItem;
 import com.felgyle.ir.world.level.block.entity.PlushieBlockEntity;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,9 +27,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
@@ -44,7 +44,8 @@ import org.jspecify.annotations.Nullable;
  * - Preserves the owning player's ResolvableProfile when picked or broken.
  */
 public class PlushieBlock extends BaseEntityBlock {
-	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+	// 8 directions (4 cardinals + 4 diagonals, 45° steps). 0 = North (-Z), 1 = NE, 2 = East (+X), ..., 7 = NW.
+	public static final IntegerProperty ROTATION = IntegerProperty.create("rotation", 0, 7);
 	public static final EnumProperty<PlushiePose> POSE = EnumProperty.create("pose", PlushiePose.class);
 	public static final BooleanProperty SHOW_CAPE = BooleanProperty.create("show_cape");
 
@@ -55,7 +56,7 @@ public class PlushieBlock extends BaseEntityBlock {
 		super(properties);
 		this.registerDefaultState(
 			this.stateDefinition.any()
-				.setValue(FACING, Direction.NORTH)
+				.setValue(ROTATION, 0)
 				.setValue(POSE, PlushiePose.SIT_DOWN)
 				.setValue(SHOW_CAPE, true)
 		);
@@ -79,9 +80,12 @@ public class PlushieBlock extends BaseEntityBlock {
 
 	@Override
 	public BlockState getStateForPlacement(final BlockPlaceContext context) {
+		int rot = Mth.floor((context.getRotation() * 8.0F / 360.0F) + 0.5F) & 7;
+		boolean showCape = PlushieItem.isCapeEnabled(context.getItemInHand());
 		return this.defaultBlockState()
-			.setValue(FACING, context.getHorizontalDirection().getOpposite())
-			.setValue(POSE, PlushiePose.SIT_DOWN);
+			.setValue(ROTATION, rot)
+			.setValue(POSE, PlushiePose.SIT_DOWN)
+			.setValue(SHOW_CAPE, showCape);
 	}
 
 	@Override
@@ -191,16 +195,27 @@ public class PlushieBlock extends BaseEntityBlock {
 
 	@Override
 	protected BlockState rotate(final BlockState state, final Rotation rotation) {
-		return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+		int delta = switch (rotation) {
+			case CLOCKWISE_90 -> 2;
+			case CLOCKWISE_180 -> 4;
+			case COUNTERCLOCKWISE_90 -> 6;
+			default -> 0;
+		};
+		return state.setValue(ROTATION, (state.getValue(ROTATION) + delta) & 7);
 	}
 
 	@Override
 	protected BlockState mirror(final BlockState state, final Mirror mirror) {
-		return state.rotate(mirror.getRotation(state.getValue(FACING)));
+		int r = state.getValue(ROTATION);
+		return switch (mirror) {
+			case LEFT_RIGHT -> state.setValue(ROTATION, (4 - r) & 7);
+			case FRONT_BACK -> state.setValue(ROTATION, (8 - r) & 7);
+			default -> state;
+		};
 	}
 
 	@Override
 	protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(FACING, POSE, SHOW_CAPE);
+		builder.add(ROTATION, POSE, SHOW_CAPE);
 	}
 }

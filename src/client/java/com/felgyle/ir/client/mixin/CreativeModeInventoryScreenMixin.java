@@ -1,12 +1,16 @@
 package com.felgyle.ir.client.mixin;
 
 import com.felgyle.ir.client.inventory.ExpandableInventoryController;
+import com.felgyle.ir.registry.ModSounds;
+import com.felgyle.ir.world.item.PlushieItem;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -86,6 +90,33 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
 		if (this.isInventoryOpen()
 			&& ExpandableInventoryController.creativeMouseClicked(this.leftPos, this.topPos, event.x(), event.y(), event.button())) {
 			cir.setReturnValue(true);
+			return;
+		}
+		if (this.minecraft != null && this.minecraft.player != null && this.minecraft.options.keyPickItem.matchesMouse(event)) {
+			ItemStack carried = this.menu.getCarried();
+			if (carried.getItem() instanceof PlushieItem) {
+				PlushieItem.toggleCapeEnabled(carried);
+				this.minecraft.player.playSound(ModSounds.PLUSHIE_TAP, 0.85F, 0.94F + this.minecraft.player.getRandom().nextFloat() * 0.14F);
+				cir.setReturnValue(true);
+				return;
+			}
+			if (this.hoveredSlot != null
+				&& this.hoveredSlot.container instanceof Inventory
+				&& this.hoveredSlot.getItem().getItem() instanceof PlushieItem) {
+				ItemStack stack = this.hoveredSlot.getItem();
+				PlushieItem.toggleCapeEnabled(stack);
+				if (this.minecraft.gameMode != null) {
+					for (Slot invSlot : this.minecraft.player.inventoryMenu.slots) {
+						if (invSlot.container == this.hoveredSlot.container
+							&& invSlot.getContainerSlot() == this.hoveredSlot.getContainerSlot()) {
+							this.minecraft.gameMode.handleCreativeModeItemAdd(stack.copy(), invSlot.index);
+							break;
+						}
+					}
+				}
+				this.minecraft.player.playSound(ModSounds.PLUSHIE_TAP, 0.85F, 0.94F + this.minecraft.player.getRandom().nextFloat() * 0.14F);
+				cir.setReturnValue(true);
+			}
 		}
 	}
 

@@ -2,6 +2,8 @@ package com.felgyle.ir.world.level.block.entity;
 
 import com.felgyle.ir.registry.ModBlockEntities;
 import com.felgyle.ir.registry.ModItems;
+import com.felgyle.ir.world.item.PlushieItem;
+import com.felgyle.ir.world.level.block.PlushieBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -54,6 +56,9 @@ public class PlushieBlockEntity extends BlockEntity {
 		if (this.ownerProfile != null) {
 			stack.set(DataComponents.PROFILE, this.ownerProfile);
 		}
+		boolean showCape = !this.getBlockState().hasProperty(PlushieBlock.SHOW_CAPE)
+			|| this.getBlockState().getValue(PlushieBlock.SHOW_CAPE);
+		PlushieItem.setCapeEnabled(stack, showCape);
 		return stack;
 	}
 

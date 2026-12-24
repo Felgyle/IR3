@@ -3,6 +3,8 @@ package com.felgyle.ir.world.item;
 import com.felgyle.ir.cosmetic.CosmeticEquipmentData;
 import com.felgyle.ir.cosmetic.CosmeticSlotType;
 import com.felgyle.ir.registry.ModAttachments;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
@@ -17,8 +19,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ResolvableProfile;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -32,7 +38,10 @@ import org.jspecify.annotations.Nullable;
  *   so players on a server/LAN host can freely trade their plushies without overwriting ownership.
  */
 public class PlushieItem extends BlockItem {
+	public static final String TAG_SHOW_CAPE = "ShowCape";
+
 	private static volatile @Nullable Supplier<@Nullable String> clientLocalNameSupplier;
+	private static volatile @Nullable Predicate<@Nullable ResolvableProfile> clientHasCapePredicate;
 
 	public PlushieItem(final Block block, final Properties properties) {
 		super(block, properties);
@@ -40,6 +49,46 @@ public class PlushieItem extends BlockItem {
 
 	public static void setClientLocalNameSupplier(final Supplier<@Nullable String> supplier) {
 		clientLocalNameSupplier = supplier;
+	}
+
+	public static void setClientHasCapePredicate(final Predicate<@Nullable ResolvableProfile> predicate) {
+		clientHasCapePredicate = predicate;
+	}
+
+	public static boolean isCapeEnabled(final ItemStack stack) {
+		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+		if (data == null) {
+			return true;
+		}
+		return data.copyTag().getBooleanOr(TAG_SHOW_CAPE, true);
+	}
+
+	public static void setCapeEnabled(final ItemStack stack, final boolean enabled) {
+		CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putBoolean(TAG_SHOW_CAPE, enabled));
+	}
+
+	public static boolean toggleCapeEnabled(final ItemStack stack) {
+		boolean next = !isCapeEnabled(stack);
+		setCapeEnabled(stack, next);
+		return next;
+	}
+
+	@Override
+	public void appendHoverText(
+		final ItemStack stack,
+		final Item.TooltipContext context,
+		final TooltipDisplay tooltipDisplay,
+		final Consumer<Component> tooltipAdder,
+		final TooltipFlag flag
+	) {
+		Predicate<@Nullable ResolvableProfile> hasCapePred = clientHasCapePredicate;
+		if (hasCapePred != null && !hasCapePred.test(stack.get(DataComponents.PROFILE))) {
+			tooltipAdder.accept(Component.translatable("tooltip.ir.plushie.no_cape_equipped").withStyle(ChatFormatting.GRAY));
+		} else if (isCapeEnabled(stack)) {
+			tooltipAdder.accept(Component.translatable("tooltip.ir.plushie.with_cape").withStyle(ChatFormatting.GRAY));
+		} else {
+			tooltipAdder.accept(Component.translatable("tooltip.ir.plushie.without_cape").withStyle(ChatFormatting.GRAY));
+		}
 	}
 
 	@Override

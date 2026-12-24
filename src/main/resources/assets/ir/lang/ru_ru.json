@@ -770,6 +770,9 @@
   "block.ir.plushie": "Плюшка",
   "item.ir.plushie": "Плюшка",
   "item.ir.plushie.named": "Плюшка %s",
+  "tooltip.ir.plushie.with_cape": "с плащом",
+  "tooltip.ir.plushie.without_cape": "без плаща",
+  "tooltip.ir.plushie.no_cape_equipped": "без одетого плаща",
   "subtitles.ir.block.plushie.tap": "Плюшка пищит",
   "subtitles.ir.item.mace.oneshot": "Булава расплющивает цель"
 }

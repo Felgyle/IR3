@@ -18,7 +18,6 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.DefaultPlayerSkin;
-import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
@@ -64,10 +63,10 @@ public class PlushieBlockEntityRenderer implements BlockEntityRenderer<PlushieBl
 		final @Nullable CrumblingOverlay crumblingOverlay
 	) {
 		BlockEntityRenderState.extractBase(blockEntity, state, crumblingOverlay);
-		if (blockEntity.getBlockState().hasProperty(PlushieBlock.FACING)) {
-			state.facing = blockEntity.getBlockState().getValue(PlushieBlock.FACING);
+		if (blockEntity.getBlockState().hasProperty(PlushieBlock.ROTATION)) {
+			state.rotation = blockEntity.getBlockState().getValue(PlushieBlock.ROTATION);
 		} else {
-			state.facing = Direction.NORTH;
+			state.rotation = 0;
 		}
 		if (blockEntity.getBlockState().hasProperty(PlushieBlock.POSE)) {
 			state.pose = blockEntity.getBlockState().getValue(PlushieBlock.POSE);
@@ -118,7 +117,7 @@ public class PlushieBlockEntityRenderer implements BlockEntityRenderer<PlushieBl
 		float shadowRadius = baseShadowRadius * (1.0F + (scaleXZ - 1.0F) * 0.65F);
 		poseStack.pushPose();
 		poseStack.translate(0.5F, 0.0F, 0.5F);
-		poseStack.rotateDegrees(Axis.YP, -facingToYDegrees(state.facing));
+		poseStack.rotateDegrees(Axis.YP, -state.rotation * 45.0F);
 		float shadowCenterZ = (poseType == PlushiePose.SIT_DOWN || poseType == PlushiePose.SIT_UP) ? -0.075F : 0.0F;
 		submitShadow(poseStack, submitNodeCollector, shadowCenterZ, shadowRadius);
 
@@ -414,14 +413,5 @@ public class PlushieBlockEntityRenderer implements BlockEntityRenderer<PlushieBl
 			.setOverlay(OverlayTexture.NO_OVERLAY)
 			.setLight(light)
 			.setNormal(pose, nx, ny, nz);
-	}
-
-	private static float facingToYDegrees(final Direction facing) {
-		return switch (facing) {
-			case EAST -> 90.0F;
-			case SOUTH -> 180.0F;
-			case WEST -> 270.0F;
-			default -> 0.0F;
-		};
 	}
 }
