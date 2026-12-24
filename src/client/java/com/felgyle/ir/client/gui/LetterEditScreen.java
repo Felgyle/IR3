@@ -135,6 +135,9 @@ public class LetterEditScreen extends Screen {
 		this.editor.setValue(this.initialText);
 		this.addRenderableWidget(this.editor);
 		this.setInitialFocus(this.editor);
+		if (this.minecraft != null) {
+			this.minecraft.onTextInputFocusChange(this.editor, true);
+		}
 
 		this.addRenderableWidget(
 			Button.builder(Component.literal("Черновик"), btn -> {
@@ -508,6 +511,14 @@ public class LetterEditScreen extends Screen {
 		super.extractRenderState(graphics, mouseX, mouseY, a);
 		drawParchmentScrollbar(graphics, mouseX, mouseY);
 		drawFormattingToolbar(graphics, mouseX, mouseY);
+	}
+
+	@Override
+	public void removed() {
+		if (this.minecraft != null && this.editor != null) {
+			this.minecraft.onTextInputFocusChange(this.editor, false);
+		}
+		super.removed();
 	}
 
 	@Override

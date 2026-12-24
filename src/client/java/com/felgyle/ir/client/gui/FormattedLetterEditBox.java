@@ -501,6 +501,7 @@ public class FormattedLetterEditBox extends AbstractWidget {
 		if (focused) {
 			this.focusedTime = Util.getMillis();
 		}
+		Minecraft.getInstance().onTextInputFocusChange(this, focused);
 	}
 
 	@Override
