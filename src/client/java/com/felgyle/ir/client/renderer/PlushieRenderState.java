@@ -12,6 +12,7 @@ import org.jspecify.annotations.Nullable;
 public class PlushieRenderState extends BlockEntityRenderState {
 	public Direction facing = Direction.NORTH;
 	public PlushiePose pose = PlushiePose.SIT_DOWN;
+	public boolean showCape = true;
 	public @Nullable ResolvableProfile ownerProfile;
 	public long lastTapClientMs = 0L;
 }

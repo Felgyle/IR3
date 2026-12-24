@@ -38,6 +38,7 @@ public class IndustrialReNew implements ModInitializer {
 		ModItems.initialize();
 		ModPotions.initialize();
 		MailNetworking.initialize();
+		com.felgyle.ir.network.ExtraMechanicsNetworking.initialize();
 		MailDeliveryManager.initialize();
 		SpaceManager.initialize();
 		SpaceCommands.initialize();

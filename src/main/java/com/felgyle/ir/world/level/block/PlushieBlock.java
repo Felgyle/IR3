@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
@@ -45,6 +46,7 @@ import org.jspecify.annotations.Nullable;
 public class PlushieBlock extends BaseEntityBlock {
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 	public static final EnumProperty<PlushiePose> POSE = EnumProperty.create("pose", PlushiePose.class);
+	public static final BooleanProperty SHOW_CAPE = BooleanProperty.create("show_cape");
 
 	private static final VoxelShape SHAPE_SITTING = Block.box(4.0D, 0.0D, 4.0D, 12.0D, 11.0D, 12.0D);
 	private static final VoxelShape SHAPE_STANDING = Block.box(4.0D, 0.0D, 4.0D, 12.0D, 14.0D, 12.0D);
@@ -55,6 +57,7 @@ public class PlushieBlock extends BaseEntityBlock {
 			this.stateDefinition.any()
 				.setValue(FACING, Direction.NORTH)
 				.setValue(POSE, PlushiePose.SIT_DOWN)
+				.setValue(SHOW_CAPE, true)
 		);
 	}
 
@@ -144,6 +147,16 @@ public class PlushieBlock extends BaseEntityBlock {
 		return InteractionResult.SUCCESS;
 	}
 
+	public void toggleCape(final Level level, final BlockPos pos, final BlockState state) {
+		if (!level.isClientSide()) {
+			boolean next = !state.getValue(SHOW_CAPE);
+			level.setBlock(pos, state.setValue(SHOW_CAPE, next), Block.UPDATE_ALL);
+			level.blockEvent(pos, this, PlushieBlockEntity.EVENT_TAP, 0);
+			float pitch = 0.94F + level.getRandom().nextFloat() * 0.14F;
+			level.playSound(null, pos, ModSounds.PLUSHIE_TAP, SoundSource.BLOCKS, 1.0F, pitch);
+		}
+	}
+
 	private InteractionResult cyclePose(final Level level, final BlockPos pos, final BlockState state) {
 		if (!level.isClientSide()) {
 			PlushiePose next = state.getValue(POSE).next();
@@ -188,6 +201,6 @@ public class PlushieBlock extends BaseEntityBlock {
 
 	@Override
 	protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(FACING, POSE);
+		builder.add(FACING, POSE, SHOW_CAPE);
 	}
 }

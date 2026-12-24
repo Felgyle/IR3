@@ -41,7 +41,7 @@ public class PlushieBlockEntityRenderer implements BlockEntityRenderer<PlushieBl
 	private static final float SHADOW_ALPHA = 0.45F;
 	private static final int FULL_BRIGHT = 15728880;
 
-	private record ResolvedSkin(Identifier texture, boolean slim) {
+	private record ResolvedSkin(Identifier texture, @Nullable Identifier capeTexture, boolean slim) {
 	}
 
 	private final PlayerSkinRenderCache skinCache;
@@ -73,6 +73,11 @@ public class PlushieBlockEntityRenderer implements BlockEntityRenderer<PlushieBl
 			state.pose = blockEntity.getBlockState().getValue(PlushieBlock.POSE);
 		} else {
 			state.pose = PlushiePose.SIT_DOWN;
+		}
+		if (blockEntity.getBlockState().hasProperty(PlushieBlock.SHOW_CAPE)) {
+			state.showCape = blockEntity.getBlockState().getValue(PlushieBlock.SHOW_CAPE);
+		} else {
+			state.showCape = true;
 		}
 		state.ownerProfile = blockEntity.getOwnerProfile();
 		state.lastTapClientMs = blockEntity.getLastTapClientMs();
@@ -194,6 +199,17 @@ public class PlushieBlockEntityRenderer implements BlockEntityRenderer<PlushieBl
 		submitPart(poseStack, submitNodeCollector, skin, light, -1.0F, legPivotY, legPivotZ, legX, legY, -legZ,
 			-1.0F, -6.0F, -1.0F, 2.0F, 6.0F, 2.0F, 16, 48, 0, 48, 0.125F, 4, 12, 4);
 
+		// 5. Optional mini cape (64x32 texture) toggled via middle-click on placed plushie
+		if (state.showCape && resolved.capeTexture() != null) {
+			float capeHeightPx = (poseType == PlushiePose.SIT_DOWN || poseType == PlushiePose.SIT_UP) ? 5.2F : 5.8F;
+			float capeSwingDeg = switch (poseType) {
+				case SIT_DOWN, SIT_UP -> 24.0F;
+				case STAND -> 12.0F;
+				case STAR -> 18.0F;
+			};
+			submitCape(poseStack, submitNodeCollector, resolved.capeTexture(), light, torsoTopPx - 0.35F, capeHeightPx, capeSwingDeg);
+		}
+
 		poseStack.popPose();
 	}
 
@@ -205,7 +221,28 @@ public class PlushieBlockEntityRenderer implements BlockEntityRenderer<PlushieBl
 			AbstractClientPlayer local = Minecraft.getInstance().player;
 			skin = local != null ? local.getSkin() : DefaultPlayerSkin.getDefaultSkin();
 		}
-		return new ResolvedSkin(skin.body().texturePath(), skin.model() == PlayerModelType.SLIM);
+		Identifier capeTexture = skin.cape() != null ? skin.cape().texturePath() : null;
+		return new ResolvedSkin(skin.body().texturePath(), capeTexture, skin.model() == PlayerModelType.SLIM);
+	}
+
+	private static void submitCape(
+		final PoseStack poseStack,
+		final SubmitNodeCollector collector,
+		final Identifier capeTexture,
+		final int light,
+		final float pivotYPx,
+		final float heightPx,
+		final float swingOutDeg
+	) {
+		poseStack.pushPose();
+		poseStack.translate(0.0F, pivotYPx * PX, 1.05F * PX);
+		// Rotate 180 deg around Y so the cape's outer design faces backward (+Z), matching PlayerCapeModel.
+		poseStack.rotateDegrees(Axis.YP, 180.0F);
+		poseStack.rotateDegrees(Axis.XP, swingOutDeg);
+		collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(capeTexture), (pose, consumer) ->
+			emitBox(pose, consumer, light, -2.25F, -heightPx, -0.5F, 4.5F, heightPx, 0.5F, 0, 0, 10, 16, 1, 0.0F, 1.0F / 64.0F, 1.0F / 32.0F)
+		);
+		poseStack.popPose();
 	}
 
 	private static void submitShadow(
@@ -281,6 +318,20 @@ public class PlushieBlockEntityRenderer implements BlockEntityRenderer<PlushieBl
 		final int uw, final int uh, final int ud,
 		final float inf
 	) {
+		emitBox(pose, consumer, light, xPx, yPx, zPx, wPx, hPx, dPx, u, v, uw, uh, ud, inf, TEX, TEX);
+	}
+
+	private static void emitBox(
+		final PoseStack.Pose pose,
+		final VertexConsumer consumer,
+		final int light,
+		final float xPx, final float yPx, final float zPx,
+		final float wPx, final float hPx, final float dPx,
+		final int u, final int v,
+		final int uw, final int uh, final int ud,
+		final float inf,
+		final float texU, final float texV
+	) {
 		float x0 = (xPx - inf) * PX;
 		float y0 = (yPx - inf) * PX;
 		float z0 = (zPx - inf) * PX;
@@ -288,48 +339,48 @@ public class PlushieBlockEntityRenderer implements BlockEntityRenderer<PlushieBl
 		float y1 = (yPx + hPx + inf) * PX;
 		float z1 = (zPx + dPx + inf) * PX;
 
-		// Standard MC 64x64 box unwrap (front faces North -Z; viewer looking at front has +X on left, -X on right)
+		// Standard MC box unwrap (front faces North -Z; viewer looking at front has +X on left, -X on right)
 		// Front / North (-Z): (u + ud, v + ud) size (uw, uh)
 		quad(pose, consumer, light,
-			x1, y1, z0, (u + ud) * TEX, (v + ud) * TEX,
-			x1, y0, z0, (u + ud) * TEX, (v + ud + uh) * TEX,
-			x0, y0, z0, (u + ud + uw) * TEX, (v + ud + uh) * TEX,
-			x0, y1, z0, (u + ud + uw) * TEX, (v + ud) * TEX,
+			x1, y1, z0, (u + ud) * texU, (v + ud) * texV,
+			x1, y0, z0, (u + ud) * texU, (v + ud + uh) * texV,
+			x0, y0, z0, (u + ud + uw) * texU, (v + ud + uh) * texV,
+			x0, y1, z0, (u + ud + uw) * texU, (v + ud) * texV,
 			0.0F, 0.0F, -1.0F);
 		// Back / South (+Z): (u + ud + uw + ud, v + ud) size (uw, uh)
 		quad(pose, consumer, light,
-			x0, y1, z1, (u + ud + uw + ud) * TEX, (v + ud) * TEX,
-			x0, y0, z1, (u + ud + uw + ud) * TEX, (v + ud + uh) * TEX,
-			x1, y0, z1, (u + ud + uw + ud + uw) * TEX, (v + ud + uh) * TEX,
-			x1, y1, z1, (u + ud + uw + ud + uw) * TEX, (v + ud) * TEX,
+			x0, y1, z1, (u + ud + uw + ud) * texU, (v + ud) * texV,
+			x0, y0, z1, (u + ud + uw + ud) * texU, (v + ud + uh) * texV,
+			x1, y0, z1, (u + ud + uw + ud + uw) * texU, (v + ud + uh) * texV,
+			x1, y1, z1, (u + ud + uw + ud + uw) * texU, (v + ud) * texV,
 			0.0F, 0.0F, 1.0F);
 		// Right / East (+X): (u, v + ud) size (ud, uh)
 		quad(pose, consumer, light,
-			x1, y1, z1, u * TEX, (v + ud) * TEX,
-			x1, y0, z1, u * TEX, (v + ud + uh) * TEX,
-			x1, y0, z0, (u + ud) * TEX, (v + ud + uh) * TEX,
-			x1, y1, z0, (u + ud) * TEX, (v + ud) * TEX,
+			x1, y1, z1, u * texU, (v + ud) * texV,
+			x1, y0, z1, u * texU, (v + ud + uh) * texV,
+			x1, y0, z0, (u + ud) * texU, (v + ud + uh) * texV,
+			x1, y1, z0, (u + ud) * texU, (v + ud) * texV,
 			1.0F, 0.0F, 0.0F);
 		// Left / West (-X): (u + ud + uw, v + ud) size (ud, uh)
 		quad(pose, consumer, light,
-			x0, y1, z0, (u + ud + uw) * TEX, (v + ud) * TEX,
-			x0, y0, z0, (u + ud + uw) * TEX, (v + ud + uh) * TEX,
-			x0, y0, z1, (u + ud + uw + ud) * TEX, (v + ud + uh) * TEX,
-			x0, y1, z1, (u + ud + uw + ud) * TEX, (v + ud) * TEX,
+			x0, y1, z0, (u + ud + uw) * texU, (v + ud) * texV,
+			x0, y0, z0, (u + ud + uw) * texU, (v + ud + uh) * texV,
+			x0, y0, z1, (u + ud + uw + ud) * texU, (v + ud + uh) * texV,
+			x0, y1, z1, (u + ud + uw + ud) * texU, (v + ud) * texV,
 			-1.0F, 0.0F, 0.0F);
 		// Top / Up (+Y): (u + ud, v) size (uw, ud) — front edge (z0) matches top of North face (v + ud)
 		quad(pose, consumer, light,
-			x1, y1, z1, (u + ud) * TEX, v * TEX,
-			x1, y1, z0, (u + ud) * TEX, (v + ud) * TEX,
-			x0, y1, z0, (u + ud + uw) * TEX, (v + ud) * TEX,
-			x0, y1, z1, (u + ud + uw) * TEX, v * TEX,
+			x1, y1, z1, (u + ud) * texU, v * texV,
+			x1, y1, z0, (u + ud) * texU, (v + ud) * texV,
+			x0, y1, z0, (u + ud + uw) * texU, (v + ud) * texV,
+			x0, y1, z1, (u + ud + uw) * texU, v * texV,
 			0.0F, 1.0F, 0.0F);
 		// Bottom / Down (-Y): (u + ud + uw, v) size (uw, ud)
 		quad(pose, consumer, light,
-			x1, y0, z0, (u + ud + uw) * TEX, (v + ud) * TEX,
-			x1, y0, z1, (u + ud + uw) * TEX, v * TEX,
-			x0, y0, z1, (u + ud + uw + uw) * TEX, v * TEX,
-			x0, y0, z0, (u + ud + uw + uw) * TEX, (v + ud) * TEX,
+			x1, y0, z0, (u + ud + uw) * texU, (v + ud) * texV,
+			x1, y0, z1, (u + ud + uw) * texU, v * texV,
+			x0, y0, z1, (u + ud + uw + uw) * texU, v * texV,
+			x0, y0, z0, (u + ud + uw + uw) * texU, (v + ud) * texV,
 			0.0F, -1.0F, 0.0F);
 	}
 

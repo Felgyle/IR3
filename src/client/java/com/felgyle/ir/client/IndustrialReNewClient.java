@@ -171,6 +171,12 @@ public class IndustrialReNewClient implements ClientModInitializer {
 		MenuScreens.register(ModMenus.MAILBOX, MailboxScreen::new);
 		MenuScreens.register(ModMenus.PACKAGE_PACKING, PackageScreen::new);
 		MailClientNetworking.initialize();
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
+			com.felgyle.ir.network.ExtraMechanicsNetworking.PancakeSquishPayload.TYPE,
+			(payload, context) -> context.client().execute(() ->
+				com.felgyle.ir.client.pancake.PancakeSquishTracker.record(payload.entityId(), payload.fatal())
+			)
+		);
 		BlockColorRegistry.register(
 			List.of(new BlockTintSource() {
 				@Override

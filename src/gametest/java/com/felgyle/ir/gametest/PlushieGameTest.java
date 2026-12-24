@@ -104,6 +104,24 @@ public final class PlushieGameTest {
 			return;
 		}
 
+		// Verify middle-click cape toggle flips SHOW_CAPE cleanly
+		if (!level.getBlockState(pos).getValue(PlushieBlock.SHOW_CAPE)) {
+			helper.fail("Expected default SHOW_CAPE to be true");
+			return;
+		}
+		if (level.getBlockState(pos).getBlock() instanceof PlushieBlock pb) {
+			pb.toggleCape(level, pos, level.getBlockState(pos));
+			if (level.getBlockState(pos).getValue(PlushieBlock.SHOW_CAPE)) {
+				helper.fail("Expected SHOW_CAPE to toggle to false");
+				return;
+			}
+			pb.toggleCape(level, pos, level.getBlockState(pos));
+			if (!level.getBlockState(pos).getValue(PlushieBlock.SHOW_CAPE)) {
+				helper.fail("Expected SHOW_CAPE to toggle back to true");
+				return;
+			}
+		}
+
 		helper.succeed();
 	}
 }

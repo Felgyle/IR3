@@ -10,6 +10,7 @@
 		"HoglinSpaceMixin",
 		"IceBlockSpaceLightMixin",
 		"InventoryMenuMixin",
+		"LivingEntityPancakeMaceMixin",
 		"LivingEntitySpaceMixin",
 		"MinecraftServerSpaceMixin",
 		"PistonPushAntiDupeMixin",
