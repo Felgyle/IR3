@@ -103,6 +103,7 @@ public final class SpaceManager {
 	private static final Map<UUID, Boolean> LAST_SUFFOCATING = new HashMap<>();
 	private static final Map<UUID, Boolean> LAST_BREATHABLE_ROOM = new HashMap<>();
 	private static final Set<Long> POPULATED_DOMES = new HashSet<>();
+	private static final Map<Long, BiomeDomeBuilder.DomeSpec> WAITING_DOMES = new LinkedHashMap<>();
 	private static final Deque<BiomeDomeBuilder.DomeSpec> PENDING_POPULATE_DOMES = new ArrayDeque<>();
 	private static final List<UUID> PENDING_WIPE_RETURN = new ArrayList<>();
 	private static int pendingWipeCountdown = -1;
@@ -163,6 +164,7 @@ public final class SpaceManager {
 			HISTORY.clear();
 			LAST_SUFFOCATING.clear();
 			LAST_BREATHABLE_ROOM.clear();
+			WAITING_DOMES.clear();
 			PENDING_POPULATE_DOMES.clear();
 			PENDING_WIPE_RETURN.clear();
 			pendingWipeCountdown = -1;
@@ -181,6 +183,7 @@ public final class SpaceManager {
 			LAST_SUFFOCATING.clear();
 			LAST_BREATHABLE_ROOM.clear();
 			POPULATED_DOMES.clear();
+			WAITING_DOMES.clear();
 			PENDING_POPULATE_DOMES.clear();
 			PENDING_WIPE_RETURN.clear();
 			pendingWipeCountdown = -1;
@@ -212,12 +215,28 @@ public final class SpaceManager {
 		if (dome == null) {
 			return;
 		}
-		// Queue cleanly instead of spawning synchronously inside CHUNK_LOAD to avoid re-entrant getChunk deadlocks!
-		if (dome.cx() >= minX && dome.cx() <= maxX && dome.cz() >= minZ && dome.cz() <= maxZ) {
-			if (POPULATED_DOMES.add(dome.packKey())) {
-				PENDING_POPULATE_DOMES.addLast(dome);
+		// Track the dome whenever ANY of its chunks load, and only run populateDomeMobs once its full inner
+		// footprint is loaded (fixes missing witches/pillagers/animals when the center chunk loads first!).
+		long key = dome.packKey();
+		if (!POPULATED_DOMES.contains(key)) {
+			WAITING_DOMES.putIfAbsent(key, dome);
+		}
+	}
+
+	private static boolean isDomeFootprintLoaded(final ServerLevel level, final BiomeDomeBuilder.DomeSpec dome) {
+		int pad = 2;
+		int minCX = (dome.cx() - Math.max(4, dome.radius() - pad)) >> 4;
+		int maxCX = (dome.cx() + Math.max(4, dome.radius() - pad)) >> 4;
+		int minCZ = (dome.cz() - Math.max(4, dome.radius() - pad)) >> 4;
+		int maxCZ = (dome.cz() + Math.max(4, dome.radius() - pad)) >> 4;
+		for (int cx = minCX; cx <= maxCX; cx++) {
+			for (int cz = minCZ; cz <= maxCZ; cz++) {
+				if (level.getChunkSource().getChunkNow(cx, cz) == null) {
+					return false;
+				}
 			}
 		}
+		return true;
 	}
 
 	/**
@@ -231,6 +250,7 @@ public final class SpaceManager {
 		}
 		generationNonce = nextSalt;
 		POPULATED_DOMES.clear();
+		WAITING_DOMES.clear();
 		PENDING_POPULATE_DOMES.clear();
 		saveMeta();
 
@@ -532,6 +552,29 @@ public final class SpaceManager {
 
 	private static void onServerTick(final MinecraftServer server) {
 		tickCounter++;
+		if (!WAITING_DOMES.isEmpty() && (tickCounter % 10L) == 0L) {
+			ServerLevel spaceLevel = server.getLevel(SpaceDimensions.SPACE_LEVEL);
+			if (spaceLevel != null) {
+				var it = WAITING_DOMES.entrySet().iterator();
+				while (it.hasNext()) {
+					var entry = it.next();
+					long key = entry.getKey();
+					BiomeDomeBuilder.DomeSpec dome = entry.getValue();
+					if (POPULATED_DOMES.contains(key)) {
+						it.remove();
+						continue;
+					}
+					if (isDomeFootprintLoaded(spaceLevel, dome)) {
+						it.remove();
+						if (POPULATED_DOMES.add(key)) {
+							PENDING_POPULATE_DOMES.addLast(dome);
+						}
+					} else if (WAITING_DOMES.size() > 64 && spaceLevel.getChunkSource().getChunkNow(dome.cx() >> 4, dome.cz() >> 4) == null) {
+						it.remove();
+					}
+				}
+			}
+		}
 		if (!PENDING_POPULATE_DOMES.isEmpty()) {
 			ServerLevel spaceLevel = server.getLevel(SpaceDimensions.SPACE_LEVEL);
 			if (spaceLevel != null) {

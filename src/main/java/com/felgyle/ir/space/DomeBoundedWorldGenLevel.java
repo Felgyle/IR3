@@ -98,8 +98,8 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 		this.minRegionBlockZ = (this.centerChunkZ - 1) << 4;
 		this.maxRegionBlockZ = ((this.centerChunkZ + 1) << 4) + 15;
 		double innerLimit = Math.max(2.0D, dome.radius() - 1.45D);
-		double trunkLimit = Math.max(2.0D, dome.radius() - 4.2D);
-		double canopyLimit = Math.max(2.0D, dome.radius() - 2.0D);
+		double trunkLimit = Math.max(2.0D, dome.radius() - 2.1D);
+		double canopyLimit = Math.max(2.0D, dome.radius() - 2.1D);
 		this.maxInteriorRadiusSq = innerLimit * innerLimit;
 		this.maxTreeTrunkRadiusSq = trunkLimit * trunkLimit;
 		this.maxTreeCanopyRadiusSq = canopyLimit * canopyLimit;
@@ -146,34 +146,38 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 		}
 		String p = featureKey != null ? featureKey.getPath() : "";
 		if (p.contains("mega") || p.contains("dark_forest") || p.contains("dark_oak") || p.contains("pale_garden") || p.contains("pale_oak")) {
-			this.treeCheckCanopyR = 5;
-			this.treeCheckHeight = 13;
-			this.treeCheckGlassPad = 2.2D;
+			this.treeCheckCanopyR = 6;
+			this.treeCheckHeight = 15;
+			this.treeCheckGlassPad = 2.6D;
 		} else if (p.contains("jungle") || p.contains("spruce") || p.contains("pine") || p.contains("old_growth") || p.contains("rubber")) {
-			this.treeCheckCanopyR = 4;
-			this.treeCheckHeight = 14;
-			this.treeCheckGlassPad = 2.2D;
-		} else if (p.contains("cherry") || p.contains("acacia") || p.contains("savanna")) {
 			this.treeCheckCanopyR = 5;
-			this.treeCheckHeight = 10;
-			this.treeCheckGlassPad = 2.2D;
+			this.treeCheckHeight = 16;
+			this.treeCheckGlassPad = 2.6D;
+		} else if (p.contains("cherry") || p.contains("acacia") || p.contains("savanna")) {
+			this.treeCheckCanopyR = 6;
+			this.treeCheckHeight = 12;
+			this.treeCheckGlassPad = 2.6D;
 		} else if (p.contains("mushroom") || p.contains("fungi")) {
-			this.treeCheckCanopyR = 4;
-			this.treeCheckHeight = 9;
-			this.treeCheckGlassPad = 2.2D;
+			this.treeCheckCanopyR = 5;
+			this.treeCheckHeight = 11;
+			this.treeCheckGlassPad = 2.6D;
 		} else if (p.contains("chorus")) {
 			this.treeCheckCanopyR = 3;
-			this.treeCheckHeight = 10;
-			this.treeCheckGlassPad = 2.2D;
+			this.treeCheckHeight = 11;
+			this.treeCheckGlassPad = 2.4D;
 		} else {
-			this.treeCheckCanopyR = 3;
-			this.treeCheckHeight = 9;
-			this.treeCheckGlassPad = 2.2D;
+			this.treeCheckCanopyR = 4;
+			this.treeCheckHeight = 12;
+			this.treeCheckGlassPad = 2.5D;
 		}
 	}
 
 	public void addStructureExclusionBox(final BoundingBox box) {
 		this.structureExclusionBoxes.add(box);
+	}
+
+	public List<BoundingBox> getStructureExclusionBoxes() {
+		return this.structureExclusionBoxes;
 	}
 
 	public boolean isAllowPebbles() {
@@ -404,24 +408,19 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 					return false;
 				}
 			}
-			// Keep tree trunks & canopies safely back from the glass sphere shell so trees never get stuck in glass!
+			// Keep tree branches & canopies uniformly inside the glass shell so logs are NEVER erased out from under leaves!
 			if (isCanopyBlock(state) || isTreeBlock(state)) {
 				double dx = pos.getX() - this.dome.cx();
 				double dy = pos.getY() - this.dome.cy();
 				double dz = pos.getZ() - this.dome.cz();
 				double dSq = dx * dx + dy * dy + dz * dz;
-				boolean isTrunk = state.is(BlockTags.LOGS) || state.is(Blocks.MUSHROOM_STEM);
-				double limitSq = isTrunk ? this.maxTreeTrunkRadiusSq : this.maxTreeCanopyRadiusSq;
-				if (dSq > limitSq) {
+				if (dSq > this.maxTreeCanopyRadiusSq) {
 					return false;
 				}
 			}
 			BlockState existing = this.delegate.getBlockState(pos);
-			// Never let trees or foliage overwrite man-made structure blocks or spawn trunks atop existing canopies
+			// Never let trees or foliage overwrite man-made structure blocks
 			if (isStructureOrManmadeBlock(existing) && (isCanopyBlock(state) || isTreeBlock(state) || isGroundFloraBlock(state) || isLooseSoilBlock(state))) {
-				return false;
-			}
-			if (state.is(BlockTags.LOGS) && existing.is(BlockTags.LEAVES)) {
 				return false;
 			}
 			// Prevent dirt clumps, grass blocks, flowers, or ground flora from spawning inside or atop tree canopies!
@@ -554,10 +553,10 @@ public final class DomeBoundedWorldGenLevel implements WorldGenLevel {
 					if (!treeFitsUnderGlassDome(x, resultY, z) || !isNaturalSoilForTrees(state) || isStructureOrManmadeBlock(state)) {
 						return this.delegate.getMinY();
 					}
-					// Reject if another tree trunk/canopy already occupies this exact column right above ground
+					// Reject if another tree trunk/log or structure already occupies the space directly above ground
 					for (int cy = resultY; cy <= Math.min(topY, resultY + 4); cy++) {
 						BlockState above = this.delegate.getBlockState(cursor.set(x, cy, z));
-						if (above.is(BlockTags.LOGS) || above.is(Blocks.MUSHROOM_STEM) || isStructureOrManmadeBlock(above)) {
+						if (above.is(BlockTags.LOGS) || above.is(Blocks.MUSHROOM_STEM) || above.is(BlockTags.LEAVES) || isStructureOrManmadeBlock(above)) {
 							return this.delegate.getMinY();
 						}
 					}

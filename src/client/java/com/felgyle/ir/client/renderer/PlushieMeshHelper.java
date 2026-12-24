@@ -143,15 +143,15 @@ public final class PlushieMeshHelper {
 		submitPart(poseStack, submitNodeCollector, skin, light, overlay, -1.0F, legPivotY, legPivotZ, legX, legY, -legZ,
 			-1.0F, -6.0F, -1.0F, 2.0F, 6.0F, 2.0F, 16, 48, 0, 48, 0.125F, 4, 12, 4);
 
-		// 5. Optional mini cape (64x32 texture), positioned just past jacket overlay to avoid z-fighting
+		// 5. Optional mini cape (64x32 texture) at exact 0.5x vanilla player proportions (10x16x1 -> 5.0x8.0x0.5 px)
 		if (showCape && capeTexture != null) {
-			float capeHeightPx = (poseType == PlushiePose.SIT_DOWN || poseType == PlushiePose.SIT_UP) ? 5.2F : 5.8F;
+			float pivotOffsetY = (poseType == PlushiePose.SIT_DOWN || poseType == PlushiePose.SIT_UP) ? 0.10F : 0.20F;
 			float capeSwingDeg = switch (poseType) {
-				case SIT_DOWN, SIT_UP -> 24.0F;
-				case STAND -> 12.0F;
+				case SIT_DOWN, SIT_UP -> 32.0F; // Draped cleanly backward, bottom sits ~0.37 px above the floor
+				case STAND -> 10.0F;
 				case STAR -> 18.0F;
 			};
-			submitCape(poseStack, submitNodeCollector, capeTexture, light, overlay, torsoTopPx - 0.35F, capeHeightPx, capeSwingDeg);
+			submitCape(poseStack, submitNodeCollector, capeTexture, light, overlay, torsoTopPx - pivotOffsetY, 5.0F, 8.0F, capeSwingDeg);
 		}
 	}
 
@@ -162,6 +162,7 @@ public final class PlushieMeshHelper {
 		final int light,
 		final int overlay,
 		final float pivotYPx,
+		final float widthPx,
 		final float heightPx,
 		final float swingOutDeg
 	) {
@@ -171,7 +172,7 @@ public final class PlushieMeshHelper {
 		poseStack.rotateDegrees(Axis.YP, 180.0F);
 		poseStack.rotateDegrees(Axis.XP, swingOutDeg);
 		collector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(capeTexture), (pose, consumer) ->
-			emitBox(pose, consumer, light, overlay, -2.25F, -heightPx, -0.5F, 4.5F, heightPx, 0.5F, 0, 0, 10, 16, 1, 0.0F, TEX_CAPE_U, TEX_CAPE_V)
+			emitBox(pose, consumer, light, overlay, -widthPx * 0.5F, -heightPx, -0.5F, widthPx, heightPx, 0.5F, 0, 0, 10, 16, 1, 0.0F, TEX_CAPE_U, TEX_CAPE_V)
 		);
 		poseStack.popPose();
 	}

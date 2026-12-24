@@ -1145,6 +1145,118 @@ public final class SpaceGameTest {
 			return;
 		}
 
+		// 8. Verify Swamp Hut interior floor detector picks the spruce planks room (NOT under stilts!)
+		ServerLevel testLevel = helper.getLevel();
+		BlockPos hutBase = helper.absolutePos(new BlockPos(3, 5, 3));
+		for (int dx = 0; dx <= 6; dx++) {
+			for (int dz = 0; dz <= 6; dz++) {
+				// Ground/water underneath stilts
+				testLevel.setBlockAndUpdate(hutBase.offset(dx, 0, dz), Blocks.DIRT.defaultBlockState());
+				testLevel.setBlockAndUpdate(hutBase.offset(dx, 1, dz), Blocks.AIR.defaultBlockState());
+				testLevel.setBlockAndUpdate(hutBase.offset(dx, 2, dz), Blocks.AIR.defaultBlockState());
+				// Elevated spruce planks floor at y+3
+				testLevel.setBlockAndUpdate(hutBase.offset(dx, 3, dz), Blocks.SPRUCE_PLANKS.defaultBlockState());
+				testLevel.setBlockAndUpdate(hutBase.offset(dx, 4, dz), Blocks.AIR.defaultBlockState());
+				testLevel.setBlockAndUpdate(hutBase.offset(dx, 5, dz), Blocks.AIR.defaultBlockState());
+				// Roof at y+6
+				testLevel.setBlockAndUpdate(hutBase.offset(dx, 6, dz), Blocks.SPRUCE_PLANKS.defaultBlockState());
+			}
+		}
+		Holder<Biome> swampHolder = biomeReg.getOrThrow(Biomes.SWAMP);
+		BiomeDomeBuilder.DomeSpec hutDome = new BiomeDomeBuilder.DomeSpec(
+			88, 88, hutBase.getX() + 3, hutBase.getY() + 3, hutBase.getZ() + 3, 24, false, hutBase.getY() + 1,
+			swampHolder, Biomes.SWAMP.identifier(), BiomeDomeBuilder.Family.SWAMP, 7777L
+		);
+		var hutBox = new net.minecraft.world.level.levelgen.structure.BoundingBox(
+			hutBase.getX(), hutBase.getY(), hutBase.getZ(),
+			hutBase.getX() + 6, hutBase.getY() + 7, hutBase.getZ() + 6
+		);
+		BlockPos foundHutFloor = BiomeDomeBuilder.findSwampHutInteriorFloor(testLevel, hutDome, hutBox);
+		if (foundHutFloor == null || foundHutFloor.getY() != hutBase.getY() + 4) {
+			helper.fail("Expected Swamp Hut interior floor at y=" + (hutBase.getY() + 4) + ", got " + foundHutFloor);
+			return;
+		}
+
+		// 9. Verify SpaceDomeLighting skips structure exclusion boxes completely!
+		BlockPos excOrigin = helper.absolutePos(new BlockPos(12, 10, 12));
+		var excBox = new net.minecraft.world.level.levelgen.structure.BoundingBox(
+			excOrigin.getX() - 4, excOrigin.getY() - 2, excOrigin.getZ() - 4,
+			excOrigin.getX() + 4, excOrigin.getY() + 8, excOrigin.getZ() + 4
+		);
+		Holder<Biome> plainsHolder = biomeReg.getOrThrow(Biomes.PLAINS);
+		BiomeDomeBuilder.DomeSpec excDome = new BiomeDomeBuilder.DomeSpec(
+			89, 89, excOrigin.getX(), excOrigin.getY(), excOrigin.getZ(), 20, false, excOrigin.getY() - 4,
+			plainsHolder, Biomes.PLAINS.identifier(), BiomeDomeBuilder.Family.PLAINS, 8888L
+		);
+		SpaceDomeLighting.placeConcentricLights(
+			testLevel, excOrigin.getX() - 6, excOrigin.getX() + 6, excOrigin.getZ() - 6, excOrigin.getZ() + 6,
+			excDome, gen.getWorldgenContext(), List.of(excBox), new BlockPos.MutableBlockPos()
+		);
+		for (int x = excBox.minX(); x <= excBox.maxX(); x++) {
+			for (int y = excBox.minY(); y <= excBox.maxY(); y++) {
+				for (int z = excBox.minZ(); z <= excBox.maxZ(); z++) {
+					if (SpaceLightBlock.isSpaceLightState(testLevel.getBlockState(new BlockPos(x, y, z)))) {
+						helper.fail("Expected ZERO space_light_* blocks inside structure exclusion box, found at " + x + "," + y + "," + z);
+						return;
+					}
+				}
+			}
+		}
+
+		// 10. Verify orphan floating leaf pruning removes disconnected leaves while keeping log-connected leaves!
+		BlockPos leafTest = helper.absolutePos(new BlockPos(20, 15, 20));
+		BlockPos floatingLeaf = leafTest.offset(2, 5, 2);
+		BlockPos attachedLog = leafTest.offset(-2, 0, -2);
+		BlockPos attachedLeaf = leafTest.offset(-1, 0, -2);
+		testLevel.setBlockAndUpdate(floatingLeaf, Blocks.OAK_LEAVES.defaultBlockState());
+		testLevel.setBlockAndUpdate(attachedLog, Blocks.OAK_LOG.defaultBlockState());
+		testLevel.setBlockAndUpdate(attachedLeaf, Blocks.OAK_LEAVES.defaultBlockState());
+		BiomeDomeBuilder.DomeSpec leafDome = new BiomeDomeBuilder.DomeSpec(
+			90, 90, leafTest.getX(), leafTest.getY(), leafTest.getZ(), 20, false, leafTest.getY() - 5,
+			plainsHolder, Biomes.PLAINS.identifier(), BiomeDomeBuilder.Family.FOREST, 9999L
+		);
+		var testBounded = new com.felgyle.ir.space.DomeBoundedWorldGenLevel(
+			testLevel, new net.minecraft.world.level.ChunkPos(leafTest.getX() >> 4, leafTest.getZ() >> 4), leafDome
+		);
+		BiomeDomeBuilder.pruneFloatingLeavesInChunk(
+			testBounded, leafTest.getX() - 4, leafTest.getX() + 4, leafTest.getZ() - 4, leafTest.getZ() + 4,
+			leafDome, new BlockPos.MutableBlockPos()
+		);
+		if (!testLevel.getBlockState(floatingLeaf).isAir()) {
+			helper.fail("Expected floating disconnected leaf block to be pruned!");
+			return;
+		}
+		if (!testLevel.getBlockState(attachedLeaf).is(Blocks.OAK_LEAVES)) {
+			helper.fail("Expected log-attached leaf block to be preserved!");
+			return;
+		}
+
+		// 11. Verify ocean domes with waterLevel > 63 still populate live aquatic mobs!
+		for (int gx = -12; gx <= 12; gx++) {
+			for (int gz = -12; gz <= 12; gz++) {
+				BiomeDomeBuilder.DomeSpec od = BiomeDomeBuilder.domeForCell(seed, nonce, gx, gz, allBiomes);
+				if (od != null && BiomeDomeBuilder.isOceanFamily(od.family()) && od.waterLevel() > SpaceChunkGenerator.SEA_LEVEL) {
+					loadDomeCenterArea(spaceLevel, od, 2);
+					BiomeDomeBuilder.populateDomeMobs(spaceLevel, od);
+					var oBox = new net.minecraft.world.phys.AABB(
+						od.cx() - od.radius(), od.cy() - od.radius(), od.cz() - od.radius(),
+						od.cx() + od.radius(), od.cy() + od.radius(), od.cz() + od.radius()
+					);
+					int aquatic = spaceLevel.getEntitiesOfClass(
+						net.minecraft.world.entity.Mob.class, oBox,
+						m -> m.isAlive() && (m.getType().getCategory() == MobCategory.WATER_AMBIENT
+							|| m.getType().getCategory() == MobCategory.WATER_CREATURE)
+					).size();
+					if (aquatic == 0) {
+						helper.fail("Expected aquatic mobs spawned in ocean dome " + od.biomeId() + " with waterLevel=" + od.waterLevel());
+						return;
+					}
+					gx = 99;
+					break;
+				}
+			}
+		}
+
 		helper.succeed();
 	}
 

@@ -1515,8 +1515,104 @@ public final class BiomeDomeBuilder {
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 		sealGlassShellForChunk(level, minX, maxX, minZ, maxZ, dome, cursor);
 
-		// 5. Place predictable concentric ir:space_light_0..15 lighting (never vanilla Blocks.LIGHT or torches)
-		SpaceDomeLighting.placeConcentricLights(level, minX, maxX, minZ, maxZ, dome, ctx, cursor);
+		// 4b. Prune any non-persistent leaves left disconnected/floating after dome-shell clipping
+		if (!isCaveFamily(dome.family()) && !isCaveBiome(dome.biomeId())) {
+			pruneFloatingLeavesInChunk(bounded, minX, maxX, minZ, maxZ, dome, cursor);
+		}
+
+		// 5. Place predictable concentric ir:space_light_0..15 lighting (skipping structure boxes & seabed/surface water!)
+		SpaceDomeLighting.placeConcentricLights(level, minX, maxX, minZ, maxZ, dome, ctx, bounded.getStructureExclusionBoxes(), cursor);
+	}
+
+	/**
+	 * Removes detached, floating non-persistent LeavesBlock clusters inside a biome sphere (e.g. near the curved
+	 * glass wall where canopy growth got clipped) via bounded 3D BFS up to 6 blocks looking for a connected log.
+	 */
+	public static int pruneFloatingLeavesInChunk(
+		final DomeBoundedWorldGenLevel bounded,
+		final int minX, final int maxX,
+		final int minZ, final int maxZ,
+		final DomeSpec dome,
+		final BlockPos.MutableBlockPos cursor
+	) {
+		int y0 = Math.max(bounded.getMinY() + 2, dome.cy() - dome.radius() + 2);
+		int y1 = Math.min(bounded.getMaxY() - 2, dome.cy() + dome.radius() - 2);
+		List<BlockPos> toRemove = new ArrayList<>();
+		for (int x = minX; x <= maxX; x++) {
+			for (int z = minZ; z <= maxZ; z++) {
+				for (int y = y0; y <= y1; y++) {
+					if (!insideInterior(dome, x, y, z, 1.3D)) {
+						continue;
+					}
+					cursor.set(x, y, z);
+					BlockState st = bounded.getBlockState(cursor);
+					if (!(st.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock)) {
+						continue;
+					}
+					if (st.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT)) {
+						continue;
+					}
+					if (!isLeafConnectedToLog(bounded, x, y, z)) {
+						toRemove.add(cursor.immutable());
+					}
+				}
+			}
+		}
+		BlockState air = Blocks.AIR.defaultBlockState();
+		for (BlockPos p : toRemove) {
+			bounded.setBlock(p, air, 2);
+		}
+		return toRemove.size();
+	}
+
+	private static boolean isLeafConnectedToLog(
+		final DomeBoundedWorldGenLevel bounded,
+		final int startX,
+		final int startY,
+		final int startZ
+	) {
+		final int maxDist = 6;
+		java.util.ArrayDeque<long[]> queue = new java.util.ArrayDeque<>();
+		java.util.HashSet<Long> visited = new java.util.HashSet<>();
+		BlockPos.MutableBlockPos scan = new BlockPos.MutableBlockPos();
+		queue.add(new long[]{startX, startY, startZ, 0});
+		visited.add(BlockPos.asLong(startX, startY, startZ));
+
+		while (!queue.isEmpty()) {
+			long[] node = queue.poll();
+			int x = (int) node[0];
+			int y = (int) node[1];
+			int z = (int) node[2];
+			int dist = (int) node[3];
+			if (dist >= maxDist) {
+				continue;
+			}
+			for (Direction dir : Direction.values()) {
+				int nx = x + dir.getStepX();
+				int ny = y + dir.getStepY();
+				int nz = z + dir.getStepZ();
+				// If BFS hits the edge of the loaded 3x3 region, conservatively assume connected to avoid false deletions.
+				if (!bounded.isBlockInRegion(nx, nz)) {
+					return true;
+				}
+				long key = BlockPos.asLong(nx, ny, nz);
+				if (!visited.add(key)) {
+					continue;
+				}
+				BlockState nb = bounded.getBlockState(scan.set(nx, ny, nz));
+				if (nb.is(net.minecraft.tags.BlockTags.LOGS)
+					|| nb.is(Blocks.MANGROVE_ROOTS)
+					|| nb.is(Blocks.MUDDY_MANGROVE_ROOTS)
+					|| nb.is(Blocks.AZALEA)
+					|| nb.is(Blocks.FLOWERING_AZALEA)) {
+					return true;
+				}
+				if (nb.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock) {
+					queue.add(new long[]{nx, ny, nz, dist + 1});
+				}
+			}
+		}
+		return false;
 	}
 
 	private record PlacedFeatureEntry(PlacedFeature feature, @Nullable Identifier key) {
@@ -1853,8 +1949,9 @@ public final class BiomeDomeBuilder {
 			return;
 		}
 
-		// Collect valid submerged seabed anchors (water block directly above solid seafloor)
-		List<BlockPos> seabedAnchors = new ArrayList<>();
+		// Collect valid submerged seabed anchors (pure water block directly above solid seafloor)
+		List<BlockPos> shallowAnchors = new ArrayList<>();
+		List<BlockPos> deepAnchors = new ArrayList<>();
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 		for (int x = minX; x <= maxX; x += 2) {
 			for (int z = minZ; z <= maxZ; z += 2) {
@@ -1867,19 +1964,26 @@ public final class BiomeDomeBuilder {
 					continue;
 				}
 				if (bounded.getBlockState(cursor).is(Blocks.WATER)) {
-					seabedAnchors.add(cursor.immutable());
+					BlockPos anchor = cursor.immutable();
+					shallowAnchors.add(anchor);
+					if (floorY <= dome.waterLevel() - 2 && bounded.getBlockState(cursor.above()).is(Blocks.WATER)) {
+						deepAnchors.add(anchor);
+					}
 				}
 			}
 		}
-		if (seabedAnchors.isEmpty()) {
+		if (shallowAnchors.isEmpty()) {
 			return;
 		}
 
 		random.setFeatureSeed(decorationSeed, 773, vegStep);
-		int attempts = Math.min(20, seabedAnchors.size());
+		int attempts = Math.min(28, Math.max(shallowAnchors.size(), deepAnchors.size()));
 		for (int i = 0; i < attempts; i++) {
-			BlockPos anchor = seabedAnchors.get(random.nextInt(seabedAnchors.size()));
 			PlacedFeature pf = underwaterFeatures.get(random.nextInt(underwaterFeatures.size()));
+			Identifier pfKey = pfRegistry.getKey(pf);
+			boolean needsDepth = pfKey != null && (pfKey.getPath().contains("kelp") || pfKey.getPath().contains("warm_ocean") || pfKey.getPath().contains("coral"));
+			List<BlockPos> pool = (needsDepth && !deepAnchors.isEmpty()) ? deepAnchors : shallowAnchors;
+			BlockPos anchor = pool.get(random.nextInt(pool.size()));
 			try {
 				pf.feature().value().place(bounded, generator, random, anchor);
 			} catch (RuntimeException ignored) {
@@ -2548,13 +2652,21 @@ public final class BiomeDomeBuilder {
 			boolean isNetherMobInNetherDome = netherOrEnd && chosen.getCategory() == MobCategory.MONSTER;
 			boolean isSwampSlime = chosen == EntityTypes.SLIME && (dome.family() == Family.SWAMP || dome.family() == Family.MANGROVE || isSwampBiome(dome.biomeId()));
 			boolean isSulfurCubeHere = chosen == EntityTypes.SULFUR_CUBE && (isSulfurFamily(dome.family()) || isSulfurBiome(dome.biomeId()));
+			boolean isOceanWaterMobHere = inWater && isOceanFamily(dome.family())
+				&& (chosen.getCategory() == MobCategory.WATER_AMBIENT || chosen.getCategory() == MobCategory.WATER_CREATURE);
 			EntitySpawnReason reason = (chosen.getCategory() == MobCategory.MONSTER && !isNetherMobInNetherDome && !isSwampSlime && !isSulfurCubeHere)
 				? EntitySpawnReason.NATURAL
 				: EntitySpawnReason.CHUNK_GENERATION;
 			if (!SpawnPlacements.isSpawnPositionOk(chosen, level, pos)) {
 				continue;
 			}
-			if (!isSwampSlime && !isSulfurCubeHere && !SpawnPlacements.checkSpawnRules(chosen, level, reason, pos, random)) {
+			// Ocean spheres filled to 55%..100% can have waterLevel > global SEA_LEVEL (63); validate against the
+			// dome's own water column so fish/squid/dolphins spawn authentically in every ocean sphere!
+			if (isOceanWaterMobHere) {
+				if (pos.getY() >= dome.waterLevel() || !level.getFluidState(pos.above()).is(FluidTags.WATER)) {
+					continue;
+				}
+			} else if (!isSwampSlime && !isSulfurCubeHere && !SpawnPlacements.checkSpawnRules(chosen, level, reason, pos, random)) {
 				continue;
 			}
 			if (chosen.getCategory() == MobCategory.MONSTER && !isNetherMobInNetherDome && !isSwampSlime && !isSulfurCubeHere && blockLight > monsterLightLimit) {
@@ -2579,6 +2691,7 @@ public final class BiomeDomeBuilder {
 	) {
 		List<Integer> candidates = new ArrayList<>();
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		boolean nether = isNetherFamily(dome.family());
 		for (int y = botY; y <= topY; y++) {
 			if (!insideInterior(dome, x, y, z, 2.5D)) {
 				continue;
@@ -2589,6 +2702,10 @@ public final class BiomeDomeBuilder {
 				if (y <= dome.waterLevel() && y >= dome.waterLevel() - 16) {
 					candidates.add(y);
 				}
+				continue;
+			}
+			if (nether && st.getFluidState().is(FluidTags.LAVA) && isAirOrSpaceLight(level.getBlockState(cursor.above()))) {
+				candidates.add(y);
 				continue;
 			}
 			if (isAirOrSpaceLight(st) && isAirOrSpaceLight(level.getBlockState(cursor.above()))) {
@@ -2722,9 +2839,11 @@ public final class BiomeDomeBuilder {
 							domeBox,
 							net.minecraft.world.entity.monster.Witch::isAlive
 						).size();
-						if (existingWitches == 0) {
-							// Try interior of the hut first, then surrounding porch/bank with up to 24 safe candidates!
-							if (trySpawnPersistentNearBox(level, dome, bb, 0, EntityTypes.WITCH, true)
+						if (existingWitches == 0 && level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL) {
+							// Locate the exact spruce-planks interior room first so the Witch spawns INSIDE the hut (not under stilts!)
+							BlockPos hutFloor = findSwampHutInteriorFloor(level, dome, bb);
+							if ((hutFloor != null && instantiatePersistentMob(level, EntityTypes.WITCH, hutFloor))
+								|| trySpawnPersistentNearBox(level, dome, bb, 0, EntityTypes.WITCH, true)
 								|| trySpawnPersistentNearBox(level, dome, bb, 4, EntityTypes.WITCH, true)) {
 								spawned++;
 							}
@@ -2735,7 +2854,9 @@ public final class BiomeDomeBuilder {
 							net.minecraft.world.entity.animal.feline.Cat::isAlive
 						).size();
 						if (existingCats == 0) {
-							if (trySpawnPersistentNearBox(level, dome, bb, 2, EntityTypes.CAT, false)) {
+							BlockPos hutFloor = findSwampHutInteriorFloor(level, dome, bb);
+							if ((hutFloor != null && instantiatePersistentMob(level, EntityTypes.CAT, hutFloor))
+								|| trySpawnPersistentNearBox(level, dome, bb, 2, EntityTypes.CAT, false)) {
 								spawned++;
 							}
 						}
@@ -2744,6 +2865,58 @@ public final class BiomeDomeBuilder {
 			}
 		}
 		return spawned;
+	}
+
+	/**
+	 * Finds an unobstructed interior standing position strictly ON TOP of a Swamp Hut's spruce-planks floor,
+	 * avoiding the cauldron, crafting table, stilts, and swamp water underneath.
+	 */
+	public static @Nullable BlockPos findSwampHutInteriorFloor(
+		final ServerLevel level,
+		final DomeSpec dome,
+		final BoundingBox bb
+	) {
+		List<BlockPos> spots = new ArrayList<>();
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		int yMax = Math.min(level.getMaxY() - 3, bb.maxY() - 1);
+		int yMin = Math.max(level.getMinY() + 3, bb.minY() + 1);
+		for (int y = yMax; y >= yMin; y--) {
+			for (int x = bb.minX() + 1; x <= bb.maxX() - 1; x++) {
+				for (int z = bb.minZ() + 1; z <= bb.maxZ() - 1; z++) {
+					if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) {
+						continue;
+					}
+					if (!insideInterior(dome, x, y, z, 1.5D)) {
+						continue;
+					}
+					cursor.set(x, y, z);
+					BlockState below = level.getBlockState(cursor.below());
+					if (!below.is(Blocks.SPRUCE_PLANKS)) {
+						continue;
+					}
+					BlockState cur = level.getBlockState(cursor);
+					BlockState above = level.getBlockState(cursor.above());
+					if (!isAirOrSpaceLight(cur) || !isAirOrSpaceLight(above)) {
+						continue;
+					}
+					// Ensure this spruce floor tile is actually inside the roofed hut (solid roof within 4 blocks above)
+					boolean underRoof = false;
+					for (int ry = 2; ry <= 4; ry++) {
+						if (level.getBlockState(cursor.above(ry)).is(Blocks.SPRUCE_PLANKS)) {
+							underRoof = true;
+							break;
+						}
+					}
+					if (underRoof) {
+						spots.add(cursor.immutable());
+					}
+				}
+			}
+		}
+		if (spots.isEmpty()) {
+			return null;
+		}
+		return spots.get(level.getRandom().nextInt(spots.size()));
 	}
 
 	private static boolean trySpawnPersistentNearBox(

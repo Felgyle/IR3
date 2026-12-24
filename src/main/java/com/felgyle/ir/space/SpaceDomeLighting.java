@@ -1,19 +1,21 @@
 package com.felgyle.ir.space;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.material.Fluids;
 
 /**
  * Predictable, concentric sphere lighting using ONLY ir:space_light_0..15 (never vanilla light_block or torches).
- * - Center core emits domeLightMaxLevel (default 15), stepping smoothly down across concentric shells
- *   toward domeLightMinLevel (default 8) near the outer glass perimeter.
- * - Underwater nodes in ocean/lagoon/river domes use waterlogged space_light_* with gentle concentric falloff.
- * - Cave spheres and underground carved caverns below the terrain surface receive ZERO space_light_* so they stay dark.
- * - Spacing, levels, and height bounds are all driven by SpaceConfig.
+ * - Cave spheres remain genuinely dark (zero space_light_*) for authentic ambiance & monster spawning.
+ * - Structure bounding boxes (swamp huts, pillager outposts, villages, fortresses, etc.) are excluded so
+ *   no invisible light block interferes with structure interiors or native mob spawns.
+ * - Ocean spheres keep the seabed (terrainY + 1..2) and water surface (waterLevel) 100% pure Blocks.WATER
+ *   so kelp, seagrass, coral, fish, squid, and dolphins never hit a waterlogged light block.
  */
 public final class SpaceDomeLighting {
 	private SpaceDomeLighting() {
@@ -27,6 +29,20 @@ public final class SpaceDomeLighting {
 		final int maxZ,
 		final BiomeDomeBuilder.DomeSpec dome,
 		final SpaceWorldgenContext ctx,
+		final BlockPos.MutableBlockPos cursor
+	) {
+		placeConcentricLights(level, minX, maxX, minZ, maxZ, dome, ctx, List.of(), cursor);
+	}
+
+	public static void placeConcentricLights(
+		final WorldGenLevel level,
+		final int minX,
+		final int maxX,
+		final int minZ,
+		final int maxZ,
+		final BiomeDomeBuilder.DomeSpec dome,
+		final SpaceWorldgenContext ctx,
+		final List<BoundingBox> structureExclusions,
 		final BlockPos.MutableBlockPos cursor
 	) {
 		SpaceConfig cfg = SpaceConfig.get();
@@ -46,8 +62,9 @@ public final class SpaceDomeLighting {
 			return;
 		}
 
-		int spacing = cfg.domeLightSpacing;
-		int vSpacing = cfg.domeLightVerticalSpacing;
+		boolean isOcean = BiomeDomeBuilder.isOceanFamily(dome.family());
+		int spacing = isOcean ? Math.max(5, cfg.domeLightSpacing) : cfg.domeLightSpacing;
+		int vSpacing = isOcean ? Math.max(5, cfg.domeLightVerticalSpacing) : cfg.domeLightVerticalSpacing;
 		int minHeightOffset = cfg.domeLightMinHeightOffset;
 		int maxHeightOffset = cfg.domeLightMaxHeightOffset;
 		int maxAirLight = cfg.domeLightMaxLevel;
@@ -56,7 +73,6 @@ public final class SpaceDomeLighting {
 		int minWaterLight = cfg.domeLightUnderwaterMinLevel;
 
 		int waterLevel = dome.waterLevel();
-		boolean isOcean = BiomeDomeBuilder.isOceanFamily(dome.family());
 		double effectiveRadius = Math.max(1.0D, r - 2.4D);
 
 		int x0 = Math.max(minX, cx - r + 2);
@@ -89,13 +105,16 @@ public final class SpaceDomeLighting {
 					if (distSq > effectiveRadius * effectiveRadius) {
 						continue;
 					}
+					if (isInsideAnyBox(structureExclusions, x, y, z)) {
+						continue;
+					}
 					cursor.set(x, y, z);
 					if (!level.ensureCanWrite(cursor)) {
 						continue;
 					}
 					BlockState existing = level.getBlockState(cursor);
 
-					// 1. Air lighting strictly ABOVE terrain/water surface — bright level 15 throughout all non-cave spheres!
+					// 1. Air lighting strictly ABOVE terrain/water surface and OUTSIDE structure boxes
 					if (existing.isAir()) {
 						if (y < airFloorY || y > airCeilY) {
 							continue;
@@ -105,13 +124,14 @@ public final class SpaceDomeLighting {
 						continue;
 					}
 
-					// 2. Underwater lighting (waterlogged space_light_15) — bright level 15 throughout all ocean/lagoon spheres!
+					// 2. Underwater lighting (waterlogged space_light_15) — keep seabed (terrainY+1..2)
+					//    and water surface (waterLevel) pure Blocks.WATER so flora & water mobs spawn natively!
 					if (
 						existing.is(Blocks.WATER)
 						&& existing.getFluidState().is(Fluids.WATER)
 						&& existing.getFluidState().isSource()
-						&& y <= waterLevel
-						&& y >= terrainY + 1
+						&& y <= waterLevel - 1
+						&& y >= terrainY + 3
 					) {
 						int waterLight = Math.max(maxWaterLight, minWaterLight);
 						if (waterLight > 0) {
@@ -121,6 +141,18 @@ public final class SpaceDomeLighting {
 				}
 			}
 		}
+	}
+
+	private static boolean isInsideAnyBox(final List<BoundingBox> boxes, final int x, final int y, final int z) {
+		for (int i = 0; i < boxes.size(); i++) {
+			BoundingBox bb = boxes.get(i);
+			if (x >= bb.minX() && x <= bb.maxX()
+				&& y >= bb.minY() && y <= bb.maxY()
+				&& z >= bb.minZ() && z <= bb.maxZ()) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static int alignToGrid(final int start, final int origin, final int step) {
