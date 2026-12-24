@@ -54,6 +54,7 @@ public final class ModSounds {
 	public static final SoundEvent CHARRED_PIGEON_STEP = register("entity.charred_pigeon.step");
 	public static final SoundEvent COURIER_MAIL_PICKUP = register("entity.courier.mail_pickup");
 	public static final SoundEvent UI_WRITE = register("ui.write");
+	public static final SoundEvent PLUSHIE_TAP = register("block.plushie.tap");
 
 	private ModSounds() {
 	}

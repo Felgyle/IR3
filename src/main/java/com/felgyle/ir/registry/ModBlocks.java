@@ -830,6 +830,16 @@ public final class ModBlocks {
 			.noCollision()
 			.noOcclusion()
 	);
+	public static final Block PLUSHIE = register(
+		"plushie",
+		com.felgyle.ir.world.level.block.PlushieBlock::new,
+		BlockBehaviour.Properties.of()
+			.mapColor(MapColor.WOOL)
+			.strength(0.4F)
+			.sound(SoundType.WOOL)
+			.noOcclusion()
+			.pushReaction(PushReaction.POPPED)
+	);
 
 	private static Block registerPigeonhole(final String name, final MapColor color) {
 		return register(

@@ -72,6 +72,11 @@ public final class ModBlockEntities {
 		IndustrialReNew.id("letter"),
 		FabricBlockEntityTypeBuilder.create(LetterBlockEntity::new, ModBlocks.LETTER, ModBlocks.SERVICE_LETTER, ModBlocks.TATTERED_LETTER).build()
 	);
+	public static final BlockEntityType<com.felgyle.ir.world.level.block.entity.PlushieBlockEntity> PLUSHIE = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		IndustrialReNew.id("plushie"),
+		FabricBlockEntityTypeBuilder.create(com.felgyle.ir.world.level.block.entity.PlushieBlockEntity::new, ModBlocks.PLUSHIE).build()
+	);
 
 	private ModBlockEntities() {
 	}

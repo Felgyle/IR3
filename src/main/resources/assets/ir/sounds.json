@@ -716,5 +716,18 @@
     "sounds": [
       "note/bassattack"
     ]
+  },
+  "block.plushie.tap": {
+    "sounds": [
+      "ir:block/plushie/ah",
+      "ir:block/plushie/duck_toy",
+      "ir:block/plushie/meow_1",
+      "ir:block/plushie/meow_2",
+      "ir:block/plushie/meow",
+      "ir:block/plushie/neko_arc_nya",
+      "ir:block/plushie/nyaa",
+      "ir:block/plushie/popue"
+    ],
+    "subtitle": "subtitles.ir.block.plushie.tap"
   }
 }

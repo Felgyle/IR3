@@ -284,8 +284,8 @@ public final class RubberTreeGameTest {
 
 	@GameTest(maxTicks = 10)
 	public void cosmeticAccessoriesPartitionedBySlotTagsAndEquipSimultaneously(final GameTestHelper helper) {
-		if (ModItems.ALL_HATS.size() != 80) {
-			helper.fail("Expected 80 registered cosmetic head items, got " + ModItems.ALL_HATS.size());
+		if (ModItems.ALL_HATS.size() != 81) {
+			helper.fail("Expected 81 registered cosmetic head items, got " + ModItems.ALL_HATS.size());
 		}
 		int glassesCount = 0;
 		int masksCount = 0;
@@ -314,8 +314,8 @@ public final class RubberTreeGameTest {
 				hatsCount++;
 			}
 		}
-		if (glassesCount != 9 || masksCount != 7 || hatsCount != 59 || earsCount != 5) {
-			helper.fail("Expected tag counts glasses=9, masks=7, hats=59, ears=5, got " + glassesCount + "/" + masksCount + "/" + hatsCount + "/" + earsCount);
+		if (glassesCount != 9 || masksCount != 7 || hatsCount != 60 || earsCount != 5) {
+			helper.fail("Expected tag counts glasses=9, masks=7, hats=60, ears=5, got " + glassesCount + "/" + masksCount + "/" + hatsCount + "/" + earsCount);
 		}
 		for (Item item : ModItems.HATS) {
 			if (!new ItemStack(item).is(ModItemTags.HATS)) {

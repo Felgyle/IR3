@@ -360,8 +360,15 @@ public final class ModItems {
 	public static final Item TANUKI_LEAF = registerHat("tanuki_leaf");
 	public static final Item TICK_FRIEND = registerHat("tick_friend");
 	public static final Item TOAST = registerHat("toast");
+	public static final Item PLUSHIE = registerBlock(
+		"plushie",
+		ModBlocks.PLUSHIE,
+		com.felgyle.ir.world.item.PlushieItem::new,
+		new Item.Properties().stacksTo(1)
+	);
 
 	public static final List<Item> HATS = List.of(
+		PLUSHIE,
 		APPLE_HAT,
 		APPLE_WITH_ARROW_HAT,
 		ARROW_HAT,
@@ -456,6 +463,16 @@ public final class ModItems {
 	public static final List<Item> ALL_HATS = Stream.of(HATS, EARS, MASKS, GLASSES)
 		.flatMap(List::stream)
 		.toList();
+
+	public static final CreativeModeTab HATS_TAB = Registry.register(
+		BuiltInRegistries.CREATIVE_MODE_TAB,
+		IndustrialReNew.id("hats"),
+		FabricCreativeModeTab.builder()
+			.title(Component.translatable("itemGroup.ir.hats"))
+			.icon(() -> new ItemStack(PLUSHIE))
+			.displayItems((parameters, output) -> ALL_HATS.forEach(output::accept))
+			.build()
+	);
 
 	public static final CreativeModeTab MAIL_TAB = Registry.register(
 		BuiltInRegistries.CREATIVE_MODE_TAB,
@@ -643,7 +660,6 @@ public final class ModItems {
 				output.accept(OTTER_SPAWN_EGG);
 				output.accept(JUMPING_SPIDER_SPAWN_EGG);
 				output.accept(ROLY_POLY_SPAWN_EGG);
-				ALL_HATS.forEach(output::accept);
 			})
 			.build()
 	);

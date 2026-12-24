@@ -160,6 +160,11 @@ public class IndustrialReNewClient implements ClientModInitializer {
 		EntityRenderers.register(ModEntities.COURIER_BAT, CourierBatRenderer::new);
 		EntityRenderers.register(ModEntities.SNAIL, SnailRenderer::new);
 		BlockEntityRenderers.register(ModBlockEntities.SEWING_TABLE, SewingTableRenderer::new);
+		BlockEntityRenderers.register(ModBlockEntities.PLUSHIE, com.felgyle.ir.client.renderer.PlushieBlockEntityRenderer::new);
+		com.felgyle.ir.world.item.PlushieItem.setClientLocalNameSupplier(() -> {
+			var p = net.minecraft.client.Minecraft.getInstance().player;
+			return p != null ? p.getGameProfile().name() : null;
+		});
 		ParticleProviderRegistry.getInstance().register(ModParticles.RUBBER_LEAVES, RubberLeavesParticle.Provider::new);
 		MenuScreens.register(ModMenus.CRUCIBLE, CrucibleScreen::new);
 		MenuScreens.register(ModMenus.SEWING_TABLE, SewingTableScreen::new);

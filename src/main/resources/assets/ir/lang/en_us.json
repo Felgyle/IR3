@@ -765,5 +765,10 @@
   "block.ir.space_light_13": "Space Light (Level 13)",
   "block.ir.space_light_14": "Space Light (Level 14)",
   "block.ir.space_light_15": "Space Light (Level 15)",
-  "biome.ir.sulfur_lakes": "Sulfur Lakes"
+  "biome.ir.sulfur_lakes": "Sulfur Lakes",
+  "itemGroup.ir.hats": "Hats",
+  "block.ir.plushie": "Plushie",
+  "item.ir.plushie": "Plushie",
+  "item.ir.plushie.named": "Plushie %s",
+  "subtitles.ir.block.plushie.tap": "Plushie squeaks"
 }

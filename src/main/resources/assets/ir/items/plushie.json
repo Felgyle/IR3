@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "ir:somie",
+    "base": "ir:item/somie"
+  }
+}

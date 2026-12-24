@@ -368,6 +368,9 @@ public final class SewingTableRecipes {
 		add(r, ModItems.SOMIE, new String[]{" W ", "WCW", "WSW"}, Map.of(
 			'W', Items.WOOL.white(), 'C', Items.WOOL.black(), 'S', Items.STRING
 		));
+		add(r, ModItems.PLUSHIE, new String[]{" W ", "WSW", "W W"}, Map.of(
+			'W', Items.WOOL.white(), 'S', Items.STRING
+		));
 		add(r, ModItems.SUMMER_FLAG, new String[]{"TRW", "T B", "T  "}, Map.of(
 			'T', Items.STICK, 'R', Items.WOOL.red(), 'W', Items.WOOL.white(), 'B', Items.WOOL.lightBlue()
 		));
