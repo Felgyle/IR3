@@ -53,6 +53,16 @@ public final class ExtraMechanicsNetworking {
 		}
 	}
 
+	public record AfterAfkReturnPayload() implements CustomPacketPayload {
+		public static final Type<AfterAfkReturnPayload> TYPE = new Type<>(IndustrialReNew.id("after_afk_return"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, AfterAfkReturnPayload> CODEC = StreamCodec.unit(new AfterAfkReturnPayload());
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	public record PancakeSquishPayload(int entityId, boolean fatal) implements CustomPacketPayload {
 		public static final Type<PancakeSquishPayload> TYPE = new Type<>(IndustrialReNew.id("pancake_squish"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, PancakeSquishPayload> CODEC = StreamCodec.composite(
@@ -70,6 +80,7 @@ public final class ExtraMechanicsNetworking {
 	public static void initialize() {
 		PayloadTypeRegistry.serverboundPlay().register(TogglePlushieCapePayload.TYPE, TogglePlushieCapePayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(TogglePlushieItemCapePayload.TYPE, TogglePlushieItemCapePayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(AfterAfkReturnPayload.TYPE, AfterAfkReturnPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PancakeSquishPayload.TYPE, PancakeSquishPayload.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(TogglePlushieCapePayload.TYPE, (payload, context) -> {
@@ -108,6 +119,12 @@ public final class ExtraMechanicsNetworking {
 			player.containerMenu.broadcastChanges();
 			float pitch = 0.94F + player.level().getRandom().nextFloat() * 0.14F;
 			player.level().playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.PLUSHIE_TAP, SoundSource.PLAYERS, 0.85F, pitch);
+		});
+
+		ServerPlayNetworking.registerGlobalReceiver(AfterAfkReturnPayload.TYPE, (payload, context) -> {
+			ServerPlayer player = context.player();
+			float pitch = 0.97F + player.level().getRandom().nextFloat() * 0.06F;
+			player.level().playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.AFTER_AFK, SoundSource.PLAYERS, 1.0F, pitch);
 		});
 	}
 

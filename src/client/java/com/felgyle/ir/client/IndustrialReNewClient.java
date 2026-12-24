@@ -199,6 +199,8 @@ public class IndustrialReNewClient implements ClientModInitializer {
 			ModBlocks.CRUCIBLE
 		);
 		ItemModels.ID_MAPPER.put(IndustrialReNew.id("somie"), SomieItemModel.Unbaked.MAP_CODEC);
+		ItemModels.ID_MAPPER.put(IndustrialReNew.id("plushie"), com.felgyle.ir.client.hat.PlushieItemModel.Unbaked.MAP_CODEC);
+		com.felgyle.ir.client.AfkReturnSoundController.initialize();
 		CosmeticSlot.setClientActivePredicate(ExpandableInventoryController::isCosmeticSlotActiveOnClient);
 		SewingTableBlockEntity.setClientSoundHook(SewingTableSoundController::onClientTick);
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, entityRenderer, registrationHelper, context) -> {

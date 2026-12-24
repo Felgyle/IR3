@@ -16,8 +16,10 @@
 		"PistonPushAntiDupeMixin",
 		"PistonStructureResolverMixin",
 		"ServerGamePacketListenerImplMixin",
+		"ServerPlayerDieMixin",
 		"SlimeTntMixin",
 		"SnowLayerBlockSpaceLightMixin",
+		"TeleportCommandMixin",
 		"TrunkPlacerTypeAccessor"
 	],
 	"injectors": {

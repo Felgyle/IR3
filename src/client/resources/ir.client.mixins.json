@@ -12,6 +12,7 @@
 		"FogRendererSpaceMixin",
 		"HangingSignEditScreenMixin",
 		"InventoryScreenMixin",
+		"KeyboardHandlerMixin",
 		"LivingEntityPancakeRenderStateMixin",
 		"LivingEntityPancakeRendererMixin",
 		"MinecraftPickBlockMixin",

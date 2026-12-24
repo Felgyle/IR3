@@ -774,5 +774,9 @@
   "tooltip.ir.plushie.without_cape": "without cape",
   "tooltip.ir.plushie.no_cape_equipped": "no cape equipped",
   "subtitles.ir.block.plushie.tap": "Plushie squeaks",
-  "subtitles.ir.item.mace.oneshot": "Mace flattens target"
+  "subtitles.ir.item.mace.oneshot": "Mace flattens target",
+  "subtitles.ir.misc.teleport": "Entity teleports",
+  "subtitles.ir.block.door.knock": "Door knock",
+  "subtitles.ir.entity.player.die": "Player dies",
+  "subtitles.ir.entity.player.after_afk": "Player wakes up from AFK"
 }

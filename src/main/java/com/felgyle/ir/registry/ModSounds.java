@@ -56,6 +56,10 @@ public final class ModSounds {
 	public static final SoundEvent UI_WRITE = register("ui.write");
 	public static final SoundEvent PLUSHIE_TAP = register("block.plushie.tap");
 	public static final SoundEvent MACE_ONESHOT = register("item.mace.oneshot");
+	public static final SoundEvent TELEPORT = register("misc.teleport");
+	public static final SoundEvent DOOR_KNOCK = register("block.door.knock");
+	public static final SoundEvent PLAYER_DIE = register("entity.player.die");
+	public static final SoundEvent AFTER_AFK = register("entity.player.after_afk");
 
 	private ModSounds() {
 	}

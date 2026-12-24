@@ -735,5 +735,38 @@
       "ir:item/mace/slap_hard"
     ],
     "subtitle": "subtitles.ir.item.mace.oneshot"
+  },
+  "misc.teleport": {
+    "sounds": [
+      "ir:misc/teleport/teleport"
+    ],
+    "subtitle": "subtitles.ir.misc.teleport"
+  },
+  "block.door.knock": {
+    "sounds": [
+      "ir:block/door/door_knock_left",
+      "ir:block/door/door_knock_mid",
+      "ir:block/door/door_knock_right"
+    ],
+    "subtitle": "subtitles.ir.block.door.knock"
+  },
+  "entity.player.die": {
+    "sounds": [
+      "ir:entity/player/die/lego_die",
+      "ir:entity/player/die/lego_star_wars_die",
+      "ir:entity/player/die/minecraft_skeleton_die",
+      "ir:entity/player/die/new_roblox_die",
+      "ir:entity/player/die/old_roblox_die"
+    ],
+    "subtitle": "subtitles.ir.entity.player.die"
+  },
+  "entity.player.after_afk": {
+    "sounds": [
+      "ir:entity/player/after_afk/alert",
+      "ir:entity/player/after_afk/awkward_cricket",
+      "ir:entity/player/after_afk/creeper",
+      "ir:entity/player/after_afk/moving_stone"
+    ],
+    "subtitle": "subtitles.ir.entity.player.after_afk"
   }
 }

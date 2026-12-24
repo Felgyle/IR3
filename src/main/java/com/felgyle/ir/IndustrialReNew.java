@@ -31,6 +31,7 @@ public class IndustrialReNew implements ModInitializer {
 		ModAttachments.initialize();
 		ModBlocks.initialize();
 		BridgerBlockManager.initialize();
+		com.felgyle.ir.world.level.block.DoorKnockHandler.initialize();
 		ModBlockEntities.initialize();
 		ModMenus.initialize();
 		ModEntities.initialize();

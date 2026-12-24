@@ -146,6 +146,11 @@ public final class PlushieGameTest {
 			return;
 		}
 
+		if (ModSounds.TELEPORT == null || ModSounds.DOOR_KNOCK == null || ModSounds.PLAYER_DIE == null || ModSounds.AFTER_AFK == null) {
+			helper.fail("Expected TELEPORT, DOOR_KNOCK, PLAYER_DIE, and AFTER_AFK sound events to be registered");
+			return;
+		}
+
 		helper.succeed();
 	}
 }
