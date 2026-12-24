@@ -125,7 +125,11 @@ public final class MailNetworking {
 			if (held.getItem() != ModItems.LETTER_AND_QUILL) {
 				return;
 			}
-			String cleanText = payload.text().length() > 1024 ? payload.text().substring(0, 1024) : payload.text();
+			String cleanText = LetterFormatting.clampLetterText(
+				payload.text(),
+				LetterFormatting.MAX_VISIBLE_CHARS,
+				LetterFormatting.MAX_RAW_CHARS
+			);
 			if (payload.finish()) {
 				ItemStack finished = new ItemStack(ModItems.LETTER, 1);
 				MailData.setText(finished, cleanText);
