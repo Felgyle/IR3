@@ -719,7 +719,6 @@
   },
   "block.plushie.tap": {
     "sounds": [
-      "ir:block/plushie/ah",
       "ir:block/plushie/duck_toy",
       "ir:block/plushie/meow_1",
       "ir:block/plushie/meow_2",

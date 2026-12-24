@@ -20,18 +20,29 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Renders a placed mini-player Plushie using the owner's live 64x64 player skin (base + all 6 second-layer overlays),
- * 4 selectable poses (SIT_DOWN, SIT_UP, STAND, STAR), and a springy squash-and-stretch deformation animation on tap.
+ * soft ground contact shadow, 4 selectable poses (SIT_DOWN, SIT_UP, STAND, STAR),
+ * and a springy squash-and-stretch deformation animation on tap.
  */
 public class PlushieBlockEntityRenderer implements BlockEntityRenderer<PlushieBlockEntity, PlushieRenderState> {
 	private static final float ANIM_DURATION_MS = 520.0F;
 	private static final float PX = 1.0F / 16.0F;
 	private static final float TEX = 1.0F / 64.0F;
+	private static final Identifier SHADOW_TEXTURE = Identifier.withDefaultNamespace("textures/misc/shadow.png");
+	private static final float SHADOW_Y = 0.0035F;
+	private static final float SHADOW_ALPHA = 0.45F;
+	private static final int FULL_BRIGHT = 15728880;
+
+	private record ResolvedSkin(Identifier texture, boolean slim) {
+	}
 
 	private final PlayerSkinRenderCache skinCache;
 
@@ -74,7 +85,9 @@ public class PlushieBlockEntityRenderer implements BlockEntityRenderer<PlushieBl
 		final SubmitNodeCollector submitNodeCollector,
 		final CameraRenderState cameraRenderState
 	) {
-		Identifier skin = resolveSkin(state);
+		ResolvedSkin resolved = resolveSkin(state);
+		Identifier skin = resolved.texture();
+		boolean isSlim = resolved.slim();
 		float scaleY = 1.0F;
 		float scaleXZ = 1.0F;
 		if (state.lastTapClientMs > 0L) {
@@ -88,36 +101,47 @@ public class PlushieBlockEntityRenderer implements BlockEntityRenderer<PlushieBl
 			}
 		}
 
-		poseStack.pushPose();
-		// Anchor strictly at floor center (0.5, 0.0, 0.5) so squash-and-stretch presses down into the floor!
-		poseStack.translate(0.5F, 0.0F, 0.5F);
-		poseStack.rotateDegrees(Axis.YP, -facingToYDegrees(state.facing));
-		poseStack.scale(scaleXZ, scaleY, scaleXZ);
-
 		final PlushiePose poseType = state.pose;
 		final int light = state.lightCoords;
+
+		// Soft vanilla-style ground contact shadow beneath the plushie
+		float baseShadowRadius = switch (poseType) {
+			case SIT_DOWN, SIT_UP -> 0.35F;
+			case STAND -> 0.25F;
+			case STAR -> 0.32F;
+		};
+		float shadowRadius = baseShadowRadius * (1.0F + (scaleXZ - 1.0F) * 0.65F);
+		poseStack.pushPose();
+		poseStack.translate(0.5F, 0.0F, 0.5F);
+		poseStack.rotateDegrees(Axis.YP, -facingToYDegrees(state.facing));
+		float shadowCenterZ = (poseType == PlushiePose.SIT_DOWN || poseType == PlushiePose.SIT_UP) ? -0.075F : 0.0F;
+		submitShadow(poseStack, submitNodeCollector, shadowCenterZ, shadowRadius);
+
+		// Anchor strictly at floor center (0.5, 0.0, 0.5) so squash-and-stretch presses down into the floor!
+		poseStack.scale(scaleXZ, scaleY, scaleXZ);
+
 		final float torsoBottomPx = switch (poseType) {
-			case SIT_DOWN, SIT_UP -> 2.0F;
+			case SIT_DOWN, SIT_UP -> 1.25F;
 			case STAND -> 6.0F;
-			case STAR -> 5.2F;
+			case STAR -> 5.1F;
 		};
 		final float torsoTopPx = torsoBottomPx + 6.0F;
 
-		// 1. Torso (4x6x2) + jacket overlay
+		// 1. Torso (rendered 4x6x2 px, sampled from full vanilla 8x12x4 UV region!) + jacket overlay
 		submitPart(poseStack, submitNodeCollector, skin, light, 0.0F, torsoBottomPx, 0.0F, 0.0F, 0.0F, 0.0F,
-			-2.0F, 0.0F, -1.0F, 4.0F, 6.0F, 2.0F, 16, 16, 16, 32, 0.14F, 4, 6, 2);
+			-2.0F, 0.0F, -1.0F, 4.0F, 6.0F, 2.0F, 16, 16, 16, 32, 0.125F, 8, 12, 4);
 
-		// 2. Head (6x6x6) + hat overlay pivoted at neck
+		// 2. Head (6x6x6 px, sampled from full vanilla 8x8x8 UV region) + hat overlay pivoted at neck
 		float headPitchDeg = switch (poseType) {
 			case SIT_DOWN -> -22.0F; // Tilted down
 			case SIT_UP -> 22.0F;    // Tilted up
 			case STAND -> 0.0F;
 			case STAR -> 14.0F;      // Happily tilted up
 		};
-		submitPart(poseStack, submitNodeCollector, skin, light, 0.0F, torsoTopPx, 0.0F, headPitchDeg, 0.0F, 0.0F,
-			-3.0F, 0.0F, -3.0F, 6.0F, 6.0F, 6.0F, 0, 0, 32, 0, 0.35F, 8, 8, 8);
+		submitPart(poseStack, submitNodeCollector, skin, light, 0.0F, torsoTopPx - 0.1F, 0.0F, headPitchDeg, 0.0F, 0.0F,
+			-3.0F, 0.0F, -3.0F, 6.0F, 6.0F, 6.0F, 0, 0, 32, 0, 0.375F, 8, 8, 8);
 
-		// 3. Left Arm (+X) & Right Arm (-X) pivoted at shoulders
+		// 3. Right Arm (+X) & Left Arm (-X) facing North (-Z): Right = +X, Left = -X
 		float armZ = switch (poseType) {
 			case SIT_DOWN, SIT_UP -> 16.0F;
 			case STAND -> 20.0F;   // Relaxed natural arms (not glued to torso!)
@@ -128,20 +152,28 @@ public class PlushieBlockEntityRenderer implements BlockEntityRenderer<PlushieBl
 			case STAND -> 6.0F;
 			case STAR -> 0.0F;
 		};
+		float armW = isSlim ? 1.5F : 2.0F;
+		int armUvW = isSlim ? 3 : 4;
+		// Right Arm (+X): base (40, 16), overlay (40, 32)
 		submitPart(poseStack, submitNodeCollector, skin, light, 2.0F, torsoTopPx - 0.5F, 0.0F, armX, 0.0F, armZ,
-			0.0F, -5.5F, -1.0F, 2.0F, 6.0F, 2.0F, 32, 48, 48, 48, 0.14F, 4, 12, 4);
+			0.0F, -5.5F, -1.0F, armW, 6.0F, 2.0F, 40, 16, 40, 32, 0.125F, armUvW, 12, 4);
+		// Left Arm (-X): base (32, 48), overlay (48, 48)
 		submitPart(poseStack, submitNodeCollector, skin, light, -2.0F, torsoTopPx - 0.5F, 0.0F, armX, 0.0F, -armZ,
-			-2.0F, -5.5F, -1.0F, 2.0F, 6.0F, 2.0F, 40, 16, 40, 32, 0.14F, 4, 12, 4);
+			-armW, -5.5F, -1.0F, armW, 6.0F, 2.0F, 32, 48, 48, 48, 0.125F, armUvW, 12, 4);
 
-		// 4. Left Leg (+X) & Right Leg (-X) pivoted at hips
+		// 4. Right Leg (+X) & Left Leg (-X) pivoted at hips
+		float legPivotY = torsoBottomPx;
+		float legPivotZ = 0.0F;
 		float legX = 0.0F;
 		float legY = 0.0F;
 		float legZ = 0.0F;
 		switch (poseType) {
 			case SIT_DOWN, SIT_UP -> {
-				// Legs resting flat forward (-Z) and splayed nicely outward!
+				// Legs rest strictly flat on floor (y = 0..2 px) splayed forward (-Z) without clipping back!
+				legPivotY = 1.0F;
+				legPivotZ = -0.65F;
 				legX = 90.0F;
-				legY = 24.0F;
+				legY = 22.0F;
 				legZ = 0.0F;
 			}
 			case STAND -> {
@@ -155,24 +187,52 @@ public class PlushieBlockEntityRenderer implements BlockEntityRenderer<PlushieBl
 				legZ = 34.0F;
 			}
 		}
-		// Note: +Y yaw rotates -Z toward -X (outward for right leg), -Y yaw rotates -Z toward +X (outward for left leg)
-		submitPart(poseStack, submitNodeCollector, skin, light, 1.0F, torsoBottomPx, 0.0F, legX, -legY, legZ,
-			-1.0F, -6.0F, -1.0F, 2.0F, 6.0F, 2.0F, 16, 48, 0, 48, 0.14F, 4, 12, 4);
-		submitPart(poseStack, submitNodeCollector, skin, light, -1.0F, torsoBottomPx, 0.0F, legX, legY, -legZ,
-			-1.0F, -6.0F, -1.0F, 2.0F, 6.0F, 2.0F, 0, 16, 0, 32, 0.14F, 4, 12, 4);
+		// Right Leg (+X): base (0, 16), overlay (0, 32); -Y yaw splays forward (-Z) toward +X
+		submitPart(poseStack, submitNodeCollector, skin, light, 1.0F, legPivotY, legPivotZ, legX, -legY, legZ,
+			-1.0F, -6.0F, -1.0F, 2.0F, 6.0F, 2.0F, 0, 16, 0, 32, 0.125F, 4, 12, 4);
+		// Left Leg (-X): base (16, 48), overlay (0, 48); +Y yaw splays forward (-Z) toward -X
+		submitPart(poseStack, submitNodeCollector, skin, light, -1.0F, legPivotY, legPivotZ, legX, legY, -legZ,
+			-1.0F, -6.0F, -1.0F, 2.0F, 6.0F, 2.0F, 16, 48, 0, 48, 0.125F, 4, 12, 4);
 
 		poseStack.popPose();
 	}
 
-	private Identifier resolveSkin(final PlushieRenderState state) {
+	private ResolvedSkin resolveSkin(final PlushieRenderState state) {
+		PlayerSkin skin;
 		if (state.ownerProfile != null) {
-			return this.skinCache.getOrDefault(state.ownerProfile).playerSkin().body().texturePath();
+			skin = this.skinCache.getOrDefault(state.ownerProfile).playerSkin();
+		} else {
+			AbstractClientPlayer local = Minecraft.getInstance().player;
+			skin = local != null ? local.getSkin() : DefaultPlayerSkin.getDefaultSkin();
 		}
-		AbstractClientPlayer local = Minecraft.getInstance().player;
-		if (local != null) {
-			return local.getSkin().body().texturePath();
-		}
-		return DefaultPlayerSkin.getDefaultSkin().body().texturePath();
+		return new ResolvedSkin(skin.body().texturePath(), skin.model() == PlayerModelType.SLIM);
+	}
+
+	private static void submitShadow(
+		final PoseStack poseStack,
+		final SubmitNodeCollector collector,
+		final float centerZ,
+		final float radius
+	) {
+		final int color = ARGB.white(SHADOW_ALPHA);
+		final float minX = -radius;
+		final float maxX = radius;
+		final float minZ = centerZ - radius;
+		final float maxZ = centerZ + radius;
+		collector.submitCustomGeometry(poseStack, RenderTypes.entityShadow(SHADOW_TEXTURE), (pose, consumer) -> {
+			consumer.addVertex(pose, minX, SHADOW_Y, minZ)
+				.setColor(color).setUv(0.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY)
+				.setLight(FULL_BRIGHT).setNormal(pose, 0.0F, 1.0F, 0.0F);
+			consumer.addVertex(pose, minX, SHADOW_Y, maxZ)
+				.setColor(color).setUv(0.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY)
+				.setLight(FULL_BRIGHT).setNormal(pose, 0.0F, 1.0F, 0.0F);
+			consumer.addVertex(pose, maxX, SHADOW_Y, maxZ)
+				.setColor(color).setUv(1.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY)
+				.setLight(FULL_BRIGHT).setNormal(pose, 0.0F, 1.0F, 0.0F);
+			consumer.addVertex(pose, maxX, SHADOW_Y, minZ)
+				.setColor(color).setUv(1.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY)
+				.setLight(FULL_BRIGHT).setNormal(pose, 0.0F, 1.0F, 0.0F);
+		});
 	}
 
 	private static void submitPart(
@@ -208,7 +268,8 @@ public class PlushieBlockEntityRenderer implements BlockEntityRenderer<PlushieBl
 	}
 
 	/**
-	 * Emits a standard Minecraft 64x64 player-skin UV-mapped cuboid facing North (-Z).
+	 * Emits a standard Minecraft 64x64 player-skin UV-mapped cuboid facing North (-Z), matching vanilla FaceInfo & ModelPart.Cube.
+	 * Right side of the plushie is +X (East), left side is -X (West).
 	 */
 	private static void emitSkinBox(
 		final PoseStack.Pose pose,
@@ -227,48 +288,48 @@ public class PlushieBlockEntityRenderer implements BlockEntityRenderer<PlushieBl
 		float y1 = (yPx + hPx + inf) * PX;
 		float z1 = (zPx + dPx + inf) * PX;
 
-		// Standard MC 64x64 box unwrap (front faces -Z)
-		// Front (-Z): (u + ud, v + ud) size (uw, uh)
+		// Standard MC 64x64 box unwrap (front faces North -Z; viewer looking at front has +X on left, -X on right)
+		// Front / North (-Z): (u + ud, v + ud) size (uw, uh)
 		quad(pose, consumer, light,
-			x0, y1, z0, (u + ud) * TEX, (v + ud) * TEX,
-			x0, y0, z0, (u + ud) * TEX, (v + ud + uh) * TEX,
-			x1, y0, z0, (u + ud + uw) * TEX, (v + ud + uh) * TEX,
-			x1, y1, z0, (u + ud + uw) * TEX, (v + ud) * TEX,
+			x1, y1, z0, (u + ud) * TEX, (v + ud) * TEX,
+			x1, y0, z0, (u + ud) * TEX, (v + ud + uh) * TEX,
+			x0, y0, z0, (u + ud + uw) * TEX, (v + ud + uh) * TEX,
+			x0, y1, z0, (u + ud + uw) * TEX, (v + ud) * TEX,
 			0.0F, 0.0F, -1.0F);
-		// Back (+Z): (u + ud + uw + ud, v + ud) size (uw, uh)
+		// Back / South (+Z): (u + ud + uw + ud, v + ud) size (uw, uh)
 		quad(pose, consumer, light,
-			x1, y1, z1, (u + ud + uw + ud) * TEX, (v + ud) * TEX,
-			x1, y0, z1, (u + ud + uw + ud) * TEX, (v + ud + uh) * TEX,
-			x0, y0, z1, (u + ud + uw + ud + uw) * TEX, (v + ud + uh) * TEX,
-			x0, y1, z1, (u + ud + uw + ud + uw) * TEX, (v + ud) * TEX,
+			x0, y1, z1, (u + ud + uw + ud) * TEX, (v + ud) * TEX,
+			x0, y0, z1, (u + ud + uw + ud) * TEX, (v + ud + uh) * TEX,
+			x1, y0, z1, (u + ud + uw + ud + uw) * TEX, (v + ud + uh) * TEX,
+			x1, y1, z1, (u + ud + uw + ud + uw) * TEX, (v + ud) * TEX,
 			0.0F, 0.0F, 1.0F);
-		// Right (-X): (u, v + ud) size (ud, uh)
+		// Right / East (+X): (u, v + ud) size (ud, uh)
 		quad(pose, consumer, light,
-			x0, y1, z1, u * TEX, (v + ud) * TEX,
-			x0, y0, z1, u * TEX, (v + ud + uh) * TEX,
-			x0, y0, z0, (u + ud) * TEX, (v + ud + uh) * TEX,
-			x0, y1, z0, (u + ud) * TEX, (v + ud) * TEX,
-			-1.0F, 0.0F, 0.0F);
-		// Left (+X): (u + ud + uw, v + ud) size (ud, uh)
-		quad(pose, consumer, light,
-			x1, y1, z0, (u + ud + uw) * TEX, (v + ud) * TEX,
-			x1, y0, z0, (u + ud + uw) * TEX, (v + ud + uh) * TEX,
-			x1, y0, z1, (u + ud + uw + ud) * TEX, (v + ud + uh) * TEX,
-			x1, y1, z1, (u + ud + uw + ud) * TEX, (v + ud) * TEX,
+			x1, y1, z1, u * TEX, (v + ud) * TEX,
+			x1, y0, z1, u * TEX, (v + ud + uh) * TEX,
+			x1, y0, z0, (u + ud) * TEX, (v + ud + uh) * TEX,
+			x1, y1, z0, (u + ud) * TEX, (v + ud) * TEX,
 			1.0F, 0.0F, 0.0F);
-		// Top (+Y): (u + ud, v) size (uw, ud)
+		// Left / West (-X): (u + ud + uw, v + ud) size (ud, uh)
 		quad(pose, consumer, light,
-			x0, y1, z1, (u + ud) * TEX, v * TEX,
-			x0, y1, z0, (u + ud) * TEX, (v + ud) * TEX,
-			x1, y1, z0, (u + ud + uw) * TEX, (v + ud) * TEX,
-			x1, y1, z1, (u + ud + uw) * TEX, v * TEX,
+			x0, y1, z0, (u + ud + uw) * TEX, (v + ud) * TEX,
+			x0, y0, z0, (u + ud + uw) * TEX, (v + ud + uh) * TEX,
+			x0, y0, z1, (u + ud + uw + ud) * TEX, (v + ud + uh) * TEX,
+			x0, y1, z1, (u + ud + uw + ud) * TEX, (v + ud) * TEX,
+			-1.0F, 0.0F, 0.0F);
+		// Top / Up (+Y): (u + ud, v) size (uw, ud) — front edge (z0) matches top of North face (v + ud)
+		quad(pose, consumer, light,
+			x1, y1, z1, (u + ud) * TEX, v * TEX,
+			x1, y1, z0, (u + ud) * TEX, (v + ud) * TEX,
+			x0, y1, z0, (u + ud + uw) * TEX, (v + ud) * TEX,
+			x0, y1, z1, (u + ud + uw) * TEX, v * TEX,
 			0.0F, 1.0F, 0.0F);
-		// Bottom (-Y): (u + ud + uw, v) size (uw, ud)
+		// Bottom / Down (-Y): (u + ud + uw, v) size (uw, ud)
 		quad(pose, consumer, light,
-			x0, y0, z0, (u + ud + uw) * TEX, v * TEX,
-			x0, y0, z1, (u + ud + uw) * TEX, (v + ud) * TEX,
-			x1, y0, z1, (u + ud + uw + uw) * TEX, (v + ud) * TEX,
-			x1, y0, z0, (u + ud + uw + uw) * TEX, v * TEX,
+			x1, y0, z0, (u + ud + uw) * TEX, (v + ud) * TEX,
+			x1, y0, z1, (u + ud + uw) * TEX, v * TEX,
+			x0, y0, z1, (u + ud + uw + uw) * TEX, v * TEX,
+			x0, y0, z0, (u + ud + uw + uw) * TEX, (v + ud) * TEX,
 			0.0F, -1.0F, 0.0F);
 	}
 
