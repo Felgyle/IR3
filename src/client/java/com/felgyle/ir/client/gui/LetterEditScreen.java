@@ -324,7 +324,7 @@ public class LetterEditScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(final KeyEvent event) {
-		if (this.editor != null && this.editor.isFocused() && event.key() != 256) {
+		if (this.editor != null && this.editor.isFocused() && !event.isEscape()) {
 			if (this.editor.keyPressed(event)) {
 				return true;
 			}

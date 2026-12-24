@@ -50,7 +50,7 @@ public class PackageScreen extends AbstractContainerScreen<PackageMenu> {
 	@Override
 	public boolean keyPressed(final KeyEvent event) {
 		if (this.addressBox != null && this.addressBox.isFocused()) {
-			if (event.key() == 256) {
+			if (event.isEscape()) {
 				this.addressBox.setFocused(false);
 				return true;
 			}

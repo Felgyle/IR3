@@ -576,16 +576,17 @@ public class FormattedLetterEditBox extends AbstractWidget {
 			return false;
 		}
 		boolean shift = event.hasShiftDown();
-		boolean ctrl = event.hasControlDown();
+		boolean ctrl = event.hasControlDownWithQuirk() || event.hasControlDown();
+		boolean alt = event.hasAltDown();
 		int key = event.key();
 
-		if (event.isSelectAll()) {
+		if (event.isSelectAll() || (ctrl && !alt && key == InputConstants.KEY_A)) {
 			this.selectAnchor = 0;
 			this.cursor = this.plain.length();
 			this.preferredCursorX = -1;
 			return true;
 		}
-		if (event.isCopy()) {
+		if (event.isCopy() || (ctrl && !alt && key == InputConstants.KEY_C)) {
 			if (hasSelection()) {
 				int a = selStart();
 				int b = selEnd();
@@ -594,7 +595,7 @@ public class FormattedLetterEditBox extends AbstractWidget {
 			}
 			return true;
 		}
-		if (event.isCut()) {
+		if (event.isCut() || (ctrl && !alt && key == InputConstants.KEY_X)) {
 			if (hasSelection()) {
 				int a = selStart();
 				int b = selEnd();
@@ -606,7 +607,7 @@ public class FormattedLetterEditBox extends AbstractWidget {
 			}
 			return true;
 		}
-		if (event.isPaste()) {
+		if (event.isPaste() || (ctrl && !alt && key == InputConstants.KEY_V)) {
 			String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
 			if (clip != null && !clip.isEmpty()) {
 				if (clip.indexOf(LetterFormatting.SECTION) >= 0) {
@@ -624,29 +625,29 @@ public class FormattedLetterEditBox extends AbstractWidget {
 			return true;
 		}
 
-		if (ctrl) {
+		if (ctrl && !alt) {
 			switch (key) {
-				case 66 -> { // Ctrl+B
+				case InputConstants.KEY_B -> { // Ctrl+B (works on both EN and RU layouts via SDL scancode)
 					toggleBold();
 					return true;
 				}
-				case 73 -> { // Ctrl+I
+				case InputConstants.KEY_I -> { // Ctrl+I
 					toggleItalic();
 					return true;
 				}
-				case 85 -> { // Ctrl+U
+				case InputConstants.KEY_U -> { // Ctrl+U
 					toggleUnderline();
 					return true;
 				}
-				case 83 -> { // Ctrl+S
+				case InputConstants.KEY_S -> { // Ctrl+S
 					toggleStrikethrough();
 					return true;
 				}
-				case 75 -> { // Ctrl+K
+				case InputConstants.KEY_K -> { // Ctrl+K
 					toggleObfuscated();
 					return true;
 				}
-				case 32 -> { // Ctrl+Space -> reset formatting
+				case InputConstants.KEY_SPACE -> { // Ctrl+Space -> reset formatting
 					resetFormatting();
 					return true;
 				}
@@ -656,15 +657,15 @@ public class FormattedLetterEditBox extends AbstractWidget {
 		}
 
 		switch (key) {
-			case 257, 335 -> { // Enter / Numpad Enter
+			case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> {
 				insertStyledText("\n", List.of(this.typingStyle));
 				return true;
 			}
-			case 259 -> { // Backspace
+			case InputConstants.KEY_BACKSPACE -> {
 				if (hasSelection()) {
 					deleteSelectionInternal();
 				} else if (this.cursor > 0) {
-					int target = ctrl ? findWordLeft(this.cursor) : this.cursor - 1;
+					int target = (ctrl && !alt) ? findWordLeft(this.cursor) : this.cursor - 1;
 					this.plain.delete(target, this.cursor);
 					this.styles.subList(target, this.cursor).clear();
 					this.cursor = target;
@@ -675,11 +676,11 @@ public class FormattedLetterEditBox extends AbstractWidget {
 				scrollToCursor();
 				return true;
 			}
-			case 261 -> { // Delete
+			case InputConstants.KEY_DELETE -> {
 				if (hasSelection()) {
 					deleteSelectionInternal();
 				} else if (this.cursor < this.plain.length()) {
-					int target = ctrl ? findWordRight(this.cursor) : this.cursor + 1;
+					int target = (ctrl && !alt) ? findWordRight(this.cursor) : this.cursor + 1;
 					this.plain.delete(this.cursor, target);
 					this.styles.subList(this.cursor, target).clear();
 				}
@@ -688,47 +689,47 @@ public class FormattedLetterEditBox extends AbstractWidget {
 				scrollToCursor();
 				return true;
 			}
-			case 263 -> { // Left
+			case InputConstants.KEY_LEFT -> {
 				this.preferredCursorX = -1;
-				moveCursor(ctrl ? findWordLeft(this.cursor) : this.cursor - 1, shift);
+				moveCursor((ctrl && !alt) ? findWordLeft(this.cursor) : this.cursor - 1, shift);
 				return true;
 			}
-			case 262 -> { // Right
+			case InputConstants.KEY_RIGHT -> {
 				this.preferredCursorX = -1;
-				moveCursor(ctrl ? findWordRight(this.cursor) : this.cursor + 1, shift);
+				moveCursor((ctrl && !alt) ? findWordRight(this.cursor) : this.cursor + 1, shift);
 				return true;
 			}
-			case 265 -> { // Up
+			case InputConstants.KEY_UP -> {
 				moveVertical(-1, shift);
 				return true;
 			}
-			case 264 -> { // Down
+			case InputConstants.KEY_DOWN -> {
 				moveVertical(1, shift);
 				return true;
 			}
-			case 268 -> { // Home
+			case InputConstants.KEY_HOME -> {
 				this.preferredCursorX = -1;
-				if (ctrl) {
+				if (ctrl && !alt) {
 					moveCursor(0, shift);
 				} else {
 					moveCursor(this.lines.get(findLineIndexForCursor(this.cursor)).start(), shift);
 				}
 				return true;
 			}
-			case 269 -> { // End
+			case InputConstants.KEY_END -> {
 				this.preferredCursorX = -1;
-				if (ctrl) {
+				if (ctrl && !alt) {
 					moveCursor(this.plain.length(), shift);
 				} else {
 					moveCursor(this.lines.get(findLineIndexForCursor(this.cursor)).end(), shift);
 				}
 				return true;
 			}
-			case 266 -> { // PageUp
+			case InputConstants.KEY_PAGEUP -> {
 				moveVertical(-Math.max(1, this.height / LINE_HEIGHT - 1), shift);
 				return true;
 			}
-			case 267 -> { // PageDown
+			case InputConstants.KEY_PAGEDOWN -> {
 				moveVertical(Math.max(1, this.height / LINE_HEIGHT - 1), shift);
 				return true;
 			}
