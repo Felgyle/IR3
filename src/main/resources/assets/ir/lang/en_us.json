@@ -764,5 +764,6 @@
   "block.ir.space_light_12": "Space Light (Level 12)",
   "block.ir.space_light_13": "Space Light (Level 13)",
   "block.ir.space_light_14": "Space Light (Level 14)",
-  "block.ir.space_light_15": "Space Light (Level 15)"
+  "block.ir.space_light_15": "Space Light (Level 15)",
+  "biome.ir.sulfur_lakes": "Sulfur Lakes"
 }

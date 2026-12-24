@@ -95,30 +95,25 @@ public final class SpaceDomeLighting {
 					}
 					BlockState existing = level.getBlockState(cursor);
 
-					// 1. Air concentric lighting strictly ABOVE terrain/water surface (never inside underground caves!)
+					// 1. Air lighting strictly ABOVE terrain/water surface — bright level 15 throughout all non-cave spheres!
 					if (existing.isAir()) {
 						if (y < airFloorY || y > airCeilY) {
 							continue;
 						}
-						double radial = Math.sqrt(distSq) / effectiveRadius;
-						int lightLvl = concentricLevel(radial, maxAirLight, minAirLight);
+						int lightLvl = Math.max(maxAirLight, minAirLight);
 						level.setBlock(cursor, SpaceLightBlock.stateForLevel(lightLvl, false), 2);
 						continue;
 					}
 
-					// 2. Underwater concentric lighting (waterlogged space_light_*) for ocean/lagoon spheres
+					// 2. Underwater lighting (waterlogged space_light_15) — bright level 15 throughout all ocean/lagoon spheres!
 					if (
 						existing.is(Blocks.WATER)
 						&& existing.getFluidState().is(Fluids.WATER)
 						&& existing.getFluidState().isSource()
 						&& y <= waterLevel
-						&& y >= terrainY + 2
+						&& y >= terrainY + 1
 					) {
-						// Keep deep ocean trenches slightly dimmer than the bright upper shelf
-						double radial = Math.sqrt(distSq) / effectiveRadius;
-						double depthBias = Mth.clamp((waterLevel - y) / Math.max(8.0D, r * 0.75D), 0.0D, 1.0D);
-						double combinedFalloff = Mth.clamp(radial * 0.72D + depthBias * 0.35D, 0.0D, 1.0D);
-						int waterLight = concentricLevel(combinedFalloff, maxWaterLight, minWaterLight);
+						int waterLight = Math.max(maxWaterLight, minWaterLight);
 						if (waterLight > 0) {
 							level.setBlock(cursor, SpaceLightBlock.stateForLevel(waterLight, true), 2);
 						}

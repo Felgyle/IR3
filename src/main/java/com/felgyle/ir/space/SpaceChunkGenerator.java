@@ -324,24 +324,67 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 			}
 		}
 
-		// Try biome-matched structures in deterministic shuffled order until one produces a valid start
-		// that fits cleanly inside the glass sphere (large structures like pillager_outpost require large showcase spheres!).
-		int startOffset = nextInt(rng, matching.size());
-		int tries = matching.size();
-		for (int i = 0; i < tries; i++) {
-			Holder<Structure> candidate = matching.get((startOffset + i) % matching.size());
-			Identifier structId = candidate.unwrapKey().map(ResourceKey::identifier)
-				.orElse(Identifier.withDefaultNamespace("unknown"));
-			if (isHugeShowcaseStructure(structId) && (!dome.showcase() || dome.radius() < 36)) {
-				continue;
+		// Separate biome-native structures from ruined_portal* so ruined portals stay genuinely rare
+		// instead of spamming every single sphere!
+		List<Holder<Structure>> primary = new ArrayList<>();
+		List<Holder<Structure>> ruinedPortals = new ArrayList<>();
+		for (Holder<Structure> h : matching) {
+			Identifier sid = h.unwrapKey().map(ResourceKey::identifier).orElse(Identifier.withDefaultNamespace("unknown"));
+			if (sid.getPath().startsWith("ruined_portal")) {
+				ruinedPortals.add(h);
+			} else {
+				primary.add(h);
 			}
-			if (isLargeDomeStructure(structId) && dome.radius() < 32) {
-				continue;
+		}
+
+		// Try primary biome-matched structures first in deterministic shuffled order
+		if (!primary.isEmpty()) {
+			int startOffset = nextInt(rng, primary.size());
+			for (int i = 0; i < primary.size(); i++) {
+				Holder<Structure> candidate = primary.get((startOffset + i) % primary.size());
+				Identifier structId = candidate.unwrapKey().map(ResourceKey::identifier)
+					.orElse(Identifier.withDefaultNamespace("unknown"));
+				if (isHugeShowcaseStructure(structId) && (!dome.showcase() || dome.radius() < 36)) {
+					continue;
+				}
+				if (isLargeDomeStructure(structId) && dome.radius() < 32) {
+					continue;
+				}
+				Structure structure = candidate.value();
+				try {
+					StructureStart start = structure.generate(
+						candidate,
+						dimension,
+						registries,
+						this,
+						this.biomeSource,
+						climateSampler,
+						randomState,
+						templateManager,
+						baseSeed,
+						chunkPos,
+						0,
+						chunk,
+						structure.biomes()::contains
+					);
+					if (start.isValid() && structureFitsInDome(dome, start, structId)) {
+						structureManager.setStartForStructure(structure, start, chunk);
+						return;
+					}
+				} catch (RuntimeException ignored) {
+				}
 			}
-			Structure structure = candidate.value();
+		}
+
+		// Ruined Nether portals are now strictly rare fallback (~12% chance) when no native biome structure placed!
+		if (!ruinedPortals.isEmpty() && nextDouble(rng) < 0.12D) {
+			Holder<Structure> portalHolder = ruinedPortals.get(nextInt(rng, ruinedPortals.size()));
+			Identifier portalId = portalHolder.unwrapKey().map(ResourceKey::identifier)
+				.orElse(Identifier.withDefaultNamespace("ruined_portal"));
+			Structure portal = portalHolder.value();
 			try {
-				StructureStart start = structure.generate(
-					candidate,
+				StructureStart start = portal.generate(
+					portalHolder,
 					dimension,
 					registries,
 					this,
@@ -353,11 +396,10 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 					chunkPos,
 					0,
 					chunk,
-					structure.biomes()::contains
+					portal.biomes()::contains
 				);
-				if (start.isValid() && structureFitsInDome(dome, start, structId)) {
-					structureManager.setStartForStructure(structure, start, chunk);
-					return;
+				if (start.isValid() && structureFitsInDome(dome, start, portalId)) {
+					structureManager.setStartForStructure(portal, start, chunk);
 				}
 			} catch (RuntimeException ignored) {
 			}
@@ -499,12 +541,12 @@ public class SpaceChunkGenerator extends ChunkGenerator {
 	public static int perDomeMobCap(final BiomeDomeBuilder.DomeSpec dome, final MobCategory category) {
 		boolean large = dome.showcase();
 		return switch (category) {
-			case CREATURE -> large ? 10 : 6;
-			case WATER_AMBIENT -> large ? 10 : 6;
-			case WATER_CREATURE, UNDERGROUND_WATER_CREATURE, AXOLOTLS -> large ? 6 : 4;
-			case MONSTER -> large ? 8 : 5;
-			case AMBIENT -> large ? 4 : 2;
-			default -> large ? 6 : 4;
+			case CREATURE -> large ? 14 : 9;
+			case WATER_AMBIENT -> large ? 14 : 9;
+			case WATER_CREATURE, UNDERGROUND_WATER_CREATURE, AXOLOTLS -> large ? 9 : 6;
+			case MONSTER -> large ? 12 : 7;
+			case AMBIENT -> large ? 6 : 4;
+			default -> large ? 9 : 6;
 		};
 	}
 

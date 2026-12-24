@@ -1001,6 +1001,153 @@ public final class SpaceGameTest {
 		helper.succeed();
 	}
 
+	@GameTest(maxTicks = 80)
+	public void sulfurCavesLakesLight15SwampSlimesAndMushrooms(final GameTestHelper helper) {
+		var server = helper.getLevel().getServer();
+		ServerLevel spaceLevel = server.getLevel(SpaceDimensions.SPACE_LEVEL);
+		if (spaceLevel == null || !(spaceLevel.getChunkSource().getGenerator() instanceof SpaceChunkGenerator gen)) {
+			helper.fail("Expected ir:space to use SpaceChunkGenerator");
+			return;
+		}
+		List<Holder<Biome>> allBiomes = gen.getDomeBiomes();
+		long seed = spaceLevel.getSeed();
+		long nonce = SpaceManager.getGenerationNonce();
+
+		// 1. Non-cave & ocean dome lighting config MUST be full level 15 everywhere!
+		SpaceConfig cfg = SpaceConfig.get();
+		if (cfg.domeLightMaxLevel != 15 || cfg.domeLightMinLevel != 15
+			|| cfg.domeLightUnderwaterMaxLevel != 15 || cfg.domeLightUnderwaterMinLevel != 15) {
+			helper.fail("Expected full brightness 15 in non-cave & ocean spheres, got air="
+				+ cfg.domeLightMinLevel + ".." + cfg.domeLightMaxLevel
+				+ " water=" + cfg.domeLightUnderwaterMinLevel + ".." + cfg.domeLightUnderwaterMaxLevel);
+			return;
+		}
+
+		// 2. Verify minecraft:sulfur_caves & rare ir:sulfur_lakes exist, classify properly, and NO non-sulfur biome yields SULFUR_CUBE!
+		var biomeReg = server.registryAccess().lookupOrThrow(Registries.BIOME);
+		var sulfurCavesKey = net.minecraft.resources.ResourceKey.create(Registries.BIOME, Identifier.withDefaultNamespace("sulfur_caves"));
+		var sulfurLakesKey = net.minecraft.resources.ResourceKey.create(Registries.BIOME, com.felgyle.ir.IndustrialReNew.id("sulfur_lakes"));
+		if (biomeReg.get(sulfurCavesKey).isEmpty() || biomeReg.get(sulfurLakesKey).isEmpty()) {
+			helper.fail("Expected both minecraft:sulfur_caves and ir:sulfur_lakes biomes to be registered");
+			return;
+		}
+		if (!biomeReg.getOrThrow(sulfurCavesKey).is(SpaceWorldgenContext.SPACE_CAVE_BIOMES)) {
+			helper.fail("Expected minecraft:sulfur_caves to be in #ir:space_cave_biomes");
+			return;
+		}
+		if (BiomeDomeBuilder.classify(sulfurCavesKey.identifier(), biomeReg.getOrThrow(sulfurCavesKey).value()) != BiomeDomeBuilder.Family.SULFUR_CAVES) {
+			helper.fail("Expected minecraft:sulfur_caves to classify as SULFUR_CAVES");
+			return;
+		}
+		if (BiomeDomeBuilder.classify(sulfurLakesKey.identifier(), biomeReg.getOrThrow(sulfurLakesKey).value()) != BiomeDomeBuilder.Family.SULFUR_LAKES) {
+			helper.fail("Expected ir:sulfur_lakes to classify as SULFUR_LAKES");
+			return;
+		}
+		for (Holder<Biome> b : allBiomes) {
+			Identifier bid = b.unwrapKey().map(net.minecraft.resources.ResourceKey::identifier).orElse(null);
+			if (bid == null || BiomeDomeBuilder.isSulfurBiome(bid)) {
+				continue;
+			}
+			for (var w : BiomeDomeBuilder.getNaturalSpawns(b, MobCategory.MONSTER).unwrap()) {
+				if (w.value().type() == net.minecraft.world.entity.EntityTypes.SULFUR_CUBE) {
+					helper.fail("Non-sulfur biome " + bid + " MUST NOT spawn SULFUR_CUBE!");
+					return;
+				}
+			}
+		}
+
+		// 3. Locate & check sulfur_caves, sulfur_lakes, swamp, mangrove_swamp, and mushroom_fields spheres in spiral
+		BiomeDomeBuilder.DomeSpec sulfurCaveDome = null;
+		BiomeDomeBuilder.DomeSpec sulfurLakeDome = null;
+		BiomeDomeBuilder.DomeSpec swampDome = null;
+		BiomeDomeBuilder.DomeSpec mangroveDome = null;
+		BiomeDomeBuilder.DomeSpec mushroomDome = null;
+		for (int gx = -8; gx <= 8; gx++) {
+			for (int gz = -8; gz <= 8; gz++) {
+				BiomeDomeBuilder.DomeSpec d = BiomeDomeBuilder.domeForCell(seed, nonce, gx, gz, allBiomes);
+				if (d == null) continue;
+				if (sulfurCaveDome == null && d.family() == BiomeDomeBuilder.Family.SULFUR_CAVES) sulfurCaveDome = d;
+				if (sulfurLakeDome == null && d.family() == BiomeDomeBuilder.Family.SULFUR_LAKES) sulfurLakeDome = d;
+				if (swampDome == null && d.family() == BiomeDomeBuilder.Family.SWAMP) swampDome = d;
+				if (mangroveDome == null && d.family() == BiomeDomeBuilder.Family.MANGROVE) mangroveDome = d;
+				if (mushroomDome == null && d.family() == BiomeDomeBuilder.Family.MUSHROOM) mushroomDome = d;
+			}
+		}
+		if (sulfurCaveDome == null || sulfurLakeDome == null || swampDome == null || mangroveDome == null || mushroomDome == null) {
+			helper.fail("Expected sulfur_caves, sulfur_lakes, swamp, mangrove_swamp, and mushroom_fields in inner spiral");
+			return;
+		}
+
+		// 4. Verify Sulfur Caves dome has sulfur/cinnabar/tuff and spawns Sulfur Cubes!
+		loadDomeCenterArea(spaceLevel, sulfurCaveDome, 1);
+		int sulfurBlocks = countBlocksInDome(spaceLevel, sulfurCaveDome, 14, st ->
+			st.is(Blocks.SULFUR) || st.is(Blocks.CINNABAR) || st.is(Blocks.POTENT_SULFUR));
+		if (sulfurBlocks < 20) {
+			helper.fail("Expected sulfur/cinnabar/potent_sulfur blocks in sulfur_caves dome, got " + sulfurBlocks);
+			return;
+		}
+		BiomeDomeBuilder.populateDomeMobs(spaceLevel, sulfurCaveDome);
+		var scBox = new net.minecraft.world.phys.AABB(
+			sulfurCaveDome.cx() - sulfurCaveDome.radius(), sulfurCaveDome.cy() - sulfurCaveDome.radius(), sulfurCaveDome.cz() - sulfurCaveDome.radius(),
+			sulfurCaveDome.cx() + sulfurCaveDome.radius(), sulfurCaveDome.cy() + sulfurCaveDome.radius(), sulfurCaveDome.cz() + sulfurCaveDome.radius()
+		);
+		int sulfurCaveCubes = spaceLevel.getEntitiesOfClass(
+			net.minecraft.world.entity.monster.cubemob.SulfurCube.class, scBox, net.minecraft.world.entity.monster.cubemob.SulfurCube::isAlive
+		).size();
+		if (sulfurCaveCubes == 0) {
+			helper.fail("Expected Sulfur Cubes spawned inside sulfur_caves dome");
+			return;
+		}
+
+		// 5. Verify rare surface Sulfur Lakes dome is bright (space_light_15) and spawns Sulfur Cubes!
+		loadDomeCenterArea(spaceLevel, sulfurLakeDome, 1);
+		int lakeLight15 = countBlocksInDome(spaceLevel, sulfurLakeDome, 14, st -> st.is(ModBlocks.SPACE_LIGHT_15));
+		if (lakeLight15 == 0) {
+			helper.fail("Expected space_light_15 inside surface sulfur_lakes dome");
+			return;
+		}
+		BiomeDomeBuilder.populateDomeMobs(spaceLevel, sulfurLakeDome);
+		var slBox = new net.minecraft.world.phys.AABB(
+			sulfurLakeDome.cx() - sulfurLakeDome.radius(), sulfurLakeDome.cy() - sulfurLakeDome.radius(), sulfurLakeDome.cz() - sulfurLakeDome.radius(),
+			sulfurLakeDome.cx() + sulfurLakeDome.radius(), sulfurLakeDome.cy() + sulfurLakeDome.radius(), sulfurLakeDome.cz() + sulfurLakeDome.radius()
+		);
+		int sulfurLakeCubes = spaceLevel.getEntitiesOfClass(
+			net.minecraft.world.entity.monster.cubemob.SulfurCube.class, slBox, net.minecraft.world.entity.monster.cubemob.SulfurCube::isAlive
+		).size();
+		if (sulfurLakeCubes == 0) {
+			helper.fail("Expected Sulfur Cubes spawned inside rare sulfur_lakes dome");
+			return;
+		}
+
+		// 6. Verify BOTH Swamp AND Mangrove Swamp spawn Slimes even under bright level 15 lighting!
+		for (BiomeDomeBuilder.DomeSpec sw : new BiomeDomeBuilder.DomeSpec[]{swampDome, mangroveDome}) {
+			loadDomeCenterArea(spaceLevel, sw, 1);
+			BiomeDomeBuilder.populateDomeMobs(spaceLevel, sw);
+			var swBox = new net.minecraft.world.phys.AABB(
+				sw.cx() - sw.radius(), sw.cy() - sw.radius(), sw.cz() - sw.radius(),
+				sw.cx() + sw.radius(), sw.cy() + sw.radius(), sw.cz() + sw.radius()
+			);
+			int slimes = spaceLevel.getEntitiesOfClass(
+				net.minecraft.world.entity.monster.cubemob.Slime.class, swBox, net.minecraft.world.entity.monster.cubemob.Slime::isAlive
+			).size();
+			if (slimes == 0) {
+				helper.fail("Expected Slimes spawned inside swamp sphere " + sw.biomeId());
+				return;
+			}
+		}
+
+		// 7. Verify Mushroom Fields dome has BOTH small 1-block mushrooms AND giant structural mushrooms!
+		loadDomeCenterArea(spaceLevel, mushroomDome, 1);
+		int smallMushrooms = countBlocksInDome(spaceLevel, mushroomDome, 16, st -> st.is(Blocks.RED_MUSHROOM) || st.is(Blocks.BROWN_MUSHROOM));
+		int bigMushrooms = countBlocksInDome(spaceLevel, mushroomDome, 18, st -> st.is(Blocks.RED_MUSHROOM_BLOCK) || st.is(Blocks.BROWN_MUSHROOM_BLOCK));
+		if (smallMushrooms < 3 || bigMushrooms == 0) {
+			helper.fail("Expected both small and giant mushrooms in mushroom_fields dome, got small=" + smallMushrooms + " big=" + bigMushrooms);
+			return;
+		}
+
+		helper.succeed();
+	}
+
 	private static void loadDomeCenterArea(final ServerLevel level, final BiomeDomeBuilder.DomeSpec dome, final int chunkRadius) {
 		int ccx = dome.cx() >> 4;
 		int ccz = dome.cz() >> 4;

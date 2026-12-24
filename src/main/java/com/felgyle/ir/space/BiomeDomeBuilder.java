@@ -85,7 +85,7 @@ public final class BiomeDomeBuilder {
 		PLAINS, MEADOW, SUNFLOWER, FOREST, FLOWER_FOREST, BIRCH, DARK_FOREST, PALE_GARDEN, CHERRY,
 		TAIGA, OLD_TAIGA, SNOWY_TAIGA, JUNGLE, BAMBOO_JUNGLE, SAVANNA, DESERT, BADLANDS,
 		SWAMP, MANGROVE, MUSHROOM, SNOWY_PLAINS, ICE_SPIKES, PEAKS, STONY_SHORE, BEACH, RIVER,
-		FROZEN_RIVER, OCEAN, WARM_OCEAN, FROZEN_OCEAN, LUSH_CAVES, DRIPSTONE_CAVES, DEEP_DARK,
+		FROZEN_RIVER, OCEAN, WARM_OCEAN, FROZEN_OCEAN, LUSH_CAVES, DRIPSTONE_CAVES, DEEP_DARK, SULFUR_CAVES, SULFUR_LAKES,
 		NETHER_WASTES, CRIMSON, WARPED, SOUL_VALLEY, BASALT_DELTAS, END
 	}
 
@@ -326,7 +326,7 @@ public final class BiomeDomeBuilder {
 
 	private static boolean prefersShowcaseFamily(final Family f) {
 		return switch (f) {
-			case OCEAN, WARM_OCEAN, FROZEN_OCEAN, LUSH_CAVES, DRIPSTONE_CAVES, DEEP_DARK,
+			case OCEAN, WARM_OCEAN, FROZEN_OCEAN, LUSH_CAVES, DRIPSTONE_CAVES, DEEP_DARK, SULFUR_CAVES, SULFUR_LAKES,
 				JUNGLE, BAMBOO_JUNGLE, DARK_FOREST, PALE_GARDEN, CHERRY, OLD_TAIGA,
 				BADLANDS, ICE_SPIKES, PEAKS, MANGROVE, MUSHROOM, CRIMSON, WARPED, SOUL_VALLEY, BASALT_DELTAS -> true;
 			default -> false;
@@ -427,11 +427,20 @@ public final class BiomeDomeBuilder {
 
 	public static boolean isCaveBiome(final Identifier id) {
 		String p = id.getPath().toLowerCase(Locale.ROOT);
-		return p.contains("lush_cave") || p.contains("dripstone") || p.contains("deep_dark") || p.contains("cave");
+		return p.contains("lush_cave") || p.contains("dripstone") || p.contains("deep_dark") || p.contains("sulfur_cave") || p.contains("cave");
 	}
 
 	public static boolean isCaveFamily(final Family f) {
-		return f == Family.LUSH_CAVES || f == Family.DRIPSTONE_CAVES || f == Family.DEEP_DARK;
+		return f == Family.LUSH_CAVES || f == Family.DRIPSTONE_CAVES || f == Family.DEEP_DARK || f == Family.SULFUR_CAVES;
+	}
+
+	public static boolean isSulfurBiome(final Identifier id) {
+		String p = id.getPath().toLowerCase(Locale.ROOT);
+		return p.contains("sulfur");
+	}
+
+	public static boolean isSulfurFamily(final Family f) {
+		return f == Family.SULFUR_CAVES || f == Family.SULFUR_LAKES;
 	}
 
 	public static boolean isOceanFamily(final Family f) {
@@ -464,7 +473,30 @@ public final class BiomeDomeBuilder {
 			return MobSpawnSettings.EMPTY_MOB_LIST;
 		}
 		WeightedList<MobSpawnSettings.SpawnerData> list = settings.getMobsToSpawn(category);
-		return list != null ? list : MobSpawnSettings.EMPTY_MOB_LIST;
+		if (list == null || list.isEmpty()) {
+			return MobSpawnSettings.EMPTY_MOB_LIST;
+		}
+		// Hard guard: Sulfur Cubes may ONLY ever spawn inside Sulfur Caves / Sulfur Lakes biomes!
+		Identifier biomeId = biome.unwrapKey().map(ResourceKey::identifier).orElse(null);
+		if (biomeId == null || !isSulfurBiome(biomeId)) {
+			boolean hasSulfurCube = false;
+			for (Weighted<MobSpawnSettings.SpawnerData> w : list.unwrap()) {
+				if (w.value().type() == EntityTypes.SULFUR_CUBE) {
+					hasSulfurCube = true;
+					break;
+				}
+			}
+			if (hasSulfurCube) {
+				List<Weighted<MobSpawnSettings.SpawnerData>> filtered = new ArrayList<>();
+				for (Weighted<MobSpawnSettings.SpawnerData> w : list.unwrap()) {
+					if (w.value().type() != EntityTypes.SULFUR_CUBE) {
+						filtered.add(w);
+					}
+				}
+				return filtered.isEmpty() ? MobSpawnSettings.EMPTY_MOB_LIST : WeightedList.of(filtered);
+			}
+		}
+		return list;
 	}
 
 	public static Family classify(final Identifier id, final Biome biome) {
@@ -501,6 +533,8 @@ public final class BiomeDomeBuilder {
 		if (p.contains("lush_cave")) return Family.LUSH_CAVES;
 		if (p.contains("dripstone")) return Family.DRIPSTONE_CAVES;
 		if (p.contains("deep_dark") || p.contains("sculk")) return Family.DEEP_DARK;
+		if (p.contains("sulfur_lake")) return Family.SULFUR_LAKES;
+		if (p.contains("sulfur")) return Family.SULFUR_CAVES;
 		if (p.contains("crimson")) return Family.CRIMSON;
 		if (p.contains("warped")) return Family.WARPED;
 		if (p.contains("soul_sand") || p.contains("soul_valley")) return Family.SOUL_VALLEY;
@@ -551,6 +585,8 @@ public final class BiomeDomeBuilder {
 			case LUSH_CAVES -> new SurfaceProfile(Blocks.MOSS_BLOCK, Blocks.CLAY, Blocks.STONE, false, false, false, 5.0F);
 			case DRIPSTONE_CAVES -> new SurfaceProfile(Blocks.DRIPSTONE_BLOCK, Blocks.STONE, Blocks.DEEPSLATE, false, false, false, 5.4F);
 			case DEEP_DARK -> new SurfaceProfile(Blocks.SCULK, Blocks.DEEPSLATE, Blocks.COBBLED_DEEPSLATE, false, false, false, 5.0F);
+			case SULFUR_CAVES -> new SurfaceProfile(Blocks.SULFUR, Blocks.CINNABAR, Blocks.TUFF, true, false, false, 5.4F);
+			case SULFUR_LAKES -> new SurfaceProfile(Blocks.SULFUR, Blocks.CINNABAR, Blocks.TUFF, true, false, false, 4.6F);
 			case NETHER_WASTES -> new SurfaceProfile(Blocks.NETHERRACK, Blocks.NETHERRACK, Blocks.NETHERRACK, false, false, true, 7.0F);
 			case CRIMSON -> new SurfaceProfile(Blocks.CRIMSON_NYLIUM, Blocks.NETHERRACK, Blocks.NETHERRACK, false, false, false, 6.6F);
 			case WARPED -> new SurfaceProfile(Blocks.WARPED_NYLIUM, Blocks.NETHERRACK, Blocks.NETHERRACK, false, false, false, 6.6F);
@@ -646,8 +682,8 @@ public final class BiomeDomeBuilder {
 			float terrace = Math.round((basin * 6.5F + detail * 2.5F) * 0.8F) * 1.25F;
 			float crag = Math.max(0.0F, ridge) * (dome.showcase() ? 7.5F : 4.8F) * edgeFade;
 			raw = -3.8F + terrace * edgeFade + crag + micro * 2.2F;
-		} else if (dome.family() == Family.SWAMP || dome.family() == Family.MANGROVE) {
-			// Meandering shallow lagoons & elevated mossy islands right around water level
+		} else if (dome.family() == Family.SWAMP || dome.family() == Family.MANGROVE || dome.family() == Family.SULFUR_LAKES) {
+			// Meandering shallow lagoons / sulfur lakes & elevated islands right around water level
 			raw = -1.8F + (cont * 0.55F + detail * 0.45F) * prof.reliefAmp() * scaleBoost * edgeFade;
 		} else if (dome.family() == Family.BEACH || dome.family() == Family.STONY_SHORE) {
 			float slope = (float) (dx / r) * (dome.showcase() ? 8.0F : 4.5F);
@@ -846,7 +882,10 @@ public final class BiomeDomeBuilder {
 							}
 						} else if (y == surfY) {
 							if (useWater && y < waterLevel) {
-								if (dome.family() == Family.MANGROVE || dome.family() == Family.SWAMP) {
+								if (dome.family() == Family.SULFUR_LAKES) {
+									mat = Blocks.POTENT_SULFUR.defaultBlockState()
+										.setValue(net.minecraft.world.level.block.PotentSulfurBlock.STATE, net.minecraft.world.level.block.state.properties.PotentSulfurState.WET);
+								} else if (dome.family() == Family.MANGROVE || dome.family() == Family.SWAMP) {
 									mat = Blocks.MUD.defaultBlockState();
 								} else if (dome.family() == Family.WARM_OCEAN) {
 									mat = Blocks.SAND.defaultBlockState();
@@ -922,8 +961,11 @@ public final class BiomeDomeBuilder {
 	}
 
 	/**
-	 * Carved, genuinely dark 3D underground cave sphere driven by real WorldCarvers,
-	 * MC 3D cave noise (cave_cheese / spaghetti_3d / cave_entrance), and real Aquifer fluid logic.
+	 * Carved, genuinely dark 3D underground cave sphere with 3 distinct architectural archetypes:
+	 * - 0: Grand Cavern (vaulted hall with natural pillars & recessed lower basin)
+	 * - 1: Spaghetti Tunnels (winding multi-level carved tunnel network & side chambers)
+	 * - 2: Terraced Karst / Canyon Vault (stepped ledges, central chasm & vaulted ceiling)
+	 * Supports all 4 MC 26.3 cave biomes: LUSH_CAVES, DRIPSTONE_CAVES, DEEP_DARK, and SULFUR_CAVES.
 	 */
 	private static void buildCarvedCaveDomeTerrain(
 		final ChunkAccess chunk,
@@ -952,22 +994,29 @@ public final class BiomeDomeBuilder {
 		BlockState rock = switch (dome.family()) {
 			case DRIPSTONE_CAVES -> Blocks.DRIPSTONE_BLOCK.defaultBlockState();
 			case DEEP_DARK -> Blocks.DEEPSLATE.defaultBlockState();
+			case SULFUR_CAVES -> Blocks.TUFF.defaultBlockState();
 			default -> Blocks.STONE.defaultBlockState();
 		};
 		BlockState secondaryRock = switch (dome.family()) {
 			case DRIPSTONE_CAVES -> Blocks.STONE.defaultBlockState();
 			case DEEP_DARK -> Blocks.COBBLED_DEEPSLATE.defaultBlockState();
 			case LUSH_CAVES -> Blocks.CLAY.defaultBlockState();
+			case SULFUR_CAVES -> Blocks.CINNABAR.defaultBlockState();
 			default -> Blocks.DEEPSLATE.defaultBlockState();
 		};
 		BlockState accent = switch (dome.family()) {
 			case LUSH_CAVES -> Blocks.MOSS_BLOCK.defaultBlockState();
 			case DEEP_DARK -> Blocks.SCULK.defaultBlockState();
+			case SULFUR_CAVES -> Blocks.SULFUR.defaultBlockState();
 			default -> Blocks.DRIPSTONE_BLOCK.defaultBlockState();
 		};
+		BlockState wetSulfur = Blocks.POTENT_SULFUR.defaultBlockState()
+			.setValue(net.minecraft.world.level.block.PotentSulfurBlock.STATE, net.minecraft.world.level.block.state.properties.PotentSulfurState.WET);
 
-		int aquiferLevel = dome.waterLevel();
+		int archetype = Math.floorMod((int) (mix(dome.rngSeed() ^ 0xCA7E4A11L) >>> 16), 3);
 		boolean lushAquifers = dome.family() == Family.LUSH_CAVES;
+		boolean sulfurAquifers = dome.family() == Family.SULFUR_CAVES;
+		int poolSurfaceY = cy - Math.round(r * 0.36F);
 
 		for (int x = x0; x <= x1; x++) {
 			int dx = x - cx;
@@ -979,6 +1028,8 @@ public final class BiomeDomeBuilder {
 				if (hSq > rSq) {
 					continue;
 				}
+				double theta = ((mix(dome.rngSeed() ^ 0xC4F3821L) >>> 16) & 0xFFFF) * (Math.PI * 2.0D / 65536.0D);
+				double across = -dx * Math.sin(theta) + dz * Math.cos(theta);
 				for (int y = y0; y <= y1; y++) {
 					int dy = y - cy;
 					double dSq = hSq + (double) dy * dy;
@@ -998,39 +1049,62 @@ public final class BiomeDomeBuilder {
 					float spaghetti = ctx != null ? ctx.sampleSpaghetti3D(x, y, z) : 1.0F;
 					boolean carverCut = carveGrid != null && carveGrid.isCarved(lx, y, lz);
 
-					// Solid bottom floor + vaulted rocky ceiling (blocks skylight so monsters naturally spawn!)
-					// with cavernous carved middle and open side viewing arches.
-					double density = cheese * 0.72D;
-					if (yn < -0.40D) {
-						density += (-0.40D - yn) * 1.95D;
-					} else if (yn > 0.48D) {
-						density += (yn - 0.48D) * 1.45D;
-					} else if (Math.abs(yn) < 0.25D && distNorm > 0.72D) {
-						density -= 0.24D;
+					// Organic spherical rocky rim + 3 distinct cave architectures (no flat cut pancakes!)
+					double shellBias = Math.max(0.0D, distNorm - 0.72D) * 1.45D;
+					double density = cheese * 0.65D + shellBias;
+					if (archetype == 0) {
+						// Grand Cavern: wide vaulted chamber inside with floor & arched roof + natural pillars
+						double chamberOpen = 0.42D * Math.max(0.0D, 1.0D - distNorm * 1.15D);
+						density -= chamberOpen;
+						if (yn < -0.34D) density += (-0.34D - yn) * 1.90D;
+						if (yn > 0.36D) density += (yn - 0.36D) * 1.65D;
+					} else if (archetype == 1) {
+						// Spaghetti Tunnels: denser rock carved by winding multi-level tunnels & pocket caves
+						density += 0.24D;
+						if (yn < -0.45D) density += (-0.45D - yn) * 1.85D;
+						if (yn > 0.45D) density += (yn - 0.45D) * 1.60D;
+					} else {
+						// Terraced Karst / Canyon Vault: stepped rock terraces & winding central rift
+						double canyon = Math.abs(across - Math.sin((dx * 0.09D) + (dz * 0.07D)) * 5.0D) / Math.max(4.5D, r * 0.22D);
+						density += (canyon < 1.0D ? -0.42D * (1.0D - canyon) : 0.16D);
+						if (yn < -0.38D) density += (-0.38D - yn) * 1.85D;
+						if (yn > 0.42D) density += (yn - 0.42D) * 1.55D;
 					}
 
-					boolean solid = density > 0.06D && !carverCut && spaghetti > 0.075F;
-					// Always retain an opaque roof cap near top of cave sphere so skylight stays blocked inside!
-					if (yn > 0.72D && insideInterior(dome, x, y, z, 1.5D)) {
+					boolean solid = density > 0.08D && !carverCut && spaghetti > (archetype == 1 ? 0.095F : 0.068F);
+					// Retain a thick organic dark roof vault near the top so cave stays genuinely dark inside!
+					if (yn > 0.60D + cheese * 0.12D) {
+						solid = true;
+					}
+					// Keep solid rock floor foundation at very bottom
+					if (yn < -0.76D) {
 						solid = true;
 					}
 
 					if (solid) {
 						BlockState mat = rock;
 						if (dome.family() == Family.LUSH_CAVES) {
-							if (yn < -0.20D && y <= aquiferLevel + 1) {
-								mat = secondaryRock; // Clay beds beneath lush cave aquifer pools (for Axolotls!)
-							} else if (cheese > 0.22F || yn > 0.25D) {
+							if (yn < -0.22D && y <= poolSurfaceY + 1) {
+								mat = secondaryRock; // Clay under lush cave pools
+							} else if (cheese > 0.16F || yn > 0.22D) {
 								mat = accent;
 							}
 						} else if (dome.family() == Family.DEEP_DARK) {
-							mat = (yn < -0.18D && cheese > 0.08F) ? accent : (yn < -0.35D ? secondaryRock : rock);
+							mat = (yn < -0.15D && cheese > 0.04F) ? accent : (yn < -0.35D ? secondaryRock : rock);
 						} else if (dome.family() == Family.DRIPSTONE_CAVES) {
-							mat = cheese > 0.25F ? accent : secondaryRock;
+							mat = cheese > 0.22F ? accent : secondaryRock;
+						} else if (dome.family() == Family.SULFUR_CAVES) {
+							if (y <= poolSurfaceY && distNorm < 0.72D && cheese < 0.10F) {
+								mat = wetSulfur; // Active bubbling wet potent_sulfur beneath sulfur pools
+							} else if (cheese > 0.18F) {
+								mat = accent; // Bright yellow sulfur bands
+							} else if (cheese < -0.12F) {
+								mat = secondaryRock; // Rich crimson cinnabar bands
+							}
 						}
 						chunk.setBlockState(cursor.set(x, y, z), mat, 0);
 					} else {
-						BlockState fill = resolveAquiferFluid(ctx, dome, x, y, z, false, lushAquifers);
+						BlockState fill = resolveAquiferFluid(ctx, dome, x, y, z, false, lushAquifers || sulfurAquifers);
 						chunk.setBlockState(cursor.set(x, y, z), fill, 0);
 					}
 				}
@@ -1402,6 +1476,16 @@ public final class BiomeDomeBuilder {
 		// 2c. Basalt Deltas: ensure towering stepped basalt columns/peaks & magma-lava deltas are prominent inside the sphere!
 		if (dome.family() == Family.BASALT_DELTAS) {
 			ensureBasaltDeltasFeaturesInsideSphere(bounded, generator, dome, pfRegistry, minX, maxX, minZ, maxZ, random, decorationSeed);
+		}
+
+		// 2c2. Mushroom Fields: slightly boost both small 1-block mushrooms AND large structural giant mushrooms!
+		if (dome.family() == Family.MUSHROOM) {
+			ensureMushroomFeaturesInsideSphere(bounded, generator, dome, pfRegistry, minX, maxX, minZ, maxZ, random, decorationSeed);
+		}
+
+		// 2c3. Sulfur Caves & rare surface Sulfur Lakes: authentic sulfur spikes & wet bubbling potent sulfur beds!
+		if (isSulfurFamily(dome.family())) {
+			ensureSulfurFeaturesInsideSphere(bounded, generator, dome, pfRegistry, minX, maxX, minZ, maxZ, random, decorationSeed);
 		}
 
 		// 2d. End biomes: ensure authentic Chorus Plants & Chorus Flowers grow across End biome spheres!
@@ -1900,6 +1984,126 @@ public final class BiomeDomeBuilder {
 		}
 	}
 
+	private static void ensureMushroomFeaturesInsideSphere(
+		final DomeBoundedWorldGenLevel bounded,
+		final ChunkGenerator generator,
+		final DomeSpec dome,
+		final Registry<PlacedFeature> pfRegistry,
+		final int minX, final int maxX,
+		final int minZ, final int maxZ,
+		final WorldgenRandom random,
+		final long decorationSeed
+	) {
+		PlacedFeature hugeRed = pfRegistry.getValue(Identifier.withDefaultNamespace("huge_red_mushroom"));
+		PlacedFeature hugeBrown = pfRegistry.getValue(Identifier.withDefaultNamespace("huge_brown_mushroom"));
+		List<BlockPos> myceliumSpots = new ArrayList<>();
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		for (int x = minX + 1; x <= maxX - 1; x += 2) {
+			for (int z = minZ + 1; z <= maxZ - 1; z += 2) {
+				int topY = bounded.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+				if (topY <= bounded.getMinY() + 2 || topY >= dome.cy() + dome.radius() - 4) {
+					continue;
+				}
+				cursor.set(x, topY, z);
+				if (!bounded.isInsideWritableInterior(cursor)) {
+					continue;
+				}
+				if (bounded.getBlockState(cursor).isAir() && bounded.getBlockState(cursor.below()).is(Blocks.MYCELIUM)) {
+					myceliumSpots.add(cursor.immutable());
+				}
+			}
+		}
+		if (myceliumSpots.isEmpty()) {
+			return;
+		}
+		random.setFeatureSeed(decorationSeed, 653, GenerationStep.Decoration.VEGETAL_DECORATION.ordinal());
+
+		// Slightly more small 1-block red & brown mushrooms scattered naturally on mycelium
+		int smallCount = Math.min(10, myceliumSpots.size());
+		for (int i = 0; i < smallCount; i++) {
+			BlockPos spot = myceliumSpots.get(random.nextInt(myceliumSpots.size()));
+			if (bounded.getBlockState(spot).isAir() && bounded.getBlockState(spot.below()).is(Blocks.MYCELIUM)) {
+				BlockState mush = (random.nextBoolean() ? Blocks.RED_MUSHROOM : Blocks.BROWN_MUSHROOM).defaultBlockState();
+				bounded.setBlock(spot, mush, 2);
+			}
+		}
+
+		// Extra large structural giant mushrooms (with full dome canopy clearance so they NEVER clip glass!)
+		if (hugeRed != null || hugeBrown != null) {
+			int giantTries = dome.showcase() ? 3 : 2;
+			bounded.setTreePlacementProfile(true, Identifier.withDefaultNamespace("huge_red_mushroom"));
+			try {
+				for (int i = 0; i < giantTries; i++) {
+					BlockPos spot = myceliumSpots.get(random.nextInt(myceliumSpots.size()));
+					int safeY = bounded.getHeight(Heightmap.Types.OCEAN_FLOOR, spot.getX(), spot.getZ());
+					if (safeY <= bounded.getMinY() + 2) {
+						continue;
+					}
+					PlacedFeature pf = (random.nextBoolean() && hugeRed != null) ? hugeRed
+						: (hugeBrown != null ? hugeBrown : hugeRed);
+					if (pf != null) {
+						try {
+							pf.feature().value().place(bounded, generator, random, new BlockPos(spot.getX(), safeY, spot.getZ()));
+						} catch (RuntimeException ignored) {
+						}
+					}
+				}
+			} finally {
+				bounded.setTreePlacementProfile(false, null);
+			}
+		}
+	}
+
+	private static void ensureSulfurFeaturesInsideSphere(
+		final DomeBoundedWorldGenLevel bounded,
+		final ChunkGenerator generator,
+		final DomeSpec dome,
+		final Registry<PlacedFeature> pfRegistry,
+		final int minX, final int maxX,
+		final int minZ, final int maxZ,
+		final WorldgenRandom random,
+		final long decorationSeed
+	) {
+		PlacedFeature spikeCluster = pfRegistry.getValue(Identifier.withDefaultNamespace("sulfur_spike_cluster"));
+		PlacedFeature spike = pfRegistry.getValue(Identifier.withDefaultNamespace("sulfur_spike"));
+		List<BlockPos> anchors = new ArrayList<>();
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		int y0 = Math.max(bounded.getMinY() + 3, dome.cy() - dome.radius() + 3);
+		int y1 = Math.min(bounded.getMaxY() - 3, dome.cy() + dome.radius() - 3);
+		for (int x = minX + 1; x <= maxX - 1; x += 2) {
+			for (int z = minZ + 1; z <= maxZ - 1; z += 2) {
+				for (int y = y0; y <= y1; y += 2) {
+					cursor.set(x, y, z);
+					if (!bounded.isInsideWritableInterior(cursor)) {
+						continue;
+					}
+					if (!bounded.getBlockState(cursor).isAir()) {
+						continue;
+					}
+					BlockState below = bounded.getBlockState(cursor.below());
+					if (below.is(Blocks.SULFUR) || below.is(Blocks.CINNABAR) || below.is(Blocks.TUFF)) {
+						anchors.add(cursor.immutable());
+					}
+				}
+			}
+		}
+		if (anchors.isEmpty()) {
+			return;
+		}
+		random.setFeatureSeed(decorationSeed, 677, GenerationStep.Decoration.UNDERGROUND_DECORATION.ordinal());
+		int tries = Math.min(10, anchors.size());
+		for (int i = 0; i < tries; i++) {
+			BlockPos spot = anchors.get(random.nextInt(anchors.size()));
+			PlacedFeature pf = (i % 3 == 0 && spikeCluster != null) ? spikeCluster : spike;
+			if (pf != null) {
+				try {
+					pf.feature().value().place(bounded, generator, random, spot);
+				} catch (RuntimeException ignored) {
+				}
+			}
+		}
+	}
+
 	private static void ensureEndChorusInsideSphere(
 		final DomeBoundedWorldGenLevel bounded,
 		final ChunkGenerator generator,
@@ -2250,12 +2454,9 @@ public final class BiomeDomeBuilder {
 		);
 		int existingMobs = level.getEntitiesOfClass(Mob.class, domeBox, Mob::isAlive).size();
 		int targetTotal = dome.showcase()
-			? (7 + random.nextInt(4))  // 7..10 balanced mobs for grand showcase spheres
-			: (4 + random.nextInt(3)); // 4..6 balanced mobs for standard spheres
+			? (11 + random.nextInt(5)) // 11..15 balanced mobs for grand showcase spheres (+~45% spawn rate)
+			: (6 + random.nextInt(4));  // 6..9 balanced mobs for standard spheres (+~45% spawn rate)
 		int desired = Math.max(0, targetTotal - existingMobs);
-		if (desired == 0) {
-			return 0;
-		}
 
 		int spawned = 0;
 		// Populate structure-native inhabitants (Pillager Outpost -> Pillagers, Swamp Hut -> Witch & Cat!)
@@ -2263,6 +2464,17 @@ public final class BiomeDomeBuilder {
 		// Pale Garden spheres: awaken natural Creaking Hearts and spawn linked Creakings!
 		if (dome.family() == Family.PALE_GARDEN) {
 			spawned += populatePaleGardenCreakings(level, dome, domeBox);
+		}
+		// All Swamp & Mangrove Swamp spheres: guarantee Slimes spawn even under bright level 15 light & new moon!
+		if (dome.family() == Family.SWAMP || dome.family() == Family.MANGROVE || isSwampBiome(dome.biomeId())) {
+			spawned += populateSwampSlimes(level, dome, domeBox);
+		}
+		// Sulfur Caves & rare surface Sulfur Lakes: guarantee Sulfur Cubes!
+		if (isSulfurFamily(dome.family()) || isSulfurBiome(dome.biomeId())) {
+			spawned += populateSulfurCubes(level, dome, domeBox);
+		}
+		if (desired == 0) {
+			return spawned;
 		}
 		int maxTries = desired * 36;
 		int span = Math.max(4, r - 4);
@@ -2327,19 +2539,25 @@ public final class BiomeDomeBuilder {
 			if (chosen == null) {
 				continue;
 			}
+			// Hard guard: Sulfur Cubes may NEVER spawn outside Sulfur Caves / Sulfur Lakes biomes!
+			if (chosen == EntityTypes.SULFUR_CUBE && !isSulfurFamily(dome.family()) && !isSulfurBiome(dome.biomeId())) {
+				continue;
+			}
 
 			// Enforce authentic Minecraft spawn placement & spawn rules (height, light, biome tags, block tags!)
 			boolean isNetherMobInNetherDome = netherOrEnd && chosen.getCategory() == MobCategory.MONSTER;
-			EntitySpawnReason reason = (chosen.getCategory() == MobCategory.MONSTER && !isNetherMobInNetherDome)
+			boolean isSwampSlime = chosen == EntityTypes.SLIME && (dome.family() == Family.SWAMP || dome.family() == Family.MANGROVE || isSwampBiome(dome.biomeId()));
+			boolean isSulfurCubeHere = chosen == EntityTypes.SULFUR_CUBE && (isSulfurFamily(dome.family()) || isSulfurBiome(dome.biomeId()));
+			EntitySpawnReason reason = (chosen.getCategory() == MobCategory.MONSTER && !isNetherMobInNetherDome && !isSwampSlime && !isSulfurCubeHere)
 				? EntitySpawnReason.NATURAL
 				: EntitySpawnReason.CHUNK_GENERATION;
 			if (!SpawnPlacements.isSpawnPositionOk(chosen, level, pos)) {
 				continue;
 			}
-			if (!SpawnPlacements.checkSpawnRules(chosen, level, reason, pos, random)) {
+			if (!isSwampSlime && !isSulfurCubeHere && !SpawnPlacements.checkSpawnRules(chosen, level, reason, pos, random)) {
 				continue;
 			}
-			if (chosen.getCategory() == MobCategory.MONSTER && !isNetherMobInNetherDome && blockLight > monsterLightLimit) {
+			if (chosen.getCategory() == MobCategory.MONSTER && !isNetherMobInNetherDome && !isSwampSlime && !isSulfurCubeHere && blockLight > monsterLightLimit) {
 				continue;
 			}
 
@@ -2494,8 +2712,7 @@ public final class BiomeDomeBuilder {
 						int target = 3 + level.getRandom().nextInt(2); // 3..4 Pillagers
 						int needed = Math.max(0, target - existing);
 						for (int i = 0; i < needed; i++) {
-							BlockPos pos = findSafeSpotInOrNearBox(level, dome, bb, 5);
-							if (pos != null && instantiatePersistentMob(level, EntityTypes.PILLAGER, pos)) {
+							if (trySpawnPersistentNearBox(level, dome, bb, 5, EntityTypes.PILLAGER, false)) {
 								spawned++;
 							}
 						}
@@ -2506,8 +2723,9 @@ public final class BiomeDomeBuilder {
 							net.minecraft.world.entity.monster.Witch::isAlive
 						).size();
 						if (existingWitches == 0) {
-							BlockPos pos = findSafeSpotInOrNearBox(level, dome, bb, 2);
-							if (pos != null && instantiatePersistentMob(level, EntityTypes.WITCH, pos)) {
+							// Try interior of the hut first, then surrounding porch/bank with up to 24 safe candidates!
+							if (trySpawnPersistentNearBox(level, dome, bb, 0, EntityTypes.WITCH, true)
+								|| trySpawnPersistentNearBox(level, dome, bb, 4, EntityTypes.WITCH, true)) {
 								spawned++;
 							}
 						}
@@ -2517,8 +2735,7 @@ public final class BiomeDomeBuilder {
 							net.minecraft.world.entity.animal.feline.Cat::isAlive
 						).size();
 						if (existingCats == 0) {
-							BlockPos pos = findSafeSpotInOrNearBox(level, dome, bb, 2);
-							if (pos != null && instantiatePersistentMob(level, EntityTypes.CAT, pos)) {
+							if (trySpawnPersistentNearBox(level, dome, bb, 2, EntityTypes.CAT, false)) {
 								spawned++;
 							}
 						}
@@ -2529,11 +2746,29 @@ public final class BiomeDomeBuilder {
 		return spawned;
 	}
 
+	private static boolean trySpawnPersistentNearBox(
+		final ServerLevel level,
+		final DomeSpec dome,
+		final BoundingBox bb,
+		final int padXZ,
+		final EntityType<?> type,
+		final boolean checkExtraHeadroom
+	) {
+		for (int attempt = 0; attempt < 24; attempt++) {
+			BlockPos pos = findSafeSpotInOrNearBox(level, dome, bb, padXZ, checkExtraHeadroom);
+			if (pos != null && instantiatePersistentMob(level, type, pos)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private static @Nullable BlockPos findSafeSpotInOrNearBox(
 		final ServerLevel level,
 		final DomeSpec dome,
 		final BoundingBox bb,
-		final int padXZ
+		final int padXZ,
+		final boolean checkExtraHeadroom
 	) {
 		RandomSource random = level.getRandom();
 		int x0 = bb.minX() - padXZ;
@@ -2541,25 +2776,30 @@ public final class BiomeDomeBuilder {
 		int z0 = bb.minZ() - padXZ;
 		int z1 = bb.maxZ() + padXZ;
 		int y0 = Math.max(level.getMinY() + 3, bb.minY() - 2);
-		int y1 = Math.min(level.getMaxY() - 3, bb.maxY() + 1);
+		int y1 = Math.min(level.getMaxY() - 3, bb.maxY() + 2);
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
-		for (int attempt = 0; attempt < 48; attempt++) {
+		for (int attempt = 0; attempt < 36; attempt++) {
 			int x = x0 + random.nextInt(Math.max(1, x1 - x0 + 1));
 			int z = z0 + random.nextInt(Math.max(1, z1 - z0 + 1));
 			if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) {
 				continue;
 			}
 			for (int y = y0; y <= y1; y++) {
-				if (!insideInterior(dome, x, y, z, 2.5D)) {
+				if (!insideInterior(dome, x, y, z, 2.0D)) {
 					continue;
 				}
 				cursor.set(x, y, z);
 				BlockState cur = level.getBlockState(cursor);
 				BlockState above = level.getBlockState(cursor.above());
 				BlockState below = level.getBlockState(cursor.below());
-				if (isAirOrSpaceLight(cur) && isAirOrSpaceLight(above)
-					&& !below.isAir() && !SpaceLightBlock.isSpaceLightState(below)
+				if (!isAirOrSpaceLight(cur) || !isAirOrSpaceLight(above)) {
+					continue;
+				}
+				if (checkExtraHeadroom && !cur.getCollisionShape(level, cursor).isEmpty()) {
+					continue;
+				}
+				if (!below.isAir() && !SpaceLightBlock.isSpaceLightState(below)
 					&& !below.is(Blocks.GLASS) && below.getFluidState().isEmpty()
 					&& !below.getCollisionShape(level, cursor.below()).isEmpty()) {
 					return cursor.immutable();
@@ -2567,6 +2807,109 @@ public final class BiomeDomeBuilder {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Guarantees natural Slime spawning in ALL swamp & mangrove swamp spheres (even with bright level 15 light
+	 * or new moon phase where vanilla SURFACE_SLIME_SPAWN_CHANCE is 0).
+	 */
+	private static int populateSwampSlimes(
+		final ServerLevel level,
+		final DomeSpec dome,
+		final net.minecraft.world.phys.AABB domeBox
+	) {
+		int existing = level.getEntitiesOfClass(
+			net.minecraft.world.entity.monster.cubemob.Slime.class,
+			domeBox,
+			net.minecraft.world.entity.monster.cubemob.Slime::isAlive
+		).size();
+		int target = dome.showcase() ? (3 + level.getRandom().nextInt(2)) : (2 + level.getRandom().nextInt(2));
+		int needed = Math.max(0, target - existing);
+		if (needed == 0) {
+			return 0;
+		}
+		RandomSource random = level.getRandom();
+		int span = Math.max(4, dome.radius() - 5);
+		int botY = Math.max(level.getMinY() + 3, dome.cy() - dome.radius() + 3);
+		int topY = Math.min(level.getMaxY() - 3, dome.cy() + dome.radius() - 3);
+		int spawned = 0;
+
+		for (int attempt = 0; attempt < needed * 28 && spawned < needed; attempt++) {
+			int x = dome.cx() + random.nextInt(span * 2 + 1) - span;
+			int z = dome.cz() + random.nextInt(span * 2 + 1) - span;
+			if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) {
+				continue;
+			}
+			int y = findCandidateSpawnY(level, dome, x, z, botY, topY, random);
+			if (y == Integer.MIN_VALUE) {
+				continue;
+			}
+			BlockPos pos = new BlockPos(x, y, z);
+			if (!level.getFluidState(pos).isEmpty()) {
+				continue;
+			}
+			var slime = EntityTypes.SLIME.create(level, EntitySpawnReason.CHUNK_GENERATION);
+			if (slime == null) {
+				continue;
+			}
+			slime.setSize(1 + random.nextInt(2), true);
+			slime.setPos(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
+			slime.setYRot(random.nextFloat() * 360.0F);
+			if (!slime.checkSpawnObstruction(level)) {
+				slime.discard();
+				continue;
+			}
+			slime.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.CHUNK_GENERATION, null);
+			if (level.addFreshEntity(slime)) {
+				spawned++;
+			}
+		}
+		return spawned;
+	}
+
+	/**
+	 * Guarantees natural Sulfur Cube spawning inside Sulfur Caves & rare surface Sulfur Lakes spheres.
+	 */
+	private static int populateSulfurCubes(
+		final ServerLevel level,
+		final DomeSpec dome,
+		final net.minecraft.world.phys.AABB domeBox
+	) {
+		int existing = level.getEntitiesOfClass(
+			net.minecraft.world.entity.monster.cubemob.SulfurCube.class,
+			domeBox,
+			net.minecraft.world.entity.monster.cubemob.SulfurCube::isAlive
+		).size();
+		int target = dome.showcase() ? (3 + level.getRandom().nextInt(2)) : (2 + level.getRandom().nextInt(2));
+		int needed = Math.max(0, target - existing);
+		if (needed == 0) {
+			return 0;
+		}
+		RandomSource random = level.getRandom();
+		int span = Math.max(4, dome.radius() - 5);
+		int botY = Math.max(level.getMinY() + 3, dome.cy() - dome.radius() + 3);
+		int topY = Math.min(level.getMaxY() - 3, dome.cy() + dome.radius() - 3);
+		int spawned = 0;
+
+		for (int attempt = 0; attempt < needed * 28 && spawned < needed; attempt++) {
+			int x = dome.cx() + random.nextInt(span * 2 + 1) - span;
+			int z = dome.cz() + random.nextInt(span * 2 + 1) - span;
+			if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) {
+				continue;
+			}
+			int y = findCandidateSpawnY(level, dome, x, z, botY, topY, random);
+			if (y == Integer.MIN_VALUE) {
+				continue;
+			}
+			BlockPos pos = new BlockPos(x, y, z);
+			if (!level.getFluidState(pos).isEmpty()) {
+				continue;
+			}
+			if (instantiateMob(level, EntityTypes.SULFUR_CUBE, pos)) {
+				spawned++;
+			}
+		}
+		return spawned;
 	}
 
 	private static boolean instantiatePersistentMob(final ServerLevel level, final EntityType<?> type, final BlockPos pos) {

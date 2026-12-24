@@ -39,13 +39,13 @@ public final class SpaceConfig {
 
 	public boolean domeLightingEnabled = true;
 	public int domeLightMaxLevel = 15;
-	public int domeLightMinLevel = 8;
-	public int domeLightSpacing = 6;
-	public int domeLightVerticalSpacing = 6;
+	public int domeLightMinLevel = 15;
+	public int domeLightSpacing = 4;
+	public int domeLightVerticalSpacing = 4;
 	public int domeLightMinHeightOffset = 2;
-	public int domeLightMaxHeightOffset = 14;
-	public int domeLightUnderwaterMaxLevel = 13;
-	public int domeLightUnderwaterMinLevel = 6;
+	public int domeLightMaxHeightOffset = 28;
+	public int domeLightUnderwaterMaxLevel = 15;
+	public int domeLightUnderwaterMinLevel = 15;
 
 	public boolean enableBiomeCarvers = true;
 	public boolean enableUndergroundCavesInLargeDomes = true;
