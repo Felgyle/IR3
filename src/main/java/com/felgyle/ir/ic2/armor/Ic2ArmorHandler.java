@@ -65,6 +65,13 @@ public final class Ic2ArmorHandler {
 		});
 	}
 
+	public static void clearAll() {
+		INPUTS.clear();
+		STATIC_WALK_DIST.clear();
+		LAST_POS.clear();
+		JETPACK_SOUND_COOLDOWN.clear();
+	}
+
 	public static void updateInput(final UUID playerId, final boolean jump, final boolean boost, final boolean forward) {
 		INPUTS.put(playerId, new PlayerInput(jump, boost, forward));
 	}

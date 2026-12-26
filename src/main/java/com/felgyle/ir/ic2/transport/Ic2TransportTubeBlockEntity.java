@@ -138,6 +138,10 @@ public class Ic2TransportTubeBlockEntity extends BaseContainerBlockEntity {
 		super.setRemoved();
 	}
 
+	public static void clearAllChannels() {
+		TELEPORT_CHANNELS.clear();
+	}
+
 	public boolean matchesFilter(final ItemStack stack) {
 		boolean anyFilter = false;
 		boolean matched = false;

@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/cube",
   "textures": {
-    "particle": "ir:block/ic2/ev_transformer_north",
+    "particle": "ir:block/ic2/ev_transformer_south",
     "up": "ir:block/ic2/ev_transformer_up",
     "down": "ir:block/ic2/ev_transformer_down",
-    "north": "ir:block/ic2/ev_transformer_north",
-    "south": "ir:block/ic2/ev_transformer_south",
-    "east": "ir:block/ic2/ev_transformer_east",
-    "west": "ir:block/ic2/ev_transformer_west"
+    "north": "ir:block/ic2/ev_transformer_south",
+    "south": "ir:block/ic2/ev_transformer_north",
+    "east": "ir:block/ic2/ev_transformer_west",
+    "west": "ir:block/ic2/ev_transformer_east"
   }
 }

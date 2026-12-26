@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/cube",
   "textures": {
-    "particle": "ir:block/ic2/wind_turbine_active_north",
+    "particle": "ir:block/ic2/wind_turbine_active_east",
     "up": "ir:block/ic2/wind_turbine_active_up",
     "down": "ir:block/ic2/wind_turbine_active_down",
-    "north": "ir:block/ic2/wind_turbine_active_north",
-    "south": "ir:block/ic2/wind_turbine_active_south",
-    "east": "ir:block/ic2/wind_turbine_active_east",
-    "west": "ir:block/ic2/wind_turbine_active_west"
+    "north": "ir:block/ic2/wind_turbine_active_east",
+    "south": "ir:block/ic2/wind_turbine_active_west",
+    "east": "ir:block/ic2/wind_turbine_active_south",
+    "west": "ir:block/ic2/wind_turbine_active_north"
   }
 }

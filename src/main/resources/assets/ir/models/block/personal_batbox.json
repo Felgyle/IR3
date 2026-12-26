@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/cube",
   "textures": {
-    "particle": "ir:block/ic2/personal_batbox_north",
+    "particle": "ir:block/ic2/personal_batbox_south",
     "up": "ir:block/ic2/personal_batbox_up",
     "down": "ir:block/ic2/personal_batbox_down",
-    "north": "ir:block/ic2/personal_batbox_north",
-    "south": "ir:block/ic2/personal_batbox_south",
-    "east": "ir:block/ic2/personal_batbox_east",
-    "west": "ir:block/ic2/personal_batbox_west"
+    "north": "ir:block/ic2/personal_batbox_south",
+    "south": "ir:block/ic2/personal_batbox_north",
+    "east": "ir:block/ic2/personal_batbox_west",
+    "west": "ir:block/ic2/personal_batbox_east"
   }
 }

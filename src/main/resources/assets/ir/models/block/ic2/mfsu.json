@@ -3,10 +3,10 @@
   "textures": {
     "down": "ir:block/ic2/mfsu_down",
     "up": "ir:block/ic2/mfsu_up",
-    "north": "ir:block/ic2/mfsu_north",
-    "south": "ir:block/ic2/mfsu_south",
-    "east": "ir:block/ic2/mfsu_east",
-    "west": "ir:block/ic2/mfsu_west",
-    "particle": "ir:block/ic2/mfsu_north"
+    "north": "ir:block/ic2/mfsu_south",
+    "south": "ir:block/ic2/mfsu_north",
+    "east": "ir:block/ic2/mfsu_west",
+    "west": "ir:block/ic2/mfsu_east",
+    "particle": "ir:block/ic2/mfsu_south"
   }
 }

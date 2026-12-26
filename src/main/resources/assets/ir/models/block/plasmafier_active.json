@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/cube",
   "textures": {
-    "particle": "ir:block/ic2/plasmafier_active_north",
+    "particle": "ir:block/ic2/plasmafier_active_south",
     "up": "ir:block/ic2/plasmafier_active_up",
     "down": "ir:block/ic2/plasmafier_active_down",
-    "north": "ir:block/ic2/plasmafier_active_north",
-    "south": "ir:block/ic2/plasmafier_active_south",
-    "east": "ir:block/ic2/plasmafier_active_east",
-    "west": "ir:block/ic2/plasmafier_active_west"
+    "north": "ir:block/ic2/plasmafier_active_south",
+    "south": "ir:block/ic2/plasmafier_active_north",
+    "east": "ir:block/ic2/plasmafier_active_west",
+    "west": "ir:block/ic2/plasmafier_active_east"
   }
 }

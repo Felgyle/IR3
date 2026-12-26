@@ -108,7 +108,7 @@ public class Ic2ChunkloaderBlock extends Block implements EntityBlock, IWrenchab
 		}
 
 		public static void serverTick(final Level level, final BlockPos pos, final BlockState state, final Be be) {
-			if (!(level instanceof ServerLevel serverLevel)) {
+			if (!(level instanceof ServerLevel serverLevel) || serverLevel.getServer().isStopped()) {
 				return;
 			}
 			boolean active = be.storedEu >= EU_PER_TICK && !serverLevel.hasNeighborSignal(pos);
@@ -126,9 +126,9 @@ public class Ic2ChunkloaderBlock extends Block implements EntityBlock, IWrenchab
 
 		@Override
 		public void setRemoved() {
-			if (this.level instanceof ServerLevel sl && this.forcing) {
-				this.setForced(sl, false);
-			}
+			// Do NOT call ServerLevel#setChunkForced during chunk unload / server shutdown (can deadlock ChunkMap.close()).
+			// Forced chunks are released explicitly on block destruction, wrench dismantle, or power loss.
+			this.forcing = false;
 			super.setRemoved();
 		}
 

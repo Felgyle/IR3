@@ -72,7 +72,7 @@ public abstract class EffectsInInventoryMixin {
 	private void ir$canSeeEffectsOnLeft(final CallbackInfoReturnable<Boolean> cir) {
 		if (ExpandableInventoryController.shouldShowEffectsOnLeft(this.screen)
 			&& this.screen instanceof ContainerScreenBounds bounds) {
-			cir.setReturnValue((bounds.ir$getLeftPos() - 2) >= 32);
+			cir.setReturnValue(bounds.ir$getLeftPos() >= 32);
 		}
 	}
 
@@ -143,8 +143,8 @@ public abstract class EffectsInInventoryMixin {
 			float inv = 1.0F - q;
 			float eased = 1.0F - inv * inv;
 			int leftEdge = leftPos;
-			int leftAvail = leftEdge - 2;
-			if (leftAvail < 32) {
+			int leftAvail = Math.max(0, leftEdge - 2);
+			if (leftEdge < 32) {
 				return;
 			}
 			int maxWidth = leftAvail >= 120 ? leftAvail - 7 : 32;
@@ -157,7 +157,7 @@ public abstract class EffectsInInventoryMixin {
 					Component name = this.getEffectName(effect);
 					Component duration = MobEffectUtil.formatDuration(effect, 1.0F, tickRate);
 					int cardW = Math.min(maxWidth, Math.max(32 + font.width(name) + 7, 32 + font.width(duration) + 7));
-					int restX = Math.max(2, leftEdge - 2 - cardW);
+					int restX = Math.max(0, leftEdge - 2 - cardW);
 					int drawX = Math.round(Mth.lerp(eased, (float) leftEdge, (float) restX));
 					int renderedW = this.extractBackground(graphics, font, name, duration, drawX, y, effect.isAmbient(), maxWidth);
 					this.extractText(graphics, name, duration, font, drawX, y, renderedW, spacing, safeMouseX, mouseY);

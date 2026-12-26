@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/cube",
   "textures": {
-    "particle": "ir:block/ic2/esu_north",
+    "particle": "ir:block/ic2/esu_south",
     "up": "ir:block/ic2/esu_up",
     "down": "ir:block/ic2/esu_down",
-    "north": "ir:block/ic2/esu_north",
-    "south": "ir:block/ic2/esu_south",
-    "east": "ir:block/ic2/esu_east",
-    "west": "ir:block/ic2/esu_west"
+    "north": "ir:block/ic2/esu_south",
+    "south": "ir:block/ic2/esu_north",
+    "east": "ir:block/ic2/esu_west",
+    "west": "ir:block/ic2/esu_east"
   }
 }

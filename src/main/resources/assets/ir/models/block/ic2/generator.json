@@ -3,10 +3,10 @@
   "textures": {
     "down": "ir:block/ic2/generator_inactive_down",
     "up": "ir:block/ic2/generator_inactive_up",
-    "north": "ir:block/ic2/generator_inactive_north",
-    "south": "ir:block/ic2/generator_inactive_south",
-    "east": "ir:block/ic2/generator_inactive_east",
-    "west": "ir:block/ic2/generator_inactive_west",
-    "particle": "ir:block/ic2/generator_inactive_north"
+    "north": "ir:block/ic2/generator_inactive_south",
+    "south": "ir:block/ic2/generator_inactive_north",
+    "east": "ir:block/ic2/generator_inactive_west",
+    "west": "ir:block/ic2/generator_inactive_east",
+    "particle": "ir:block/ic2/generator_inactive_south"
   }
 }

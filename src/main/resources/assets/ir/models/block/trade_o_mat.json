@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/cube",
   "textures": {
-    "particle": "ir:block/ic2/trade_o_mat_north",
+    "particle": "ir:block/ic2/trade_o_mat_south",
     "up": "ir:block/ic2/trade_o_mat_up",
     "down": "ir:block/ic2/trade_o_mat_down",
-    "north": "ir:block/ic2/trade_o_mat_north",
-    "south": "ir:block/ic2/trade_o_mat_south",
-    "east": "ir:block/ic2/trade_o_mat_east",
-    "west": "ir:block/ic2/trade_o_mat_west"
+    "north": "ir:block/ic2/trade_o_mat_south",
+    "south": "ir:block/ic2/trade_o_mat_north",
+    "east": "ir:block/ic2/trade_o_mat_west",
+    "west": "ir:block/ic2/trade_o_mat_east"
   }
 }

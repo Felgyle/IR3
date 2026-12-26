@@ -13,6 +13,7 @@
 		"FirstPersonHandsAndItemsRendererMixin",
 		"HangingSignEditScreenMixin",
 		"HumanoidModelMixin",
+		"IntegratedServerHaltMixin",
 		"InventoryScreenMixin",
 		"ItemInHandLayerMixin",
 		"KeyboardHandlerMixin",

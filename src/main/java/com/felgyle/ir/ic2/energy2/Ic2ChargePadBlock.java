@@ -18,6 +18,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -33,6 +34,8 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -41,6 +44,7 @@ import org.jspecify.annotations.Nullable;
  */
 public class Ic2ChargePadBlock extends Block implements EntityBlock, IWrenchable {
 	public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
+	private static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 4.0, 16.0);
 
 	public enum PadTier {
 		STATIC("charge_pad_static", EuTier.LV, 40_000, 64),
@@ -76,6 +80,11 @@ public class Ic2ChargePadBlock extends Block implements EntityBlock, IWrenchable
 	@Override
 	protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(ACTIVE);
+	}
+
+	@Override
+	protected VoxelShape getShape(final BlockState state, final BlockGetter level, final BlockPos pos, final CollisionContext context) {
+		return SHAPE;
 	}
 
 	@Override
@@ -124,7 +133,7 @@ public class Ic2ChargePadBlock extends Block implements EntityBlock, IWrenchable
 			PadTier pt = be.getPadTier();
 			boolean charging = false;
 			if (be.storedEu > 0) {
-				AABB padBox = new AABB(pos.getX(), pos.getY() + 0.9, pos.getZ(), pos.getX() + 1.0, pos.getY() + 2.2, pos.getZ() + 1.0);
+				AABB padBox = new AABB(pos.getX(), pos.getY() + 0.15, pos.getZ(), pos.getX() + 1.0, pos.getY() + 1.6, pos.getZ() + 1.0);
 				for (ServerPlayer player : serverLevel.getEntitiesOfClass(ServerPlayer.class, padBox, ServerPlayer::isAlive)) {
 					int budget = Math.min(be.storedEu, pt.rate);
 					int spent = chargePlayer(player, budget, pt.tier.level());

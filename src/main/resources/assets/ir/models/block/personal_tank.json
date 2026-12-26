@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/cube",
   "textures": {
-    "particle": "ir:block/ic2/personal_tank_north",
+    "particle": "ir:block/ic2/personal_tank_south",
     "up": "ir:block/ic2/personal_tank_up",
     "down": "ir:block/ic2/personal_tank_down",
-    "north": "ir:block/ic2/personal_tank_north",
-    "south": "ir:block/ic2/personal_tank_south",
-    "east": "ir:block/ic2/personal_tank_east",
-    "west": "ir:block/ic2/personal_tank_west"
+    "north": "ir:block/ic2/personal_tank_south",
+    "south": "ir:block/ic2/personal_tank_north",
+    "east": "ir:block/ic2/personal_tank_west",
+    "west": "ir:block/ic2/personal_tank_east"
   }
 }

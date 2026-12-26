@@ -547,6 +547,32 @@ public final class Ic2ClassicGameTest {
 			return;
 		}
 
+		// 6. Verify IC2 Classic Guidebook item & recipes + non-full-cube VoxelShapes (Charge Pad, Electric Enchanter, Player Detector, Luminator)
+		for (String recipeId : new String[]{"ic2_guidebook", "ic2_guidebook_tin"}) {
+			var key = ResourceKey.create(Registries.RECIPE, IndustrialReNew.id(recipeId));
+			if (level.getServer().getRecipeManager().byKey(key).isEmpty()) {
+				helper.fail("Expected IC2 Guidebook recipe to be loaded: " + recipeId);
+				return;
+			}
+		}
+		BlockPos shapePos = helper.absolutePos(new BlockPos(4, 2, 4));
+		if (Ic2Blocks.CHARGE_PAD_STATIC.defaultBlockState().getShape(level, shapePos).bounds().maxY > 0.30D) {
+			helper.fail("Charge Pad must use 4px slab VoxelShape");
+			return;
+		}
+		if (Ic2Blocks.ELECTRIC_ENCHANTER.defaultBlockState().getShape(level, shapePos).bounds().maxY > 0.80D) {
+			helper.fail("Electric Enchanter must use 12px enchanting-table VoxelShape");
+			return;
+		}
+		if (Ic2Blocks.PLAYER_DETECTOR.defaultBlockState().getShape(level, shapePos).bounds().maxY > 0.30D) {
+			helper.fail("Player Detector must use sleek 4px sensor VoxelShape");
+			return;
+		}
+		if (Ic2Blocks.LUMINATOR.defaultBlockState().getShape(level, shapePos).bounds().maxY > 0.25D) {
+			helper.fail("Luminator must use 3px panel VoxelShape");
+			return;
+		}
+
 		helper.succeedWhen(() -> {
 			if (!(level.getBlockEntity(pesuPos) instanceof Ic2StorageBlockEntity pesu) || pesu.getStoredEu() <= 0) {
 				helper.fail("Waiting for Steam Reactor -> Steam Turbine -> PESU EU delivery");

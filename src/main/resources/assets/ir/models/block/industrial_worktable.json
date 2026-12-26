@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/cube",
   "textures": {
-    "particle": "ir:block/ic2/industrial_worktable_north",
+    "particle": "ir:block/ic2/industrial_worktable_south",
     "up": "ir:block/ic2/industrial_worktable_up",
     "down": "ir:block/ic2/industrial_worktable_down",
-    "north": "ir:block/ic2/industrial_worktable_north",
-    "south": "ir:block/ic2/industrial_worktable_south",
-    "east": "ir:block/ic2/industrial_worktable_east",
-    "west": "ir:block/ic2/industrial_worktable_west"
+    "north": "ir:block/ic2/industrial_worktable_south",
+    "south": "ir:block/ic2/industrial_worktable_north",
+    "east": "ir:block/ic2/industrial_worktable_west",
+    "west": "ir:block/ic2/industrial_worktable_east"
   }
 }

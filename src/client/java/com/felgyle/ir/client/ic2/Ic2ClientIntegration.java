@@ -1,10 +1,12 @@
 package com.felgyle.ir.client.ic2;
 
 import com.felgyle.ir.ic2.Ic2Menus;
+import com.felgyle.ir.ic2.item.Ic2GuidebookItem;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 
 /**
- * Registers ALL client GUI screens for IC2 Classic Stages 1–8 containers.
+ * Registers ALL client GUI screens for IC2 Classic Stages 1–8 containers and the interactive IC2 Guidebook.
  */
 public final class Ic2ClientIntegration {
 	private Ic2ClientIntegration() {
@@ -31,6 +33,7 @@ public final class Ic2ClientIntegration {
 		for (var menuType : Ic2Menus.ALL_GENERIC_MENUS) {
 			MenuScreens.register(menuType, Ic2GenericMachineScreen::new);
 		}
+		Ic2GuidebookItem.setClientOpenHook(() -> Minecraft.getInstance().gui.setScreen(new Ic2GuidebookScreen()));
 		Ic2ClientInputHandler.initialize();
 	}
 }

@@ -21,6 +21,7 @@ import com.felgyle.ir.ic2.item.ElectricWrenchItem;
 import com.felgyle.ir.ic2.item.EuReaderItem;
 import com.felgyle.ir.ic2.item.FluidCellItem;
 import com.felgyle.ir.ic2.item.FrequencyTransmitterItem;
+import com.felgyle.ir.ic2.item.Ic2GuidebookItem;
 import com.felgyle.ir.ic2.item.InsulationCutterItem;
 import com.felgyle.ir.ic2.item.MiningDrillItem;
 import com.felgyle.ir.ic2.item.MiningLaserItem;
@@ -148,7 +149,9 @@ public final class Ic2Items {
 	public static final Item COLOSSAL_EXTRACTOR = registerBlock("colossal_extractor", Ic2Blocks.COLOSSAL_EXTRACTOR);
 	public static final Item COLOSSAL_RECYCLER = registerBlock("colossal_recycler", Ic2Blocks.COLOSSAL_RECYCLER);
 
-	// Core IC2 Tools
+	// Core IC2 Tools & Guidebook
+	public static final Item IC2_GUIDEBOOK = register("ic2_guidebook", Ic2GuidebookItem::new,
+		new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON));
 	public static final Item TREETAP = register("treetap", TreetapItem::new, new Item.Properties().durability(32));
 	public static final Item WRENCH = register("wrench", WrenchItem::new, new Item.Properties().durability(128));
 	public static final Item INSULATION_CUTTER = register("insulation_cutter", InsulationCutterItem::new, new Item.Properties().durability(64));
@@ -530,6 +533,8 @@ public final class Ic2Items {
 			.icon(() -> new ItemStack(MACERATOR))
 			.title(Component.translatable("itemGroup.ir.ic2_classic"))
 			.displayItems((params, output) -> {
+				// IC2 Classic Guidebook (Wiki)
+				output.accept(IC2_GUIDEBOOK);
 				// Generators (17)
 				output.accept(GENERATOR); output.accept(GEOTHERMAL_GENERATOR); output.accept(THERMAL_GENERATOR);
 				output.accept(SLAG_GENERATOR); output.accept(LIQUID_FUEL_GENERATOR);

@@ -3,10 +3,10 @@
   "textures": {
     "down": "ir:block/ic2/batbox_down",
     "up": "ir:block/ic2/batbox_up",
-    "north": "ir:block/ic2/batbox_north",
-    "south": "ir:block/ic2/batbox_south",
-    "east": "ir:block/ic2/batbox_east",
-    "west": "ir:block/ic2/batbox_west",
-    "particle": "ir:block/ic2/batbox_north"
+    "north": "ir:block/ic2/batbox_south",
+    "south": "ir:block/ic2/batbox_north",
+    "east": "ir:block/ic2/batbox_west",
+    "west": "ir:block/ic2/batbox_east",
+    "particle": "ir:block/ic2/batbox_south"
   }
 }

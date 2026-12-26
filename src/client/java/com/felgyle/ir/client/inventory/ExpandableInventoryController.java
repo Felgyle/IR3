@@ -484,7 +484,7 @@ public final class ExpandableInventoryController {
 		if (!expanded || !(screen instanceof ContainerScreenBounds bounds)) {
 			return false;
 		}
-		if ((bounds.ir$getLeftPos() - 2) < 32) {
+		if (bounds.ir$getLeftPos() < 32) {
 			return false;
 		}
 		if (screen instanceof CreativeModeInventoryScreen creative) {

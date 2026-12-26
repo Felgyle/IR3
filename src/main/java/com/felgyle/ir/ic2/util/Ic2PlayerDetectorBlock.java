@@ -30,6 +30,8 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -38,6 +40,7 @@ import org.jspecify.annotations.Nullable;
  */
 public class Ic2PlayerDetectorBlock extends Block implements EntityBlock, IWrenchable {
 	public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
+	private static final VoxelShape SHAPE = Block.box(3.0, 0.0, 3.0, 13.0, 4.0, 13.0);
 
 	public Ic2PlayerDetectorBlock(final BlockBehaviour.Properties properties) {
 		super(properties);
@@ -47,6 +50,11 @@ public class Ic2PlayerDetectorBlock extends Block implements EntityBlock, IWrenc
 	@Override
 	protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(ACTIVE);
+	}
+
+	@Override
+	protected VoxelShape getShape(final BlockState state, final BlockGetter level, final BlockPos pos, final CollisionContext context) {
+		return SHAPE;
 	}
 
 	@Override

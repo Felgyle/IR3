@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/cube",
   "textures": {
-    "particle": "ir:block/ic2/crop_library_inactive_north",
+    "particle": "ir:block/ic2/crop_library_inactive_east",
     "up": "ir:block/ic2/crop_library_inactive_up",
     "down": "ir:block/ic2/crop_library_inactive_down",
-    "north": "ir:block/ic2/crop_library_inactive_north",
-    "south": "ir:block/ic2/crop_library_inactive_south",
-    "east": "ir:block/ic2/crop_library_inactive_east",
-    "west": "ir:block/ic2/crop_library_inactive_west"
+    "north": "ir:block/ic2/crop_library_inactive_east",
+    "south": "ir:block/ic2/crop_library_inactive_west",
+    "east": "ir:block/ic2/crop_library_inactive_south",
+    "west": "ir:block/ic2/crop_library_inactive_north"
   }
 }

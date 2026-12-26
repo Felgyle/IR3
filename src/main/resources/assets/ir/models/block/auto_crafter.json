@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/cube",
   "textures": {
-    "particle": "ir:block/ic2/auto_crafter_north",
+    "particle": "ir:block/ic2/auto_crafter_south",
     "up": "ir:block/ic2/auto_crafter_up",
     "down": "ir:block/ic2/auto_crafter_down",
-    "north": "ir:block/ic2/auto_crafter_north",
-    "south": "ir:block/ic2/auto_crafter_south",
-    "east": "ir:block/ic2/auto_crafter_east",
-    "west": "ir:block/ic2/auto_crafter_west"
+    "north": "ir:block/ic2/auto_crafter_south",
+    "south": "ir:block/ic2/auto_crafter_north",
+    "east": "ir:block/ic2/auto_crafter_west",
+    "west": "ir:block/ic2/auto_crafter_east"
   }
 }

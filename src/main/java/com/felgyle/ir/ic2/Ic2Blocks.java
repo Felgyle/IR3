@@ -187,7 +187,7 @@ public final class Ic2Blocks {
 		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(30.0F, 150.0F).sound(SoundType.METAL).noOcclusion());
 
 	public static final Block CONSTRUCTION_FOAM = register("construction_foam", Ic2ConstructionFoamBlock::new,
-		BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(0.2F, 0.2F).noCollision().randomTicks().sound(SoundType.SLIME_BLOCK));
+		BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(0.2F, 0.2F).noCollision().noOcclusion().randomTicks().sound(SoundType.SLIME_BLOCK));
 	public static final Block CF_WALL = register("cf_wall", Block::new,
 		BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).requiresCorrectToolForDrops().strength(3.0F, 12.0F).sound(SoundType.STONE));
 
@@ -213,7 +213,7 @@ public final class Ic2Blocks {
 
 	// ================= STAGE 4: CROPS, BREWING, PERSONAL, TRANSPORT, DEFENSE & SPECIALTY =================
 	public static final Block CROP_STICKS = register("crop_sticks", Ic2CropBlock::new,
-		BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.4F).noCollision().randomTicks().sound(SoundType.WOOD));
+		BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.4F).noCollision().noOcclusion().randomTicks().sound(SoundType.WOOD));
 	public static final Block BOOZE_BARREL = register("booze_barrel", Ic2BarrelBlock::new,
 		BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.0F, 4.0F).sound(SoundType.WOOD));
 	public static final Block PERSONAL_SAFE = register("personal_safe", Ic2PersonalSafeBlock::new,
@@ -233,7 +233,7 @@ public final class Ic2Blocks {
 	public static final Block MAGNETIZER = register("magnetizer", Ic2MagnetizerBlock::new,
 		machineProps().lightLevel(st -> st.getValue(Ic2MagnetizerBlock.ACTIVE) ? 7 : 0));
 	public static final Block LUMINATOR = register("luminator", Ic2LuminatorBlock::new,
-		BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(0.8F, 2.0F).sound(SoundType.GLASS)
+		BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(0.8F, 2.0F).noOcclusion().sound(SoundType.GLASS)
 			.lightLevel(st -> st.getValue(Ic2LuminatorBlock.ACTIVE) ? 15 : 0));
 	public static final Block TESLA_COIL = register("tesla_coil", Ic2TeslaCoilBlock::new,
 		advancedMachineProps().lightLevel(st -> st.getValue(Ic2TeslaCoilBlock.ACTIVE) ? 10 : 0));
@@ -247,7 +247,7 @@ public final class Ic2Blocks {
 	// ================= STAGE 5: SPECIALIZED AUTOMATION MACHINES (9) =================
 	public static final Block AUTO_CRAFTER = register("auto_crafter", Ic2AutoCrafterBlock::new, advancedMachineProps());
 	public static final Block ELECTRIC_ENCHANTER = register("electric_enchanter", Ic2ElectricEnchanterBlock::new,
-		advancedMachineProps().lightLevel(st -> st.getValue(Ic2ElectricEnchanterBlock.ACTIVE) ? 10 : 0));
+		advancedMachineProps().noOcclusion().lightLevel(st -> st.getValue(Ic2ElectricEnchanterBlock.ACTIVE) ? 10 : 0));
 	public static final Block ELECTRIC_FISHER = register("electric_fisher", Ic2ElectricFisherBlock::new, advancedMachineProps());
 	public static final Block VILLAGER_O_MAT = register("villager_o_mat", Ic2VillagerOMatBlock::new,
 		advancedMachineProps().lightLevel(st -> st.getValue(Ic2VillagerOMatBlock.ACTIVE) ? 8 : 0));
@@ -326,7 +326,7 @@ public final class Ic2Blocks {
 	public static final Block ARMOR_CONFIGURATOR = register("armor_configurator", Ic2ArmorConfiguratorBlock::new, machineProps());
 	public static final Block INDUSTRIAL_WORKTABLE = register("industrial_worktable", Ic2IndustrialWorktableBlock::new, machineProps());
 	public static final Block PLAYER_DETECTOR = register("player_detector", Ic2PlayerDetectorBlock::new,
-		machineProps().lightLevel(st -> st.getValue(Ic2PlayerDetectorBlock.ACTIVE) ? 7 : 0));
+		machineProps().noOcclusion().lightLevel(st -> st.getValue(Ic2PlayerDetectorBlock.ACTIVE) ? 7 : 0));
 	public static final Block PIXEL_FOAM = register("pixel_foam", Ic2PixelFoamBlock::new,
 		BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).requiresCorrectToolForDrops().strength(3.0F, 12.0F).sound(SoundType.STONE));
 
@@ -452,7 +452,7 @@ public final class Ic2Blocks {
 		return register(
 			pt.id,
 			props -> new Ic2ChargePadBlock(pt, props),
-			advancedMachineProps().lightLevel(st -> st.getValue(Ic2ChargePadBlock.ACTIVE) ? 10 : 2)
+			advancedMachineProps().noOcclusion().lightLevel(st -> st.getValue(Ic2ChargePadBlock.ACTIVE) ? 10 : 2)
 		);
 	}
 

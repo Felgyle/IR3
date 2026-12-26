@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/cube",
   "textures": {
-    "particle": "ir:block/ic2/personal_safe_north",
+    "particle": "ir:block/ic2/personal_safe_south",
     "up": "ir:block/ic2/personal_safe_up",
     "down": "ir:block/ic2/personal_safe_down",
-    "north": "ir:block/ic2/personal_safe_north",
-    "south": "ir:block/ic2/personal_safe_south",
-    "east": "ir:block/ic2/personal_safe_east",
-    "west": "ir:block/ic2/personal_safe_west"
+    "north": "ir:block/ic2/personal_safe_south",
+    "south": "ir:block/ic2/personal_safe_north",
+    "east": "ir:block/ic2/personal_safe_west",
+    "west": "ir:block/ic2/personal_safe_east"
   }
 }
