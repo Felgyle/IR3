@@ -1,6 +1,7 @@
 package com.felgyle.ir.client.mixin;
 
 import com.felgyle.ir.client.cosmetic.CosmeticHeadRenderData;
+import com.felgyle.ir.client.trident.TridentMeleeJabHandler;
 import net.minecraft.client.entity.ClientAvatarEntity;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -29,5 +30,6 @@ public abstract class AvatarRendererMixin<T extends Avatar & ClientAvatarEntity>
 		final CallbackInfo ci
 	) {
 		CosmeticHeadRenderData.extract(entity, state, this.itemModelResolver);
+		TridentMeleeJabHandler.onExtractRenderState(entity, state, partialTicks);
 	}
 }

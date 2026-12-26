@@ -1,6 +1,7 @@
 package com.felgyle.ir.client.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.felgyle.ir.client.ModKeyBindings;
 import com.felgyle.ir.client.gui.MailboxScreen;
 import com.felgyle.ir.client.inventory.ContainerScreenBounds;
 import com.felgyle.ir.client.inventory.ExpandableInventoryController;
@@ -13,6 +14,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.Slot;
@@ -207,8 +209,10 @@ public abstract class AbstractContainerScreenMixin implements ContainerScreenBou
 			return;
 		}
 		if (!(self instanceof CreativeModeInventoryScreen)) {
-			Minecraft mc = Minecraft.getInstance();
-			if (mc.options.keyPickItem.matchesMouse(event)) {
+			boolean capeTogglePressed = ModKeyBindings.PLUSHIE_CAPE_TOGGLE != null
+				? ModKeyBindings.PLUSHIE_CAPE_TOGGLE.matchesMouse(event)
+				: Minecraft.getInstance().options.keyPickItem.matchesMouse(event);
+			if (capeTogglePressed) {
 				AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) self;
 				if (screen.getMenu().getCarried().getItem() instanceof PlushieItem) {
 					ClientPlayNetworking.send(new ExtraMechanicsNetworking.TogglePlushieItemCapePayload(screen.getMenu().containerId, -1));
@@ -217,6 +221,32 @@ public abstract class AbstractContainerScreenMixin implements ContainerScreenBou
 					ClientPlayNetworking.send(new ExtraMechanicsNetworking.TogglePlushieItemCapePayload(screen.getMenu().containerId, this.hoveredSlot.index));
 					cir.setReturnValue(true);
 				}
+			}
+		}
+	}
+
+	@Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
+	private void ir$handleIrContainerKeyPressed(final KeyEvent event, final CallbackInfoReturnable<Boolean> cir) {
+		Object self = this;
+		if (self instanceof InventoryScreen
+			&& ModKeyBindings.TOGGLE_EXPANDED_INVENTORY != null
+			&& !ModKeyBindings.TOGGLE_EXPANDED_INVENTORY.isUnbound()
+			&& ModKeyBindings.TOGGLE_EXPANDED_INVENTORY.matches(event)) {
+			ExpandableInventoryController.toggleExpanded();
+			cir.setReturnValue(true);
+			return;
+		}
+		if (!(self instanceof CreativeModeInventoryScreen)
+			&& ModKeyBindings.PLUSHIE_CAPE_TOGGLE != null
+			&& !ModKeyBindings.PLUSHIE_CAPE_TOGGLE.isUnbound()
+			&& ModKeyBindings.PLUSHIE_CAPE_TOGGLE.matches(event)) {
+			AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) self;
+			if (screen.getMenu().getCarried().getItem() instanceof PlushieItem) {
+				ClientPlayNetworking.send(new ExtraMechanicsNetworking.TogglePlushieItemCapePayload(screen.getMenu().containerId, -1));
+				cir.setReturnValue(true);
+			} else if (this.hoveredSlot != null && this.hoveredSlot.getItem().getItem() instanceof PlushieItem) {
+				ClientPlayNetworking.send(new ExtraMechanicsNetworking.TogglePlushieItemCapePayload(screen.getMenu().containerId, this.hoveredSlot.index));
+				cir.setReturnValue(true);
 			}
 		}
 	}

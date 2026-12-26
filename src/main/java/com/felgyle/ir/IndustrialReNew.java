@@ -1,5 +1,6 @@
 package com.felgyle.ir;
 
+import com.felgyle.ir.holddrop.mc.HoldDropCommon;
 import com.felgyle.ir.mail.MailDeliveryManager;
 import com.felgyle.ir.mail.MailNetworking;
 import com.felgyle.ir.registry.ModAttachments;
@@ -14,6 +15,7 @@ import com.felgyle.ir.registry.ModSounds;
 import com.felgyle.ir.registry.ModWorldgen;
 import com.felgyle.ir.space.SpaceCommands;
 import com.felgyle.ir.space.SpaceManager;
+import com.felgyle.ir.trident.BetterTridentsIntegration;
 import com.felgyle.ir.world.level.block.BridgerBlockManager;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
@@ -43,6 +45,8 @@ public class IndustrialReNew implements ModInitializer {
 		MailDeliveryManager.initialize();
 		SpaceManager.initialize();
 		SpaceCommands.initialize();
+		BetterTridentsIntegration.initialize();
+		HoldDropCommon.initialize();
 		LOGGER.info("Initializing Industrial ReNew ({})", MOD_ID);
 	}
 

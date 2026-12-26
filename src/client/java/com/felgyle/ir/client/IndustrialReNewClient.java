@@ -7,6 +7,9 @@ import com.felgyle.ir.client.gui.MailboxScreen;
 import com.felgyle.ir.client.gui.PackageScreen;
 import com.felgyle.ir.client.gui.SewingTableScreen;
 import com.felgyle.ir.client.hat.SomieItemModel;
+import com.felgyle.ir.client.holddrop.HoldDropClient;
+import com.felgyle.ir.client.holddrop.ThrownThingRenderer;
+import com.felgyle.ir.client.holddrop.ThrownWeaponRenderer;
 import com.felgyle.ir.client.inventory.ExpandableInventoryController;
 import com.felgyle.ir.client.mail.MailClientNetworking;
 import com.felgyle.ir.client.model.CourierBatModel;
@@ -46,6 +49,8 @@ import net.minecraft.client.model.object.boat.BoatModel;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.entity.BoatRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.renderer.entity.ExperienceOrbRenderer;
+import net.minecraft.client.renderer.entity.ItemEntityRenderer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.item.ItemModels;
 import net.minecraft.resources.Identifier;
@@ -78,6 +83,7 @@ public class IndustrialReNewClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		ModKeyBindings.initialize();
 		ModelLayerRegistry.registerModelLayer(RUBBER_BOAT_LAYER, BoatModel::createBoatModel);
 		ModelLayerRegistry.registerModelLayer(RUBBER_CHEST_BOAT_LAYER, BoatModel::createChestBoatModel);
 		ModelLayerRegistry.registerModelLayer(GeckoModel.LAYER_LOCATION, GeckoModel::createBodyLayer);
@@ -159,6 +165,11 @@ public class IndustrialReNewClient implements ClientModInitializer {
 		EntityRenderers.register(ModEntities.CHARRED_PIGEON, PigeonRenderer::new);
 		EntityRenderers.register(ModEntities.COURIER_BAT, CourierBatRenderer::new);
 		EntityRenderers.register(ModEntities.SNAIL, SnailRenderer::new);
+		EntityRenderers.register(ModEntities.LOYAL_ITEM, ItemEntityRenderer::new);
+		EntityRenderers.register(ModEntities.LOYAL_EXPERIENCE_ORB, ExperienceOrbRenderer::new);
+		EntityRenderers.register(ModEntities.THROWN_WEAPON, ThrownWeaponRenderer::new);
+		EntityRenderers.register(ModEntities.THROWN_THING, ThrownThingRenderer::new);
+		HoldDropClient.initialize();
 		BlockEntityRenderers.register(ModBlockEntities.SEWING_TABLE, SewingTableRenderer::new);
 		BlockEntityRenderers.register(ModBlockEntities.PLUSHIE, com.felgyle.ir.client.renderer.PlushieBlockEntityRenderer::new);
 		com.felgyle.ir.world.item.PlushieItem.setClientLocalNameSupplier(() -> {

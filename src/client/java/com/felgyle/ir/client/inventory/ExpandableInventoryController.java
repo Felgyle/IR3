@@ -538,6 +538,11 @@ public final class ExpandableInventoryController {
 		return false;
 	}
 
+	public static void toggleExpanded() {
+		expanded = !expanded;
+		playClick();
+	}
+
 	private static boolean handleMouseReleased(
 		final int xo,
 		final int yo,

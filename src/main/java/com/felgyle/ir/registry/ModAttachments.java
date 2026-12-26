@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -65,6 +66,11 @@ public final class ModAttachments {
 			.initializer(() -> -1)
 			.persistent(Codec.INT)
 			.syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all())
+	);
+
+	public static final AttachmentType<Integer> TRIDENT_SLOT = AttachmentRegistry.create(
+		IndustrialReNew.id("trident_slot"),
+		builder -> builder.persistent(ExtraCodecs.NON_NEGATIVE_INT)
 	);
 
 	private ModAttachments() {

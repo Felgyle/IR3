@@ -1,11 +1,13 @@
 package com.felgyle.ir.client.mixin;
 
+import com.felgyle.ir.client.ModKeyBindings;
 import com.felgyle.ir.client.inventory.ExpandableInventoryController;
 import com.felgyle.ir.registry.ModSounds;
 import com.felgyle.ir.world.item.PlushieItem;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -92,32 +94,62 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
 			cir.setReturnValue(true);
 			return;
 		}
-		if (this.minecraft != null && this.minecraft.player != null && this.minecraft.options.keyPickItem.matchesMouse(event)) {
-			ItemStack carried = this.menu.getCarried();
-			if (carried.getItem() instanceof PlushieItem) {
-				PlushieItem.toggleCapeEnabled(carried);
-				this.minecraft.player.playSound(ModSounds.PLUSHIE_TAP, 0.85F, 0.94F + this.minecraft.player.getRandom().nextFloat() * 0.14F);
+		if (this.minecraft != null && this.minecraft.player != null) {
+			boolean capeTogglePressed = ModKeyBindings.PLUSHIE_CAPE_TOGGLE != null
+				? ModKeyBindings.PLUSHIE_CAPE_TOGGLE.matchesMouse(event)
+				: this.minecraft.options.keyPickItem.matchesMouse(event);
+			if (capeTogglePressed && ir$toggleCreativePlushieCape()) {
 				cir.setReturnValue(true);
 				return;
 			}
-			if (this.hoveredSlot != null
-				&& this.hoveredSlot.container instanceof Inventory
-				&& this.hoveredSlot.getItem().getItem() instanceof PlushieItem) {
-				ItemStack stack = this.hoveredSlot.getItem();
-				PlushieItem.toggleCapeEnabled(stack);
-				if (this.minecraft.gameMode != null) {
-					for (Slot invSlot : this.minecraft.player.inventoryMenu.slots) {
-						if (invSlot.container == this.hoveredSlot.container
-							&& invSlot.getContainerSlot() == this.hoveredSlot.getContainerSlot()) {
-							this.minecraft.gameMode.handleCreativeModeItemAdd(stack.copy(), invSlot.index);
-							break;
-						}
+		}
+	}
+
+	@Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
+	private void ir$handleCreativeIrKeyPressed(final KeyEvent event, final CallbackInfoReturnable<Boolean> cir) {
+		if (this.isInventoryOpen()
+			&& ModKeyBindings.TOGGLE_EXPANDED_INVENTORY != null
+			&& !ModKeyBindings.TOGGLE_EXPANDED_INVENTORY.isUnbound()
+			&& ModKeyBindings.TOGGLE_EXPANDED_INVENTORY.matches(event)) {
+			ExpandableInventoryController.toggleExpanded();
+			cir.setReturnValue(true);
+			return;
+		}
+		if (this.minecraft != null
+			&& this.minecraft.player != null
+			&& ModKeyBindings.PLUSHIE_CAPE_TOGGLE != null
+			&& !ModKeyBindings.PLUSHIE_CAPE_TOGGLE.isUnbound()
+			&& ModKeyBindings.PLUSHIE_CAPE_TOGGLE.matches(event)
+			&& ir$toggleCreativePlushieCape()) {
+			cir.setReturnValue(true);
+		}
+	}
+
+	private boolean ir$toggleCreativePlushieCape() {
+		ItemStack carried = this.menu.getCarried();
+		if (carried.getItem() instanceof PlushieItem) {
+			PlushieItem.toggleCapeEnabled(carried);
+			this.minecraft.player.playSound(ModSounds.PLUSHIE_TAP, 0.85F, 0.94F + this.minecraft.player.getRandom().nextFloat() * 0.14F);
+			return true;
+		}
+		if (this.hoveredSlot != null
+			&& this.hoveredSlot.container instanceof Inventory
+			&& this.hoveredSlot.getItem().getItem() instanceof PlushieItem) {
+			ItemStack stack = this.hoveredSlot.getItem();
+			PlushieItem.toggleCapeEnabled(stack);
+			if (this.minecraft.gameMode != null) {
+				for (Slot invSlot : this.minecraft.player.inventoryMenu.slots) {
+					if (invSlot.container == this.hoveredSlot.container
+						&& invSlot.getContainerSlot() == this.hoveredSlot.getContainerSlot()) {
+						this.minecraft.gameMode.handleCreativeModeItemAdd(stack.copy(), invSlot.index);
+						break;
 					}
 				}
-				this.minecraft.player.playSound(ModSounds.PLUSHIE_TAP, 0.85F, 0.94F + this.minecraft.player.getRandom().nextFloat() * 0.14F);
-				cir.setReturnValue(true);
 			}
+			this.minecraft.player.playSound(ModSounds.PLUSHIE_TAP, 0.85F, 0.94F + this.minecraft.player.getRandom().nextFloat() * 0.14F);
+			return true;
 		}
+		return false;
 	}
 
 	// Why: Complete left clicks on the Creative +/- toggle button and mode-switch dot buttons.

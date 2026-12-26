@@ -1,6 +1,10 @@
 package com.felgyle.ir.registry;
 
 import com.felgyle.ir.IndustrialReNew;
+import com.felgyle.ir.holddrop.mc.ThrownThing;
+import com.felgyle.ir.holddrop.mc.ThrownWeapon;
+import com.felgyle.ir.trident.LoyalExperienceOrb;
+import com.felgyle.ir.trident.LoyalItemEntity;
 import com.felgyle.ir.world.entity.CharredPigeonEntity;
 import com.felgyle.ir.world.entity.CourierBatEntity;
 import com.felgyle.ir.world.entity.GeckoEntity;
@@ -40,6 +44,10 @@ public final class ModEntities {
 	private static final ResourceKey<EntityType<?>> CHARRED_PIGEON_KEY = key("charred_pigeon");
 	private static final ResourceKey<EntityType<?>> COURIER_BAT_KEY = key("courier_bat");
 	private static final ResourceKey<EntityType<?>> SNAIL_KEY = key("snail");
+	private static final ResourceKey<EntityType<?>> LOYAL_ITEM_KEY = key("loyal_item");
+	private static final ResourceKey<EntityType<?>> LOYAL_EXPERIENCE_ORB_KEY = key("loyal_experience_orb");
+	private static final ResourceKey<EntityType<?>> THROWN_WEAPON_KEY = key("thrown_weapon");
+	private static final ResourceKey<EntityType<?>> THROWN_THING_KEY = key("thrown_thing");
 
 	public static final EntityType<Boat> RUBBER_BOAT = Registry.register(
 		BuiltInRegistries.ENTITY_TYPE,
@@ -138,6 +146,50 @@ public final class ModEntities {
 		0.90F,
 		0.95F,
 		0.42F
+	);
+
+	public static final EntityType<LoyalItemEntity> LOYAL_ITEM = Registry.register(
+		BuiltInRegistries.ENTITY_TYPE,
+		LOYAL_ITEM_KEY,
+		EntityType.Builder.<LoyalItemEntity>of(LoyalItemEntity::new, MobCategory.MISC)
+			.noLootTable()
+			.sized(0.25F, 0.25F)
+			.clientTrackingRange(6)
+			.updateInterval(20)
+			.build(LOYAL_ITEM_KEY)
+	);
+
+	public static final EntityType<LoyalExperienceOrb> LOYAL_EXPERIENCE_ORB = Registry.register(
+		BuiltInRegistries.ENTITY_TYPE,
+		LOYAL_EXPERIENCE_ORB_KEY,
+		EntityType.Builder.<LoyalExperienceOrb>of(LoyalExperienceOrb::new, MobCategory.MISC)
+			.noLootTable()
+			.sized(0.5F, 0.5F)
+			.clientTrackingRange(6)
+			.updateInterval(20)
+			.build(LOYAL_EXPERIENCE_ORB_KEY)
+	);
+
+	public static final EntityType<ThrownWeapon> THROWN_WEAPON = Registry.register(
+		BuiltInRegistries.ENTITY_TYPE,
+		THROWN_WEAPON_KEY,
+		EntityType.Builder.<ThrownWeapon>of(ThrownWeapon::new, MobCategory.MISC)
+			.noLootTable()
+			.sized(0.5F, 0.5F)
+			.clientTrackingRange(4)
+			.updateInterval(20)
+			.build(THROWN_WEAPON_KEY)
+	);
+
+	public static final EntityType<ThrownThing> THROWN_THING = Registry.register(
+		BuiltInRegistries.ENTITY_TYPE,
+		THROWN_THING_KEY,
+		EntityType.Builder.<ThrownThing>of(ThrownThing::new, MobCategory.MISC)
+			.noLootTable()
+			.sized(0.3F, 0.3F)
+			.clientTrackingRange(4)
+			.updateInterval(2)
+			.build(THROWN_THING_KEY)
 	);
 
 	private ModEntities() {

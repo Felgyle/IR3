@@ -13,7 +13,9 @@
 			"com.felgyle.ir.gametest.MetalsGameTest",
 			"com.felgyle.ir.gametest.SpaceGameTest",
 			"com.felgyle.ir.gametest.PlushieGameTest",
-			"com.felgyle.ir.gametest.LetterFormattingGameTest"
+			"com.felgyle.ir.gametest.LetterFormattingGameTest",
+			"com.felgyle.ir.gametest.BetterTridentsGameTest",
+			"com.felgyle.ir.gametest.HoldDropGameTest"
 		]
 	},
 	"depends": {

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ir:trident_fragment"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "ir:inject/entities/elder_guardian"
+}
