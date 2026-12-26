@@ -594,6 +594,7 @@ public final class Throwing {
          if (!held.isEmpty() && !player.getCooldowns().isOnCooldown(held) && mayThrow(held) && !riptide(player.level(), held)) {
             if (!needsFreeHand(player, held, rules().twoHandHeavy, rules()::list)) {
                boolean endless = player.getAbilities().instabuild || rules().endless && RuleSync.mayChange(player);
+               boolean entityEndless = endless && !(player.getAbilities().instabuild && rules().creativeKeepThrown);
                if (endless || Loader.get().mayDrop(held, player)) {
                   float power = Mth.clamp(Math.min(asked, earned), 0.0F, 1.0F);
                   state[1] = now;
@@ -613,7 +614,7 @@ public final class Throwing {
                      float pitch = 0.9F + level.getRandom().nextFloat() * 0.2F;
                      switch (kind) {
                         case WEAPON:
-                           ThrownWeapon weapon = new ThrownWeapon(level, player, one, slot, power, endless);
+                           ThrownWeapon weapon = new ThrownWeapon(level, player, one, slot, power, entityEndless);
                            weapon.setLong(longFlight(one));
                            weapon.setPos(from.x, from.y, from.z);
                            send(weapon, player, kind, speed);
@@ -637,7 +638,7 @@ public final class Throwing {
                            trident.setAttached(com.felgyle.ir.registry.ModAttachments.TRIDENT_SLOT, slot);
                            trident.setPos(from.x, from.y, from.z);
                            send(trident, player, kind, speed);
-                           trident.pickup = endless ? Pickup.CREATIVE_ONLY : Pickup.ALLOWED;
+                           trident.pickup = entityEndless ? Pickup.CREATIVE_ONLY : Pickup.ALLOWED;
                            enter(level, trident, player, one, slot, endless);
                            level.playSound(null, player, (SoundEvent)SoundEvents.TRIDENT_THROW.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
                            break;
@@ -646,7 +647,7 @@ public final class Throwing {
                            arrow.setPos(from.x, from.y, from.z);
                            send(arrow, player, kind, speed);
                            arrow.setBaseDamage(2.0 * rules().damagePercent / 100.0 * 100.0 / rules().throwRangePercent);
-                           arrow.pickup = endless ? Pickup.CREATIVE_ONLY : Pickup.ALLOWED;
+                           arrow.pickup = entityEndless ? Pickup.CREATIVE_ONLY : Pickup.ALLOWED;
                            enter(level, arrow, player, one, slot, endless);
                            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 0.6F, 0.6F * pitch);
                            break;
@@ -659,7 +660,7 @@ public final class Throwing {
                                  null, player.getX(), player.getY(), player.getZ(), SoundEvents.SNOWBALL_THROW, SoundSource.PLAYERS, 0.6F, 0.5F * pitch
                               );
                            } else {
-                              ThrownThing thing = new ThrownThing(level, player, one, power, endless);
+                              ThrownThing thing = new ThrownThing(level, player, one, power, entityEndless);
                               thing.setPos(from.x, from.y, from.z);
                               send(thing, player, kind, speed);
                               enter(level, thing, player, one, slot, endless);

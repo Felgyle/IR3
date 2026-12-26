@@ -125,11 +125,22 @@ public final class HoldDropGameTest {
 			return;
 		}
 
-		// 7. Rules table sanity
+		// 7. Rules table sanity + creativeKeepThrown toggle
 		if (Rules.KEYS.size() != Rules.DEFAULTS.length || Rules.KEYS.size() != Throwing.rules().values().length) {
 			helper.fail("Rules.KEYS / DEFAULTS / values length mismatch");
 			return;
 		}
+		if (!Rules.KEYS.contains("creativeKeepThrown") || !Rules.isSwitch("creativeKeepThrown")) {
+			helper.fail("Expected creativeKeepThrown switch rule to exist");
+			return;
+		}
+		boolean prevCreativeKeep = Throwing.rules().creativeKeepThrown;
+		Throwing.rules().set("creativeKeepThrown", prevCreativeKeep ? 0 : 1, "gametest");
+		if (Throwing.rules().creativeKeepThrown == prevCreativeKeep) {
+			helper.fail("Expected creativeKeepThrown rule to toggle");
+			return;
+		}
+		Throwing.rules().set("creativeKeepThrown", prevCreativeKeep ? 1 : 0, "gametest");
 
 		helper.succeed();
 	}

@@ -63,16 +63,17 @@ public final class Rules {
       "tntBlastInHand",
       "tntBreaksBlocks",
       "brickDamage",
-      "brickBreak"
+      "brickBreak",
+      "creativeKeepThrown"
    );
    public static final int[] DEFAULTS = new int[]{
-      1, 1, 100, 0, 0, 0, 1, 0, 1, 1, 5, 10, 1, 1, 32, 0, 0, 7, 50, 10, 1, 1, 1, 1, 70, 1, 1, 16, 120, 125, 1, 1, 6, 50, 1, 1, 2, 1
+      1, 1, 100, 0, 0, 0, 1, 0, 1, 1, 5, 10, 1, 1, 32, 0, 0, 7, 50, 10, 1, 1, 1, 1, 70, 1, 1, 16, 120, 125, 1, 1, 6, 50, 1, 1, 2, 1, 1
    };
    public static final int[] MIN = new int[]{
-      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 5, 0, 0, 2, 10, 0, 0, 0, 0, 10, 0, 0, 0, 0
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 5, 0, 0, 2, 10, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0
    };
    public static final int[] MAX = new int[]{
-      1, 1, 1000, 1, 1, 1, 1, 1, 1, 1, 200, 1440, 1, 1, 4096, 1, 1, 100, 1000, 200, 1, 1, 1, 1, 300, 1, 1, 64, 300, 1000, 1, 1, 20, 100, 1, 1, 20, 1
+      1, 1, 1000, 1, 1, 1, 1, 1, 1, 1, 200, 1440, 1, 1, 4096, 1, 1, 100, 1000, 200, 1, 1, 1, 1, 300, 1, 1, 64, 300, 1000, 1, 1, 20, 100, 1, 1, 20, 1, 1
    };
    public static final List<String> LISTS = List.of(
       "noThrow",
@@ -146,6 +147,7 @@ public final class Rules {
    public boolean tntBreaksBlocks = true;
    public int brickDamage = 2;
    public boolean brickBreak = true;
+   public boolean creativeKeepThrown = true;
    public String changedBy = "";
    public long changedAt;
    private final Map<String, List<String>> lists = new LinkedHashMap<>();
@@ -170,6 +172,7 @@ public final class Rules {
       "hurtPlayers|Thrown things may hurt players. The server's own PvP setting must allow it too. Pets are never hurt.",
       "-What can be thrown",
       "endless|Operators keep what they throw; the thrown one is used where it lands but never drops.|Creative players never run out either way.",
+      "creativeKeepThrown|Items, weapons and tools thrown in Creative stay in the world (stick in blocks and drop) instead of disappearing.",
       "noThrow|Holding Q on these drops them as the game does: no charge, no throw.",
       "noThrowKinds|Whole kinds never thrown, from every mod, also mods added later (Q drops them).|  kind:blade kind:axe kind:blunt kind:spear kind:trident kind:arrow kind:brick kind:tool|  kind:vanilla (snowball, egg, ender pearl) kind:splash kind:xp|  kind:block kind:egg kind:bucket kind:fire kind:bonemeal kind:drink kind:lead kind:item",
       "noThrowMods|Every item of these mods is never thrown, as mod:<mod id> (mod:minecraft is the game itself).",
@@ -524,7 +527,8 @@ public final class Rules {
          this.tntBlastInHand ? 1 : 0,
          this.tntBreaksBlocks ? 1 : 0,
          this.brickDamage,
-         this.brickBreak ? 1 : 0
+         this.brickBreak ? 1 : 0,
+         this.creativeKeepThrown ? 1 : 0
       };
    }
 
@@ -567,6 +571,7 @@ public final class Rules {
       this.tntBreaksBlocks = v[35] != 0;
       this.brickDamage = v[36];
       this.brickBreak = v[37] != 0;
+      this.creativeKeepThrown = v[38] != 0;
    }
 
    public List<String> list(String key) {

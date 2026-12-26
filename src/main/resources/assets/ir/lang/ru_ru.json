@@ -1121,5 +1121,9 @@
   "entity.ir.loyal_item": "Верный предмет",
   "entity.ir.loyal_experience_orb": "Верная сфера опыта",
   "entity.ir.thrown_weapon": "Брошенное оружие",
-  "entity.ir.thrown_thing": "Брошенный предмет"
+  "entity.ir.thrown_thing": "Брошенный предмет",
+  "holddrop.settings.client_section": "Настройки клиента",
+  "holddrop.settings.server_section": "Правила мира и сервера",
+  "holddrop.row.creativekeep": "Брошенные предметы в креативе сохраняются",
+  "holddrop.row.creativekeep.desc": "Вкл: брошенное в креативе оружие, инструменты и предметы остаются в мире (вонзаются в блоки и выпадают). Выкл: исчезают после попадания."
 }

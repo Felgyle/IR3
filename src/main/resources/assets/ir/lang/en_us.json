@@ -1121,5 +1121,9 @@
   "entity.ir.loyal_item": "Loyal Item",
   "entity.ir.loyal_experience_orb": "Loyal Experience Orb",
   "entity.ir.thrown_weapon": "Thrown Weapon",
-  "entity.ir.thrown_thing": "Thrown Item"
+  "entity.ir.thrown_thing": "Thrown Item",
+  "holddrop.settings.client_section": "Client Settings",
+  "holddrop.settings.server_section": "World & Server Rules",
+  "holddrop.row.creativekeep": "Thrown items stay in Creative",
+  "holddrop.row.creativekeep.desc": "On: weapons, tools and items thrown in Creative stick in blocks and drop in the world instead of vanishing. Off: thrown items disappear after landing."
 }
