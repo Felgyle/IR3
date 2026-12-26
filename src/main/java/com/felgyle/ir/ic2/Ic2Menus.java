@@ -1,0 +1,63 @@
+package com.felgyle.ir.ic2;
+
+import com.felgyle.ir.IndustrialReNew;
+import com.felgyle.ir.ic2.menu.Ic2GeneratorMenu;
+import com.felgyle.ir.ic2.menu.Ic2IronFurnaceMenu;
+import com.felgyle.ir.ic2.menu.Ic2MachineMenu;
+import com.felgyle.ir.ic2.menu.Ic2StorageMenu;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
+
+/**
+ * Registers all Stage 1 IC2 Classic container menu types.
+ */
+public final class Ic2Menus {
+	public static final MenuType<Ic2GeneratorMenu> GENERATOR = Registry.register(
+		BuiltInRegistries.MENU,
+		IndustrialReNew.id("ic2_generator"),
+		new MenuType<>(Ic2GeneratorMenu::clientStandard, FeatureFlags.VANILLA_SET)
+	);
+	public static final MenuType<Ic2GeneratorMenu> GEOTHERMAL = Registry.register(
+		BuiltInRegistries.MENU,
+		IndustrialReNew.id("ic2_geothermal"),
+		new MenuType<>(Ic2GeneratorMenu::clientGeothermal, FeatureFlags.VANILLA_SET)
+	);
+	public static final MenuType<Ic2GeneratorMenu> SOLAR = Registry.register(
+		BuiltInRegistries.MENU,
+		IndustrialReNew.id("ic2_solar"),
+		new MenuType<>(Ic2GeneratorMenu::clientSolar, FeatureFlags.VANILLA_SET)
+	);
+	public static final MenuType<Ic2GeneratorMenu> WATER_MILL = Registry.register(
+		BuiltInRegistries.MENU,
+		IndustrialReNew.id("ic2_water_mill"),
+		new MenuType<>(Ic2GeneratorMenu::clientWaterMill, FeatureFlags.VANILLA_SET)
+	);
+	public static final MenuType<Ic2StorageMenu> STORAGE = Registry.register(
+		BuiltInRegistries.MENU,
+		IndustrialReNew.id("ic2_storage"),
+		new MenuType<>(Ic2StorageMenu::new, FeatureFlags.VANILLA_SET)
+	);
+	public static final MenuType<Ic2IronFurnaceMenu> IRON_FURNACE = Registry.register(
+		BuiltInRegistries.MENU,
+		IndustrialReNew.id("ic2_iron_furnace"),
+		new MenuType<>(Ic2IronFurnaceMenu::new, FeatureFlags.VANILLA_SET)
+	);
+	public static final MenuType<Ic2MachineMenu> MACHINE = Registry.register(
+		BuiltInRegistries.MENU,
+		IndustrialReNew.id("ic2_machine"),
+		new MenuType<>(Ic2MachineMenu::clientStandard, FeatureFlags.VANILLA_SET)
+	);
+	public static final MenuType<Ic2MachineMenu> INDUCTION_FURNACE = Registry.register(
+		BuiltInRegistries.MENU,
+		IndustrialReNew.id("ic2_induction_furnace"),
+		new MenuType<>(Ic2MachineMenu::clientInduction, FeatureFlags.VANILLA_SET)
+	);
+
+	private Ic2Menus() {
+	}
+
+	public static void initialize() {
+	}
+}

@@ -768,5 +768,101 @@
       "ir:entity/player/after_afk/moving_stone"
     ],
     "subtitle": "subtitles.ir.entity.player.after_afk"
+  },
+  "ic2.generator": {
+    "sounds": [
+      "ir:ic2/generator"
+    ],
+    "subtitle": "subtitles.ir.ic2.generator"
+  },
+  "ic2.geothermal": {
+    "sounds": [
+      "ir:ic2/geothermal"
+    ],
+    "subtitle": "subtitles.ir.ic2.geothermal"
+  },
+  "ic2.watermill": {
+    "sounds": [
+      "ir:ic2/watermill"
+    ],
+    "subtitle": "subtitles.ir.ic2.watermill"
+  },
+  "ic2.windmill": {
+    "sounds": [
+      "ir:ic2/windmill"
+    ],
+    "subtitle": "subtitles.ir.ic2.windmill"
+  },
+  "ic2.iron_furnace": {
+    "sounds": [
+      "ir:ic2/iron_furnace"
+    ],
+    "subtitle": "subtitles.ir.ic2.iron_furnace"
+  },
+  "ic2.electric_furnace": {
+    "sounds": [
+      "ir:ic2/electric_furnace"
+    ],
+    "subtitle": "subtitles.ir.ic2.electric_furnace"
+  },
+  "ic2.macerator": {
+    "sounds": [
+      "ir:ic2/macerator"
+    ],
+    "subtitle": "subtitles.ir.ic2.macerator"
+  },
+  "ic2.extractor": {
+    "sounds": [
+      "ir:ic2/extractor"
+    ],
+    "subtitle": "subtitles.ir.ic2.extractor"
+  },
+  "ic2.compressor": {
+    "sounds": [
+      "ir:ic2/compressor"
+    ],
+    "subtitle": "subtitles.ir.ic2.compressor"
+  },
+  "ic2.recycler": {
+    "sounds": [
+      "ir:ic2/recycler"
+    ],
+    "subtitle": "subtitles.ir.ic2.recycler"
+  },
+  "ic2.interruption": {
+    "sounds": [
+      "ir:ic2/interruption"
+    ],
+    "subtitle": "subtitles.ir.ic2.interruption"
+  },
+  "ic2.overload": {
+    "sounds": [
+      "ir:ic2/overload"
+    ],
+    "subtitle": "subtitles.ir.ic2.overload"
+  },
+  "ic2.wrench": {
+    "sounds": [
+      "ir:ic2/wrench"
+    ],
+    "subtitle": "subtitles.ir.ic2.wrench"
+  },
+  "ic2.treetap": {
+    "sounds": [
+      "ir:ic2/treetap"
+    ],
+    "subtitle": "subtitles.ir.ic2.treetap"
+  },
+  "ic2.cutter": {
+    "sounds": [
+      "ir:ic2/cutter"
+    ],
+    "subtitle": "subtitles.ir.ic2.cutter"
+  },
+  "ic2.battery": {
+    "sounds": [
+      "ir:ic2/battery"
+    ],
+    "subtitle": "subtitles.ir.ic2.battery"
   }
 }

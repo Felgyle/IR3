@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "FFF",
+    "CMC",
+    " E "
+  ],
+  "key": {
+    "F": "minecraft:flint",
+    "C": "minecraft:cobblestone",
+    "M": "ir:machine_block",
+    "E": "ir:electronic_circuit"
+  },
+  "result": {
+    "id": "ir:macerator",
+    "count": 1
+  }
+}

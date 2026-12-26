@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " H ",
+    "CMC",
+    " H "
+  ],
+  "key": {
+    "H": "ir:triple_insulated_hv_cable",
+    "C": "ir:electronic_circuit",
+    "M": "ir:mv_transformer"
+  },
+  "result": {
+    "id": "ir:hv_transformer",
+    "count": 1
+  }
+}

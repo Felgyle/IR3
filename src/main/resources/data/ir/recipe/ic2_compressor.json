@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "S S",
+    "SMS",
+    "SCS"
+  ],
+  "key": {
+    "S": "minecraft:stone",
+    "M": "ir:machine_block",
+    "C": "ir:electronic_circuit"
+  },
+  "result": {
+    "id": "ir:compressor",
+    "count": 1
+  }
+}

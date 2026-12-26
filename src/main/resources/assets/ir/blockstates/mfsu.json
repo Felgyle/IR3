@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "ir:block/ic2/mfsu"
+    },
+    "facing=east": {
+      "model": "ir:block/ic2/mfsu",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "ir:block/ic2/mfsu",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "ir:block/ic2/mfsu",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "ir:block/ic2/mfsu",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "ir:block/ic2/mfsu",
+      "x": 90
+    }
+  }
+}

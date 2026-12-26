@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "RHR",
+    " R "
+  ],
+  "key": {
+    "C": "ir:electronic_circuit",
+    "R": "minecraft:redstone",
+    "H": "ir:triple_insulated_hv_cable"
+  },
+  "result": {
+    "id": "ir:detector_cable",
+    "count": 1
+  }
+}

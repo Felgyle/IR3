@@ -1,0 +1,50 @@
+{
+  "variants": {
+    "facing=north,powered=false": {
+      "model": "ir:block/ic2/hv_transformer"
+    },
+    "facing=north,powered=true": {
+      "model": "ir:block/ic2/hv_transformer_active"
+    },
+    "facing=east,powered=false": {
+      "model": "ir:block/ic2/hv_transformer",
+      "y": 90
+    },
+    "facing=east,powered=true": {
+      "model": "ir:block/ic2/hv_transformer_active",
+      "y": 90
+    },
+    "facing=south,powered=false": {
+      "model": "ir:block/ic2/hv_transformer",
+      "y": 180
+    },
+    "facing=south,powered=true": {
+      "model": "ir:block/ic2/hv_transformer_active",
+      "y": 180
+    },
+    "facing=west,powered=false": {
+      "model": "ir:block/ic2/hv_transformer",
+      "y": 270
+    },
+    "facing=west,powered=true": {
+      "model": "ir:block/ic2/hv_transformer_active",
+      "y": 270
+    },
+    "facing=up,powered=false": {
+      "model": "ir:block/ic2/hv_transformer",
+      "x": 270
+    },
+    "facing=up,powered=true": {
+      "model": "ir:block/ic2/hv_transformer_active",
+      "x": 270
+    },
+    "facing=down,powered=false": {
+      "model": "ir:block/ic2/hv_transformer",
+      "x": 90
+    },
+    "facing=down,powered=true": {
+      "model": "ir:block/ic2/hv_transformer_active",
+      "x": 90
+    }
+  }
+}

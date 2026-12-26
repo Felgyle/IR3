@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LCL",
+    "LEL",
+    "LCL"
+  ],
+  "key": {
+    "L": "minecraft:lapis_lazuli",
+    "C": "ir:electronic_circuit",
+    "E": "ir:energy_crystal"
+  },
+  "result": {
+    "id": "ir:lapotron_crystal",
+    "count": 1
+  }
+}

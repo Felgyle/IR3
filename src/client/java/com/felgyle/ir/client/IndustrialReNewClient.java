@@ -10,6 +10,7 @@ import com.felgyle.ir.client.hat.SomieItemModel;
 import com.felgyle.ir.client.holddrop.HoldDropClient;
 import com.felgyle.ir.client.holddrop.ThrownThingRenderer;
 import com.felgyle.ir.client.holddrop.ThrownWeaponRenderer;
+import com.felgyle.ir.client.ic2.Ic2ClientIntegration;
 import com.felgyle.ir.client.inventory.ExpandableInventoryController;
 import com.felgyle.ir.client.mail.MailClientNetworking;
 import com.felgyle.ir.client.model.CourierBatModel;
@@ -170,6 +171,7 @@ public class IndustrialReNewClient implements ClientModInitializer {
 		EntityRenderers.register(ModEntities.THROWN_WEAPON, ThrownWeaponRenderer::new);
 		EntityRenderers.register(ModEntities.THROWN_THING, ThrownThingRenderer::new);
 		HoldDropClient.initialize();
+		Ic2ClientIntegration.initialize();
 		BlockEntityRenderers.register(ModBlockEntities.SEWING_TABLE, SewingTableRenderer::new);
 		BlockEntityRenderers.register(ModBlockEntities.PLUSHIE, com.felgyle.ir.client.renderer.PlushieBlockEntityRenderer::new);
 		com.felgyle.ir.world.item.PlushieItem.setClientLocalNameSupplier(() -> {

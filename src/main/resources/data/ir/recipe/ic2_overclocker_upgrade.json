@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WWW",
+    "CEC",
+    "   "
+  ],
+  "key": {
+    "W": "ir:water_cell",
+    "C": "ir:insulated_copper_cable",
+    "E": "ir:electronic_circuit"
+  },
+  "result": {
+    "id": "ir:overclocker_upgrade",
+    "count": 1
+  }
+}

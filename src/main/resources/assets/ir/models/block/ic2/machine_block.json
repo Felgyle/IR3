@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "ir:block/ic2/machine_block_down",
+    "up": "ir:block/ic2/machine_block_up",
+    "north": "ir:block/ic2/machine_block_north",
+    "south": "ir:block/ic2/machine_block_south",
+    "east": "ir:block/ic2/machine_block_east",
+    "west": "ir:block/ic2/machine_block_west",
+    "particle": "ir:block/ic2/machine_block_north"
+  }
+}

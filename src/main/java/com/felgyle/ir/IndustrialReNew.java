@@ -1,6 +1,7 @@
 package com.felgyle.ir;
 
 import com.felgyle.ir.holddrop.mc.HoldDropCommon;
+import com.felgyle.ir.ic2.Ic2ClassicIntegration;
 import com.felgyle.ir.mail.MailDeliveryManager;
 import com.felgyle.ir.mail.MailNetworking;
 import com.felgyle.ir.registry.ModAttachments;
@@ -43,6 +44,7 @@ public class IndustrialReNew implements ModInitializer {
 		MailDeliveryManager.initialize();
 		BetterTridentsIntegration.initialize();
 		HoldDropCommon.initialize();
+		Ic2ClassicIntegration.initialize();
 		LOGGER.info("Initializing Industrial ReNew ({})", MOD_ID);
 	}
 

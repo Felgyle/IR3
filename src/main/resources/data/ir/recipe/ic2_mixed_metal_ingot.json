@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "BBB",
+    "TTT"
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot",
+    "B": "ir:bronze_ingot",
+    "T": "ir:tin_ingot"
+  },
+  "result": {
+    "id": "ir:mixed_metal_ingot",
+    "count": 2
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "SSS",
+    "STS",
+    "SSS"
+  ],
+  "key": {
+    "S": "ir:lv_solar_panel",
+    "T": "ir:mv_transformer"
+  },
+  "result": {
+    "id": "ir:mv_solar_panel",
+    "count": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " C ",
+    "AMA",
+    " C "
+  ],
+  "key": {
+    "C": "ir:carbon_plate",
+    "A": "ir:advanced_alloy",
+    "M": "ir:machine_block"
+  },
+  "result": {
+    "id": "ir:advanced_machine_block",
+    "count": 1
+  }
+}

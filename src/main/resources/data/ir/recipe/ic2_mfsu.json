@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "LCL",
+    "LML",
+    "LAL"
+  ],
+  "key": {
+    "L": "ir:lapotron_crystal",
+    "C": "ir:advanced_circuit",
+    "M": "ir:mfe",
+    "A": "ir:advanced_machine_block"
+  },
+  "result": {
+    "id": "ir:mfsu",
+    "count": 1
+  }
+}

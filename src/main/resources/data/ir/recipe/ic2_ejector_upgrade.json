@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "T T",
+    " P ",
+    "T T"
+  ],
+  "key": {
+    "T": "ir:tin_ingot",
+    "P": "minecraft:piston"
+  },
+  "result": {
+    "id": "ir:ejector_upgrade",
+    "count": 1
+  }
+}

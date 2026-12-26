@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "PWP",
+    "CCC",
+    "PWP"
+  ],
+  "key": {
+    "P": "#minecraft:planks",
+    "W": "ir:insulated_copper_cable",
+    "C": "minecraft:copper_ingot"
+  },
+  "result": {
+    "id": "ir:lv_transformer",
+    "count": 1
+  }
+}

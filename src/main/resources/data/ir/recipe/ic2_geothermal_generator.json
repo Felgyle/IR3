@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "GCG",
+    "GCG",
+    "IEI"
+  ],
+  "key": {
+    "G": "minecraft:glass",
+    "C": "ir:empty_cell",
+    "I": "ir:refined_iron_ingot",
+    "E": "ir:generator"
+  },
+  "result": {
+    "id": "ir:geothermal_generator",
+    "count": 1
+  }
+}

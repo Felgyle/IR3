@@ -1,0 +1,23 @@
+package com.felgyle.ir.client.ic2;
+
+import com.felgyle.ir.ic2.Ic2Menus;
+import net.minecraft.client.gui.screens.MenuScreens;
+
+/**
+ * Registers client GUI screens for IC2 Classic Stage 1 containers.
+ */
+public final class Ic2ClientIntegration {
+	private Ic2ClientIntegration() {
+	}
+
+	public static void initialize() {
+		MenuScreens.register(Ic2Menus.GENERATOR, Ic2GeneratorScreen::new);
+		MenuScreens.register(Ic2Menus.GEOTHERMAL, Ic2GeneratorScreen::new);
+		MenuScreens.register(Ic2Menus.SOLAR, Ic2GeneratorScreen::new);
+		MenuScreens.register(Ic2Menus.WATER_MILL, Ic2GeneratorScreen::new);
+		MenuScreens.register(Ic2Menus.STORAGE, Ic2StorageScreen::new);
+		MenuScreens.register(Ic2Menus.IRON_FURNACE, Ic2IronFurnaceScreen::new);
+		MenuScreens.register(Ic2Menus.MACHINE, Ic2MachineScreen::new);
+		MenuScreens.register(Ic2Menus.INDUCTION_FURNACE, Ic2MachineScreen::new);
+	}
+}

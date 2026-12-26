@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "DSD",
+    "GGG"
+  ],
+  "key": {
+    "G": "minecraft:glass",
+    "D": "minecraft:redstone",
+    "S": "ir:silver_dust"
+  },
+  "result": {
+    "id": "ir:glass_fibre_cable",
+    "count": 6
+  }
+}

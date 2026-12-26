@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "BOB",
+    "BBB"
+  ],
+  "key": {
+    "B": "ir:compressed_coal_ball",
+    "O": "minecraft:obsidian"
+  },
+  "result": {
+    "id": "ir:coal_chunk",
+    "count": 1
+  }
+}

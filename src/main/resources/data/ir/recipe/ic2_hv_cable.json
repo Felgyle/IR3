@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III"
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot"
+  },
+  "result": {
+    "id": "ir:hv_cable",
+    "count": 12
+  }
+}

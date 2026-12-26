@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " R ",
+    "HLH",
+    " R "
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "H": "ir:triple_insulated_hv_cable",
+    "L": "minecraft:lever"
+  },
+  "result": {
+    "id": "ir:splitter_cable",
+    "count": 1
+  }
+}

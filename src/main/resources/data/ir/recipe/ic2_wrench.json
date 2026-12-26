@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "B B",
+    "BBB",
+    " B "
+  ],
+  "key": {
+    "B": "ir:bronze_ingot"
+  },
+  "result": {
+    "id": "ir:wrench",
+    "count": 1
+  }
+}

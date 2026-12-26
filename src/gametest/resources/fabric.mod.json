@@ -14,7 +14,8 @@
 			"com.felgyle.ir.gametest.PlushieGameTest",
 			"com.felgyle.ir.gametest.LetterFormattingGameTest",
 			"com.felgyle.ir.gametest.BetterTridentsGameTest",
-			"com.felgyle.ir.gametest.HoldDropGameTest"
+			"com.felgyle.ir.gametest.HoldDropGameTest",
+			"com.felgyle.ir.gametest.Ic2ClassicGameTest"
 		]
 	},
 	"depends": {

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "CFC",
+    "CCC"
+  ],
+  "key": {
+    "C": "ir:coal_dust",
+    "F": "minecraft:flint"
+  },
+  "result": {
+    "id": "ir:coal_ball",
+    "count": 1
+  }
+}

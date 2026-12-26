@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "TMT",
+    "TCT",
+    "   "
+  ],
+  "key": {
+    "T": "ir:treetap",
+    "M": "ir:machine_block",
+    "C": "ir:electronic_circuit"
+  },
+  "result": {
+    "id": "ir:extractor",
+    "count": 1
+  }
+}

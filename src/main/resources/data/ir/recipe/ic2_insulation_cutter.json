@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " I ",
+    "I I",
+    "R R"
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot",
+    "R": "ir:rubber"
+  },
+  "result": {
+    "id": "ir:insulation_cutter",
+    "count": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "CCC",
+    "CAC",
+    "CFC"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "A": "ir:advanced_machine_block",
+    "F": "ir:electric_furnace"
+  },
+  "result": {
+    "id": "ir:induction_furnace",
+    "count": 1
+  }
+}

@@ -3,6 +3,9 @@ package com.felgyle.ir.client.compat.jei;
 import com.felgyle.ir.IndustrialReNew;
 import com.felgyle.ir.client.gui.SewingTableScreen;
 import com.felgyle.ir.client.inventory.ExpandableInventoryController;
+import com.felgyle.ir.ic2.Ic2Items;
+import com.felgyle.ir.ic2.recipe.Ic2MachineType;
+import com.felgyle.ir.ic2.recipe.Ic2Recipes;
 import com.felgyle.ir.registry.ModItems;
 import com.felgyle.ir.world.level.block.entity.SewingTableRecipes;
 import java.util.List;
@@ -33,17 +36,29 @@ public final class IrJeiPlugin implements IModPlugin {
 
 	@Override
 	public void registerCategories(final IRecipeCategoryRegistration registration) {
-		registration.addRecipeCategories(new SewingTableRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
+		var guiHelper = registration.getJeiHelpers().getGuiHelper();
+		registration.addRecipeCategories(
+			new SewingTableRecipeCategory(guiHelper),
+			new Ic2MachineRecipeCategory(Ic2MachineRecipeCategory.MACERATOR_TYPE, Ic2MachineType.MACERATOR, Ic2Items.MACERATOR, guiHelper),
+			new Ic2MachineRecipeCategory(Ic2MachineRecipeCategory.EXTRACTOR_TYPE, Ic2MachineType.EXTRACTOR, Ic2Items.EXTRACTOR, guiHelper),
+			new Ic2MachineRecipeCategory(Ic2MachineRecipeCategory.COMPRESSOR_TYPE, Ic2MachineType.COMPRESSOR, Ic2Items.COMPRESSOR, guiHelper)
+		);
 	}
 
 	@Override
 	public void registerRecipes(final IRecipeRegistration registration) {
 		registration.addRecipes(SewingTableRecipeCategory.RECIPE_TYPE, SewingTableRecipes.allRecipes());
+		registration.addRecipes(Ic2MachineRecipeCategory.MACERATOR_TYPE, Ic2Recipes.allFor(Ic2MachineType.MACERATOR));
+		registration.addRecipes(Ic2MachineRecipeCategory.EXTRACTOR_TYPE, Ic2Recipes.allFor(Ic2MachineType.EXTRACTOR));
+		registration.addRecipes(Ic2MachineRecipeCategory.COMPRESSOR_TYPE, Ic2Recipes.allFor(Ic2MachineType.COMPRESSOR));
 	}
 
 	@Override
 	public void registerRecipeCatalysts(final IRecipeCatalystRegistration registration) {
 		registration.addCraftingStation(SewingTableRecipeCategory.RECIPE_TYPE, ModItems.SEWING_TABLE);
+		registration.addCraftingStation(Ic2MachineRecipeCategory.MACERATOR_TYPE, Ic2Items.MACERATOR);
+		registration.addCraftingStation(Ic2MachineRecipeCategory.EXTRACTOR_TYPE, Ic2Items.EXTRACTOR);
+		registration.addCraftingStation(Ic2MachineRecipeCategory.COMPRESSOR_TYPE, Ic2Items.COMPRESSOR);
 	}
 
 	@Override

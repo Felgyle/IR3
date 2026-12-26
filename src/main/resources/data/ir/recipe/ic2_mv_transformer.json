@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " G ",
+    " M ",
+    " G "
+  ],
+  "key": {
+    "G": "ir:double_insulated_gold_cable",
+    "M": "ir:machine_block"
+  },
+  "result": {
+    "id": "ir:mv_transformer",
+    "count": 1
+  }
+}

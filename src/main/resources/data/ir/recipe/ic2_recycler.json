@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " G ",
+    "DMD",
+    "DCD"
+  ],
+  "key": {
+    "G": "minecraft:glowstone_dust",
+    "D": "minecraft:dirt",
+    "M": "ir:compressor",
+    "C": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "ir:recycler",
+    "count": 1
+  }
+}

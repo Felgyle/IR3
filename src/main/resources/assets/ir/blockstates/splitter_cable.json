@@ -1,0 +1,138 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "powered": "false"
+      },
+      "apply": {
+        "model": "ir:block/ic2/splitter_cable_core"
+      }
+    },
+    {
+      "when": {
+        "powered": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "ir:block/ic2/splitter_cable_arm"
+      }
+    },
+    {
+      "when": {
+        "powered": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "ir:block/ic2/splitter_cable_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "powered": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "ir:block/ic2/splitter_cable_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "powered": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "ir:block/ic2/splitter_cable_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "powered": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "ir:block/ic2/splitter_cable_arm",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "powered": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "ir:block/ic2/splitter_cable_arm",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "powered": "true"
+      },
+      "apply": {
+        "model": "ir:block/ic2/splitter_cable_powered_core"
+      }
+    },
+    {
+      "when": {
+        "powered": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "ir:block/ic2/splitter_cable_powered_arm"
+      }
+    },
+    {
+      "when": {
+        "powered": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "ir:block/ic2/splitter_cable_powered_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "powered": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "ir:block/ic2/splitter_cable_powered_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "powered": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "ir:block/ic2/splitter_cable_powered_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "powered": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "ir:block/ic2/splitter_cable_powered_arm",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "powered": "true",
+        "down": "true"
+      },
+      "apply": {
+        "model": "ir:block/ic2/splitter_cable_powered_arm",
+        "x": 90
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "CBC",
+    "PEP"
+  ],
+  "key": {
+    "P": "#minecraft:planks",
+    "C": "ir:insulated_copper_cable",
+    "B": "ir:re_battery",
+    "E": "ir:electronic_circuit"
+  },
+  "result": {
+    "id": "ir:energy_storage_upgrade",
+    "count": 1
+  }
+}

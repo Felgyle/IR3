@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "ir:block/ic2/machine_block"
+    }
+  }
+}

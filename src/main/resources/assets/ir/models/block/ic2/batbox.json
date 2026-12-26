@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "ir:block/ic2/batbox_down",
+    "up": "ir:block/ic2/batbox_up",
+    "north": "ir:block/ic2/batbox_north",
+    "south": "ir:block/ic2/batbox_south",
+    "east": "ir:block/ic2/batbox_east",
+    "west": "ir:block/ic2/batbox_west",
+    "particle": "ir:block/ic2/batbox_north"
+  }
+}

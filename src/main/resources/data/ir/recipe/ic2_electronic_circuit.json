@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "RIR",
+    "CCC"
+  ],
+  "key": {
+    "C": "ir:insulated_copper_cable",
+    "R": "minecraft:redstone",
+    "I": "ir:refined_iron_ingot"
+  },
+  "result": {
+    "id": "ir:electronic_circuit",
+    "count": 1
+  }
+}
