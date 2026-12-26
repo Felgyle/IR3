@@ -29,10 +29,6 @@ void main() {
     vec3 rd = view_ray();
 
     vec3 sky = ColorModulator.rgb;
-    if (dot(sky, vec3(1.0)) < 0.002) {
-        fragColor = vec4(0.0, 0.0, 0.0, ColorModulator.a);
-        return;
-    }
     float day = clamp(dot(sky, vec3(0.3, 0.59, 0.11)) / DAY_SKY_LUMA, 0.0, 1.0);
     vec3 tint = mix(NIGHT_TINT, vec3(1.0), day);
 

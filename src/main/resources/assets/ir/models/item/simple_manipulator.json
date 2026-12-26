@@ -1,6 +1,0 @@
-{
-    "textures":  {
-                     "layer0":  "ir:item/simple_manipulator"
-                 },
-    "parent":  "minecraft:item/generated"
-}

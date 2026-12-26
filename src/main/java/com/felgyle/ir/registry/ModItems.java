@@ -90,7 +90,6 @@ public final class ModItems {
 		new Item.Properties().cookingFuel(ContextIntProviders.COOKING_TIME_BOATS).stacksTo(1)
 	);
 
-	public static final Item SIMPLE_MANIPULATOR = registerItem("simple_manipulator", Item::new, new Item.Properties());
 	public static final Item RUBBER_RESIN = registerItem("rubber_resin", Item::new, new Item.Properties());
 	public static final Item SILICONE = registerItem("silicone", Item::new, new Item.Properties());
 	public static final Item BIOMASS = registerItem("biomass", Item::new, new Item.Properties().compostable(ContextIntProviders.COMPOSTABLE_MEDIUM_HIGH));
@@ -222,16 +221,6 @@ public final class ModItems {
 
 	// Envelope Mail & Pigeons blocks/items
 	public static final Item MAILBOX = registerBlock("mailbox", ModBlocks.MAILBOX, new Item.Properties());
-	public static final Item BLACK_HOLE = registerBlock("black_hole", ModBlocks.BLACK_HOLE, new Item.Properties());
-	public static final Item[] SPACE_LIGHTS = registerSpaceLightItems();
-
-	private static Item[] registerSpaceLightItems() {
-		Item[] items = new Item[16];
-		for (int level = 0; level <= 15; level++) {
-			items[level] = registerBlock("space_light_" + level, ModBlocks.SPACE_LIGHTS[level], new Item.Properties());
-		}
-		return items;
-	}
 	public static final Item OAK_PIGEONHOLE = registerBlock("oak_pigeonhole", ModBlocks.OAK_PIGEONHOLE, new Item.Properties().cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS));
 	public static final Item SPRUCE_PIGEONHOLE = registerBlock("spruce_pigeonhole", ModBlocks.SPRUCE_PIGEONHOLE, new Item.Properties().cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS));
 	public static final Item BIRCH_PIGEONHOLE = registerBlock("birch_pigeonhole", ModBlocks.BIRCH_PIGEONHOLE, new Item.Properties().cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS));
@@ -567,7 +556,6 @@ public final class ModItems {
 				output.accept(RUBBER_HANGING_SIGN);
 				output.accept(RUBBER_BOAT);
 				output.accept(RUBBER_CHEST_BOAT);
-				output.accept(SIMPLE_MANIPULATOR);
 				output.accept(SILICONE);
 				output.accept(SILICONE_BLOCK);
 				output.accept(BIOMASS);
@@ -778,15 +766,6 @@ public final class ModItems {
 			output.accept(BRASS_SPIGOT);
 			output.accept(CRUCIBLE);
 			output.accept(SEWING_TABLE);
-			for (Item light : SPACE_LIGHTS) {
-				output.accept(light);
-			}
-		});
-
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.OP_BLOCKS).register(output -> {
-			for (Item light : SPACE_LIGHTS) {
-				output.accept(light);
-			}
 		});
 
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(output -> {
@@ -857,7 +836,6 @@ public final class ModItems {
 		});
 
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> {
-			output.accept(SIMPLE_MANIPULATOR);
 			output.accept(RUBBER_RESIN);
 			output.accept(SILICONE);
 			output.accept(BIOMASS);
@@ -917,7 +895,6 @@ public final class ModItems {
 			output.accept(PIGEON_SPAWN_EGG);
 			output.accept(CHARRED_PIGEON_SPAWN_EGG);
 			output.accept(SNAIL_SPAWN_EGG);
-			output.accept(BLACK_HOLE);
 		});
 	}
 }

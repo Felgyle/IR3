@@ -3,7 +3,7 @@
                 "C":  "minecraft:cobblestone",
                 "R":  "minecraft:redstone",
                 "P":  "minecraft:iron_pickaxe",
-                "M":  "ir:simple_manipulator"
+                "M":  "minecraft:sticky_piston"
             },
     "category":  "redstone",
     "pattern":  [

@@ -6,8 +6,6 @@ import com.felgyle.ir.mail.block.MailboxBlock;
 import com.felgyle.ir.mail.block.PackageBlock;
 import com.felgyle.ir.mail.block.PaperBoxBlock;
 import com.felgyle.ir.mail.block.PigeonholeBlock;
-import com.felgyle.ir.space.BlackHoleBlock;
-import com.felgyle.ir.space.SpaceLightBlock;
 import com.felgyle.ir.world.level.block.BreakerBlock;
 import com.felgyle.ir.world.level.block.BridgerBlock;
 import com.felgyle.ir.world.level.block.CrucibleBlock;
@@ -699,56 +697,6 @@ public final class ModBlocks {
 				.strength(destroyTime, 3.0F)
 				.sound(sound)
 		);
-	}
-
-	public static final Block BLACK_HOLE = register(
-		"black_hole",
-		BlackHoleBlock::new,
-		BlockBehaviour.Properties.of()
-			.mapColor(MapColor.COLOR_BLACK)
-			.noCollision()
-			.noOcclusion()
-			.strength(-1.0F, 3600000.0F)
-			.lightLevel(state -> 4)
-			.sound(SoundType.GLASS)
-	);
-
-	public static final Block[] SPACE_LIGHTS = registerSpaceLights();
-	public static final Block SPACE_LIGHT_0 = SPACE_LIGHTS[0];
-	public static final Block SPACE_LIGHT_1 = SPACE_LIGHTS[1];
-	public static final Block SPACE_LIGHT_2 = SPACE_LIGHTS[2];
-	public static final Block SPACE_LIGHT_3 = SPACE_LIGHTS[3];
-	public static final Block SPACE_LIGHT_4 = SPACE_LIGHTS[4];
-	public static final Block SPACE_LIGHT_5 = SPACE_LIGHTS[5];
-	public static final Block SPACE_LIGHT_6 = SPACE_LIGHTS[6];
-	public static final Block SPACE_LIGHT_7 = SPACE_LIGHTS[7];
-	public static final Block SPACE_LIGHT_8 = SPACE_LIGHTS[8];
-	public static final Block SPACE_LIGHT_9 = SPACE_LIGHTS[9];
-	public static final Block SPACE_LIGHT_10 = SPACE_LIGHTS[10];
-	public static final Block SPACE_LIGHT_11 = SPACE_LIGHTS[11];
-	public static final Block SPACE_LIGHT_12 = SPACE_LIGHTS[12];
-	public static final Block SPACE_LIGHT_13 = SPACE_LIGHTS[13];
-	public static final Block SPACE_LIGHT_14 = SPACE_LIGHTS[14];
-	public static final Block SPACE_LIGHT_15 = SPACE_LIGHTS[15];
-
-	private static Block[] registerSpaceLights() {
-		Block[] blocks = new Block[16];
-		for (int level = 0; level <= 15; level++) {
-			final int emission = level;
-			blocks[level] = register(
-				"space_light_" + level,
-				properties -> new SpaceLightBlock(emission, properties),
-				BlockBehaviour.Properties.of()
-					.replaceable()
-					.noCollision()
-					.noOcclusion()
-					.noLootTable()
-					.strength(-1.0F, 3600000.8F)
-					.pushReaction(PushReaction.POPPED)
-					.lightLevel(state -> emission)
-			);
-		}
-		return blocks;
 	}
 
 	public static final Block MAILBOX = register(

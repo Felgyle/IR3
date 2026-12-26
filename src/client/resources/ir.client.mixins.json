@@ -7,10 +7,8 @@
 		"AbstractCubeMobRendererMixin",
 		"AbstractScrollAreaMixin",
 		"AvatarRendererMixin",
-		"ClientLevelSpaceLightMixin",
 		"CreativeModeInventoryScreenMixin",
 		"FirstPersonHandsAndItemsRendererMixin",
-		"FogRendererSpaceMixin",
 		"HangingSignEditScreenMixin",
 		"HumanoidModelMixin",
 		"InventoryScreenMixin",
@@ -23,7 +21,6 @@
 		"MinecraftPickBlockMixin",
 		"MultiPlayerGameModeMixin",
 		"SignEditScreenMixin",
-		"SkyRendererSpaceMixin",
 		"SlimeOuterLayerMixin",
 		"SlimeRendererMixin"
 	],
