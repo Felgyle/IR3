@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:water_cell",
+    "minecraft:wheat_seeds"
+  ],
+  "result": {
+    "id": "ir:hydration_cell",
+    "count": 1
+  }
+}

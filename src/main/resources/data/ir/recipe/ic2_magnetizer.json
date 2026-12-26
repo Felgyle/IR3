@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RMR",
+    "IFI",
+    "RMR"
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "M": "ir:machine_block",
+    "I": "ir:refined_iron_ingot",
+    "F": "ir:iron_fence"
+  },
+  "result": {
+    "id": "ir:magnetizer",
+    "count": 1
+  }
+}

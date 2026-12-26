@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "IMI",
+    " K "
+  ],
+  "key": {
+    "C": "ir:electronic_circuit",
+    "I": "ir:refined_iron_ingot",
+    "M": "ir:machine_block",
+    "K": "minecraft:chest"
+  },
+  "result": {
+    "id": "ir:personal_safe",
+    "count": 1
+  }
+}

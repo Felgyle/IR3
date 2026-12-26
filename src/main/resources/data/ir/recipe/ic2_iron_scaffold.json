@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    " F ",
+    "F F"
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot",
+    "F": "ir:iron_fence"
+  },
+  "result": {
+    "id": "ir:iron_scaffold",
+    "count": 16
+  }
+}

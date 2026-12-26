@@ -1,14 +1,18 @@
 package com.felgyle.ir.ic2;
 
 import com.felgyle.ir.IndustrialReNew;
+import com.felgyle.ir.ic2.menu.Ic2CropMatronMenu;
+import com.felgyle.ir.ic2.menu.Ic2ElectrolyzerMenu;
 import com.felgyle.ir.ic2.menu.Ic2GeneratorMenu;
 import com.felgyle.ir.ic2.menu.Ic2IronFurnaceMenu;
 import com.felgyle.ir.ic2.menu.Ic2MachineMenu;
 import com.felgyle.ir.ic2.menu.Ic2MassFabricatorMenu;
 import com.felgyle.ir.ic2.menu.Ic2MinerMenu;
+import com.felgyle.ir.ic2.menu.Ic2PersonalSafeMenu;
 import com.felgyle.ir.ic2.menu.Ic2PumpMenu;
 import com.felgyle.ir.ic2.menu.Ic2ReactorMenu;
 import com.felgyle.ir.ic2.menu.Ic2StorageMenu;
+import com.felgyle.ir.ic2.menu.Ic2TradeOMatMenu;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.flag.FeatureFlags;
@@ -78,6 +82,27 @@ public final class Ic2Menus {
 		BuiltInRegistries.MENU,
 		IndustrialReNew.id("ic2_pump"),
 		new MenuType<>(Ic2PumpMenu::new, FeatureFlags.VANILLA_SET)
+	);
+	// Stage 4 Menus
+	public static final MenuType<Ic2PersonalSafeMenu> PERSONAL_SAFE = Registry.register(
+		BuiltInRegistries.MENU,
+		IndustrialReNew.id("ic2_personal_safe"),
+		new MenuType<>(Ic2PersonalSafeMenu::new, FeatureFlags.VANILLA_SET)
+	);
+	public static final MenuType<Ic2TradeOMatMenu> TRADE_O_MAT = Registry.register(
+		BuiltInRegistries.MENU,
+		IndustrialReNew.id("ic2_trade_o_mat"),
+		new MenuType<>(Ic2TradeOMatMenu::new, FeatureFlags.VANILLA_SET)
+	);
+	public static final MenuType<Ic2ElectrolyzerMenu> ELECTROLYZER = Registry.register(
+		BuiltInRegistries.MENU,
+		IndustrialReNew.id("ic2_electrolyzer"),
+		new MenuType<>(Ic2ElectrolyzerMenu::new, FeatureFlags.VANILLA_SET)
+	);
+	public static final MenuType<Ic2CropMatronMenu> CROP_MATRON = Registry.register(
+		BuiltInRegistries.MENU,
+		IndustrialReNew.id("ic2_crop_matron"),
+		new MenuType<>(Ic2CropMatronMenu::new, FeatureFlags.VANILLA_SET)
 	);
 
 	private Ic2Menus() {

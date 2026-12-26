@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "C C",
+    "CEC",
+    "IMI"
+  ],
+  "key": {
+    "C": "ir:insulated_copper_cable",
+    "E": "ir:empty_cell",
+    "I": "ir:electronic_circuit",
+    "M": "ir:machine_block"
+  },
+  "result": {
+    "id": "ir:electrolyzer",
+    "count": 1
+  }
+}

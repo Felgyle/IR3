@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RRR",
+    "CMC",
+    "RRR"
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "C": "minecraft:chest",
+    "M": "ir:machine_block"
+  },
+  "result": {
+    "id": "ir:trade_o_mat",
+    "count": 1
+  }
+}

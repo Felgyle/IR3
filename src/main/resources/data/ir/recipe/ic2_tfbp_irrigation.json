@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:tfbp_blank",
+    "ir:water_cell",
+    "minecraft:oak_sapling"
+  ],
+  "result": {
+    "id": "ir:tfbp_irrigation",
+    "count": 1
+  }
+}

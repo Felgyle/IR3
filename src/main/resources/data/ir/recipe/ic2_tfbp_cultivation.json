@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:tfbp_blank",
+    "minecraft:wheat_seeds",
+    "minecraft:dirt"
+  ],
+  "result": {
+    "id": "ir:tfbp_cultivation",
+    "count": 1
+  }
+}

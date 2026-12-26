@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": "ir:cold_coffee_mug",
+  "result": {
+    "id": "ir:dark_coffee_mug"
+  },
+  "experience": 0.3,
+  "cookingtime": 160
+}

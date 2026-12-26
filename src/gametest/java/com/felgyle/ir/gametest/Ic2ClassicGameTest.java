@@ -4,15 +4,23 @@ import com.felgyle.ir.IndustrialReNew;
 import com.felgyle.ir.ic2.Ic2Blocks;
 import com.felgyle.ir.ic2.Ic2Items;
 import com.felgyle.ir.ic2.armor.Ic2ArmorHandler;
+import com.felgyle.ir.ic2.block.Ic2CropMatronBlock;
+import com.felgyle.ir.ic2.block.Ic2ElectrolyzerBlock;
 import com.felgyle.ir.ic2.block.Ic2GeneratorBlockEntity;
 import com.felgyle.ir.ic2.block.Ic2IronFurnaceBlockEntity;
+import com.felgyle.ir.ic2.block.Ic2LuminatorBlock;
 import com.felgyle.ir.ic2.block.Ic2MachineBlockEntity;
 import com.felgyle.ir.ic2.block.Ic2MassFabricatorBlockEntity;
 import com.felgyle.ir.ic2.block.Ic2PumpBlockEntity;
 import com.felgyle.ir.ic2.block.Ic2StorageBlock;
 import com.felgyle.ir.ic2.block.Ic2StorageBlockEntity;
 import com.felgyle.ir.ic2.block.Ic2TeleporterBlockEntity;
+import com.felgyle.ir.ic2.block.Ic2TeslaCoilBlock;
+import com.felgyle.ir.ic2.block.Ic2TradeOMatBlock;
 import com.felgyle.ir.ic2.block.Ic2TransformerBlock;
+import com.felgyle.ir.ic2.crop.Ic2CropBlock;
+import com.felgyle.ir.ic2.crop.Ic2CropBlockEntity;
+import com.felgyle.ir.ic2.crop.Ic2CropSpecies;
 import com.felgyle.ir.ic2.energy.EuItemHelper;
 import com.felgyle.ir.ic2.item.NanoSaberItem;
 import com.felgyle.ir.ic2.reactor.Ic2ReactorBlockEntity;
@@ -341,6 +349,106 @@ public final class Ic2ClassicGameTest {
 			}
 			if (rider.blockPosition().distManhattan(tpBPos.above()) > 1) {
 				helper.fail("Waiting for Teleporter to warp Pig to destination (pos=" + rider.blockPosition() + ", dest=" + tpBPos.above() + ")");
+			}
+		});
+	}
+
+	@GameTest(maxTicks = 60)
+	public void ic2Stage4CropsTradeSafeElectrolyzerLuminatorAndTesla(final GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+
+		// 1. Verify Stage 4 recipes loaded
+		for (String recipeId : new String[]{
+			"ic2_crop_sticks", "ic2_cropnalyzer", "ic2_booze_barrel", "ic2_personal_safe",
+			"ic2_trade_o_mat", "ic2_scaffold", "ic2_rubber_sheet", "ic2_magnetizer",
+			"ic2_luminator", "ic2_tesla_coil", "ic2_electrolyzer", "ic2_terraformer", "ic2_crop_matron"
+		}) {
+			var key = ResourceKey.create(Registries.RECIPE, IndustrialReNew.id(recipeId));
+			if (level.getServer().getRecipeManager().byKey(key).isEmpty()) {
+				helper.fail("Expected IC2 Stage 4 recipe to be loaded: " + recipeId);
+				return;
+			}
+		}
+
+		// 2. Verify IC2 Crops (Stickreed unified with IR3 rubber_resin + Crop-Matron tending!)
+		BlockPos soilPos = helper.absolutePos(new BlockPos(1, 1, 1));
+		BlockPos cropPos = helper.absolutePos(new BlockPos(1, 2, 1));
+		BlockPos matronPos = helper.absolutePos(new BlockPos(2, 2, 1));
+		level.setBlockAndUpdate(soilPos, Blocks.FARMLAND.defaultBlockState());
+		level.setBlockAndUpdate(cropPos, Ic2Blocks.CROP_STICKS.defaultBlockState());
+		level.setBlockAndUpdate(matronPos, Ic2Blocks.CROP_MATRON.defaultBlockState());
+		if (!(level.getBlockEntity(cropPos) instanceof Ic2CropBlockEntity crop)
+			|| !(level.getBlockEntity(matronPos) instanceof Ic2CropMatronBlock.Ic2CropMatronBlockEntity matron)) {
+			helper.fail("Failed to create Crop / Crop-Matron BE");
+			return;
+		}
+		crop.plant(Ic2CropSpecies.STICKREED, 10, 12, 8);
+		if (!crop.harvestDrop(level.getRandom()).is(ModItems.RUBBER_RESIN)) {
+			helper.fail("Stickreed crop must yield native IR3 rubber_resin!");
+			return;
+		}
+		matron.setItem(0, new ItemStack(Ic2Items.FERTILIZER, 2));
+		matron.injectEu(Direction.UP, 1000, 128);
+
+		// 3. Verify Trade-O-Mat automated atomic exchange
+		BlockPos tradePos = helper.absolutePos(new BlockPos(3, 2, 1));
+		level.setBlockAndUpdate(tradePos, Ic2Blocks.TRADE_O_MAT.defaultBlockState());
+		if (!(level.getBlockEntity(tradePos) instanceof Ic2TradeOMatBlock.Ic2TradeOMatBlockEntity trade)) {
+			helper.fail("Failed to create Trade-O-Mat BE");
+			return;
+		}
+		trade.setItem(Ic2TradeOMatBlock.Ic2TradeOMatBlockEntity.SLOT_DEMAND, new ItemStack(Ic2Items.INDUSTRIAL_COIN, 2));
+		trade.setItem(Ic2TradeOMatBlock.Ic2TradeOMatBlockEntity.SLOT_OFFER, new ItemStack(Ic2Items.RUBBER, 4));
+		trade.setItem(Ic2TradeOMatBlock.Ic2TradeOMatBlockEntity.SLOT_STOCK_START, new ItemStack(Ic2Items.RUBBER, 16));
+		trade.setItem(Ic2TradeOMatBlock.Ic2TradeOMatBlockEntity.SLOT_PAY_IN, new ItemStack(Ic2Items.INDUSTRIAL_COIN, 2));
+
+		// 4. Verify Electrolyzer converting Water Cell -> Electrolyzed Water Cell
+		BlockPos elecPos = helper.absolutePos(new BlockPos(4, 2, 1));
+		level.setBlockAndUpdate(elecPos, Ic2Blocks.ELECTROLYZER.defaultBlockState());
+		if (!(level.getBlockEntity(elecPos) instanceof Ic2ElectrolyzerBlock.Ic2ElectrolyzerBlockEntity elec)) {
+			helper.fail("Failed to create Electrolyzer BE");
+			return;
+		}
+		elec.setItem(Ic2ElectrolyzerBlock.Ic2ElectrolyzerBlockEntity.SLOT_WATER, new ItemStack(Ic2Items.WATER_CELL, 1));
+		elec.injectEu(Direction.UP, 20_000, 128);
+
+		// 5. Verify Luminator lights up when supplied EU
+		BlockPos lumPos = helper.absolutePos(new BlockPos(1, 2, 3));
+		level.setBlockAndUpdate(lumPos, Ic2Blocks.LUMINATOR.defaultBlockState());
+		if (level.getBlockEntity(lumPos) instanceof Ic2LuminatorBlock.Ic2LuminatorBlockEntity lum) {
+			lum.injectEu(Direction.UP, 100, 32);
+		}
+
+		// 6. Verify Tesla Coil zaps hostile Zombie when powered
+		BlockPos teslaPos = helper.absolutePos(new BlockPos(3, 2, 3));
+		BlockPos teslaRs = helper.absolutePos(new BlockPos(3, 2, 4));
+		level.setBlockAndUpdate(teslaPos, Ic2Blocks.TESLA_COIL.defaultBlockState());
+		level.setBlockAndUpdate(teslaRs, Blocks.REDSTONE_BLOCK.defaultBlockState());
+		if (level.getBlockEntity(teslaPos) instanceof Ic2TeslaCoilBlock.Ic2TeslaCoilBlockEntity tesla) {
+			tesla.injectEu(Direction.UP, 15_000, 512);
+		}
+		var zombie = helper.spawn(EntityTypes.ZOMBIE, 4, 2, 3);
+		float zombieStartHp = zombie.getHealth();
+
+		helper.succeedWhen(() -> {
+			if (crop.getNutrients() <= 0) {
+				helper.fail("Waiting for Crop-Matron to fertilize crop");
+				return;
+			}
+			if (!trade.getItem(Ic2TradeOMatBlock.Ic2TradeOMatBlockEntity.SLOT_GOODS_OUT).is(Ic2Items.RUBBER) || trade.getTotalTrades() < 1) {
+				helper.fail("Waiting for Trade-O-Mat trade execution");
+				return;
+			}
+			if (!elec.getItem(Ic2ElectrolyzerBlock.Ic2ElectrolyzerBlockEntity.SLOT_ELECTROLYZED).is(Ic2Items.ELECTROLYZED_WATER_CELL)) {
+				helper.fail("Waiting for Electrolyzer to produce Electrolyzed Water Cell");
+				return;
+			}
+			if (!level.getBlockState(lumPos).getValue(Ic2LuminatorBlock.ACTIVE)) {
+				helper.fail("Waiting for Luminator to illuminate");
+				return;
+			}
+			if (zombie.getHealth() >= zombieStartHp) {
+				helper.fail("Waiting for Tesla Coil to zap hostile Zombie");
 			}
 		});
 	}

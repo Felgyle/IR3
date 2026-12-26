@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:tfbp_blank",
+    "minecraft:sand",
+    "minecraft:sand"
+  ],
+  "result": {
+    "id": "ir:tfbp_desertification",
+    "count": 1
+  }
+}

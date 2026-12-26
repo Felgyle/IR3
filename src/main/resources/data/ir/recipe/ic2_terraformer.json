@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CBC",
+    "GMG",
+    "CAC"
+  ],
+  "key": {
+    "C": "ir:advanced_circuit",
+    "B": "ir:tfbp_blank",
+    "G": "minecraft:glowstone_dust",
+    "M": "ir:advanced_machine_block",
+    "A": "ir:advanced_alloy"
+  },
+  "result": {
+    "id": "ir:terraformer",
+    "count": 1
+  }
+}

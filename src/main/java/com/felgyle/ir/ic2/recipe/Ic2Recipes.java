@@ -89,6 +89,7 @@ public final class Ic2Recipes {
 		add(MACERATOR, Items.CLAY, 1, Items.CLAY_BALL, 4);
 		add(MACERATOR, Items.WOOL.white(), 1, Items.STRING, 4);
 		add(MACERATOR, Items.WHEAT, 1, ModItems.CHAFF, 2);
+		add(MACERATOR, Ic2Items.COFFEE_BEANS, 1, Ic2Items.COFFEE_POWDER, 1);
 		add(MACERATOR, Items.QUARTZ_BLOCK, 1, Items.QUARTZ, 4);
 		add(MACERATOR, Items.AMETHYST_BLOCK, 1, Items.AMETHYST_SHARD, 4);
 

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "ir:block/ic2/scaffold_top",
+    "bottom": "ir:block/ic2/scaffold_top",
+    "side": "ir:block/ic2/scaffold_side"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CC ",
+    "RGR",
+    "RCR"
+  ],
+  "key": {
+    "C": "ir:insulated_copper_cable",
+    "R": "minecraft:redstone",
+    "G": "minecraft:glass"
+  },
+  "result": {
+    "id": "ir:cropnalyzer",
+    "count": 1
+  }
+}

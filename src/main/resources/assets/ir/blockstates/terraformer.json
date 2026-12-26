@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "ir:block/terraformer"
+    },
+    "active=true": {
+      "model": "ir:block/terraformer_active"
+    }
+  }
+}

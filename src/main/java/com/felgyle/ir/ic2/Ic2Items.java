@@ -4,6 +4,9 @@ import com.felgyle.ir.IndustrialReNew;
 import com.felgyle.ir.ic2.armor.FuelJetpackItem;
 import com.felgyle.ir.ic2.armor.Ic2ArmorAssets;
 import com.felgyle.ir.ic2.armor.Ic2ElectricArmorItem;
+import com.felgyle.ir.ic2.crop.CropSeedBagItem;
+import com.felgyle.ir.ic2.crop.CropnalyzerItem;
+import com.felgyle.ir.ic2.crop.Ic2DrinkItem;
 import com.felgyle.ir.ic2.energy.EuItemHelper;
 import com.felgyle.ir.ic2.energy.EuTier;
 import com.felgyle.ir.ic2.item.BatteryItem;
@@ -22,6 +25,7 @@ import com.felgyle.ir.ic2.item.MiningLaserItem;
 import com.felgyle.ir.ic2.item.NanoSaberItem;
 import com.felgyle.ir.ic2.item.OreScannerItem;
 import com.felgyle.ir.ic2.item.ScrapBoxItem;
+import com.felgyle.ir.ic2.item.TfbpItem;
 import com.felgyle.ir.ic2.item.TreetapItem;
 import com.felgyle.ir.ic2.item.UpgradeItem;
 import com.felgyle.ir.ic2.item.WrenchItem;
@@ -287,6 +291,50 @@ public final class Ic2Items {
 	public static final Item NEUTRON_REFLECTOR = registerReactor("neutron_reflector", ReactorComponentItem.ComponentType.NEUTRON_REFLECTOR);
 	public static final Item THICK_NEUTRON_REFLECTOR = registerReactor("thick_neutron_reflector", ReactorComponentItem.ComponentType.THICK_NEUTRON_REFLECTOR);
 
+	// ================= STAGE 4: BLOCK ITEMS =================
+	public static final Item CROP_STICKS = registerBlock("crop_sticks", Ic2Blocks.CROP_STICKS);
+	public static final Item BOOZE_BARREL = registerBlock("booze_barrel", Ic2Blocks.BOOZE_BARREL);
+	public static final Item PERSONAL_SAFE = registerBlock("personal_safe", Ic2Blocks.PERSONAL_SAFE);
+	public static final Item TRADE_O_MAT = registerBlock("trade_o_mat", Ic2Blocks.TRADE_O_MAT);
+	public static final Item SCAFFOLD = registerBlock("scaffold", Ic2Blocks.SCAFFOLD);
+	public static final Item IRON_SCAFFOLD = registerBlock("iron_scaffold", Ic2Blocks.IRON_SCAFFOLD);
+	public static final Item IRON_FENCE = registerBlock("iron_fence", Ic2Blocks.IRON_FENCE);
+	public static final Item RUBBER_SHEET = registerBlock("rubber_sheet", Ic2Blocks.RUBBER_SHEET);
+	public static final Item MAGNETIZER = registerBlock("magnetizer", Ic2Blocks.MAGNETIZER);
+	public static final Item LUMINATOR = registerBlock("luminator", Ic2Blocks.LUMINATOR);
+	public static final Item TESLA_COIL = registerBlock("tesla_coil", Ic2Blocks.TESLA_COIL);
+	public static final Item ELECTROLYZER = registerBlock("electrolyzer", Ic2Blocks.ELECTROLYZER);
+	public static final Item TERRAFORMER = registerBlock("terraformer", Ic2Blocks.TERRAFORMER);
+	public static final Item CROP_MATRON = registerBlock("crop_matron", Ic2Blocks.CROP_MATRON);
+
+	// ================= STAGE 4: CROPS, BREWING, COINS, CELLS & TFBP BLUEPRINTS =================
+	public static final CropnalyzerItem CROPNALYZER = register("cropnalyzer", CropnalyzerItem::new, new Item.Properties().stacksTo(1));
+	public static final CropSeedBagItem SEED_BAG = register("seed_bag", CropSeedBagItem::new, new Item.Properties().stacksTo(1));
+	public static final Item FERTILIZER = register("fertilizer", Item::new, new Item.Properties());
+	public static final Item HYDRATION_CELL = register("hydration_cell", Item::new, new Item.Properties());
+	public static final Item WEED_EX = register("weed_ex", Item::new, new Item.Properties());
+	public static final Item HOPS = register("hops", Item::new, new Item.Properties());
+	public static final Item COFFEE_BEANS = register("coffee_beans", Item::new, new Item.Properties());
+	public static final Item COFFEE_POWDER = register("coffee_powder", Item::new, new Item.Properties());
+	public static final Item TERRA_WART = register("terra_wart", props -> new Ic2DrinkItem(props, Ic2DrinkItem.DrinkType.TERRA_WART), new Item.Properties());
+	public static final Item MUG = register("mug", Item::new, new Item.Properties().stacksTo(16));
+	public static final Item BEER_MUG = register("beer_mug", props -> new Ic2DrinkItem(props, Ic2DrinkItem.DrinkType.BEER), new Item.Properties().stacksTo(1));
+	public static final Item WHISKY_MUG = register("whisky_mug", props -> new Ic2DrinkItem(props, Ic2DrinkItem.DrinkType.WHISKY), new Item.Properties().stacksTo(1));
+	public static final Item RUM_MUG = register("rum_mug", props -> new Ic2DrinkItem(props, Ic2DrinkItem.DrinkType.RUM), new Item.Properties().stacksTo(1));
+	public static final Item COLD_COFFEE_MUG = register("cold_coffee_mug", props -> new Ic2DrinkItem(props, Ic2DrinkItem.DrinkType.COLD_COFFEE), new Item.Properties().stacksTo(1));
+	public static final Item DARK_COFFEE_MUG = register("dark_coffee_mug", props -> new Ic2DrinkItem(props, Ic2DrinkItem.DrinkType.DARK_COFFEE), new Item.Properties().stacksTo(1));
+	public static final Item COFFEE_MUG = register("coffee_mug", props -> new Ic2DrinkItem(props, Ic2DrinkItem.DrinkType.COFFEE), new Item.Properties().stacksTo(1));
+	public static final Item INDUSTRIAL_COIN = register("industrial_coin", Item::new, new Item.Properties());
+	public static final Item ELECTROLYZED_WATER_CELL = register("electrolyzed_water_cell", Item::new, new Item.Properties());
+
+	public static final Item TFBP_BLANK = register("tfbp_blank", props -> new TfbpItem(props, TfbpItem.Mode.BLANK), new Item.Properties().stacksTo(1));
+	public static final Item TFBP_CULTIVATION = register("tfbp_cultivation", props -> new TfbpItem(props, TfbpItem.Mode.CULTIVATION), new Item.Properties().stacksTo(1));
+	public static final Item TFBP_IRRIGATION = register("tfbp_irrigation", props -> new TfbpItem(props, TfbpItem.Mode.IRRIGATION), new Item.Properties().stacksTo(1));
+	public static final Item TFBP_CHILLING = register("tfbp_chilling", props -> new TfbpItem(props, TfbpItem.Mode.CHILLING), new Item.Properties().stacksTo(1));
+	public static final Item TFBP_DESERTIFICATION = register("tfbp_desertification", props -> new TfbpItem(props, TfbpItem.Mode.DESERTIFICATION), new Item.Properties().stacksTo(1));
+	public static final Item TFBP_FLATIFICATION = register("tfbp_flatification", props -> new TfbpItem(props, TfbpItem.Mode.FLATIFICATION), new Item.Properties().stacksTo(1));
+	public static final Item TFBP_MUSHROOM = register("tfbp_mushroom", props -> new TfbpItem(props, TfbpItem.Mode.MUSHROOM), new Item.Properties().stacksTo(1));
+
 	public static final ResourceKey<CreativeModeTab> IC2_TAB_KEY = ResourceKey.create(
 		Registries.CREATIVE_MODE_TAB,
 		IndustrialReNew.id("ic2_classic")
@@ -465,6 +513,45 @@ public final class Ic2Items {
 				output.accept(NUKE);
 				output.accept(DYNAMITE);
 				output.accept(STICKY_DYNAMITE);
+				// Stage 4: Crops, Brewing, Personal, Trade, Transport, Defense & Specialty Machines
+				output.accept(CROP_STICKS);
+				output.accept(EuItemHelper.createCharged(CROPNALYZER));
+				output.accept(CROP_MATRON);
+				output.accept(FERTILIZER);
+				output.accept(HYDRATION_CELL);
+				output.accept(WEED_EX);
+				output.accept(HOPS);
+				output.accept(COFFEE_BEANS);
+				output.accept(COFFEE_POWDER);
+				output.accept(TERRA_WART);
+				output.accept(BOOZE_BARREL);
+				output.accept(MUG);
+				output.accept(BEER_MUG);
+				output.accept(WHISKY_MUG);
+				output.accept(RUM_MUG);
+				output.accept(COLD_COFFEE_MUG);
+				output.accept(DARK_COFFEE_MUG);
+				output.accept(COFFEE_MUG);
+				output.accept(PERSONAL_SAFE);
+				output.accept(TRADE_O_MAT);
+				output.accept(INDUSTRIAL_COIN);
+				output.accept(SCAFFOLD);
+				output.accept(IRON_SCAFFOLD);
+				output.accept(IRON_FENCE);
+				output.accept(RUBBER_SHEET);
+				output.accept(MAGNETIZER);
+				output.accept(LUMINATOR);
+				output.accept(TESLA_COIL);
+				output.accept(ELECTROLYZER);
+				output.accept(ELECTROLYZED_WATER_CELL);
+				output.accept(TERRAFORMER);
+				output.accept(TFBP_BLANK);
+				output.accept(TFBP_CULTIVATION);
+				output.accept(TFBP_IRRIGATION);
+				output.accept(TFBP_CHILLING);
+				output.accept(TFBP_DESERTIFICATION);
+				output.accept(TFBP_FLATIFICATION);
+				output.accept(TFBP_MUSHROOM);
 			})
 			.build()
 	);

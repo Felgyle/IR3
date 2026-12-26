@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ECE",
+    "KMK",
+    "CCC"
+  ],
+  "key": {
+    "E": "ir:electronic_circuit",
+    "C": "ir:crop_sticks",
+    "K": "minecraft:chest",
+    "M": "ir:machine_block"
+  },
+  "result": {
+    "id": "ir:crop_matron",
+    "count": 1
+  }
+}

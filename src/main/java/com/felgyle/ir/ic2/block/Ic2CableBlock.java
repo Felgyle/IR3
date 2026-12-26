@@ -171,7 +171,13 @@ public class Ic2CableBlock extends Block implements EntityBlock, SimpleWaterlogg
 			|| neighborState.getBlock() instanceof Ic2MassFabricatorBlock
 			|| neighborState.getBlock() instanceof Ic2MinerBlock
 			|| neighborState.getBlock() instanceof Ic2PumpBlock
-			|| neighborState.getBlock() instanceof Ic2TeleporterBlock;
+			|| neighborState.getBlock() instanceof Ic2TeleporterBlock
+			|| neighborState.getBlock() instanceof Ic2MagnetizerBlock
+			|| neighborState.getBlock() instanceof Ic2LuminatorBlock
+			|| neighborState.getBlock() instanceof Ic2TeslaCoilBlock
+			|| neighborState.getBlock() instanceof Ic2ElectrolyzerBlock
+			|| neighborState.getBlock() instanceof Ic2TerraformerBlock
+			|| neighborState.getBlock() instanceof Ic2CropMatronBlock;
 	}
 
 	public static BlockState copyConnections(final BlockState from, final BlockState to) {

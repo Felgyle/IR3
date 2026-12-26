@@ -58,6 +58,12 @@ public final class Ic2Sounds {
 	public static final SoundEvent TELEPORT = register("ic2.teleport");
 	public static final SoundEvent NUKE = register("ic2.nuke");
 
+	// Stage 4: Trade-O-Mat, Magnetizer, Electrolyzer, Terraformer
+	public static final SoundEvent TRADED = register("ic2.traded");
+	public static final SoundEvent MAGNETIZER = register("ic2.magnetizer");
+	public static final SoundEvent ELECTROLYZER = register("ic2.electrolyzer");
+	public static final SoundEvent TERRAFORMER = register("ic2.terraformer");
+
 	private Ic2Sounds() {
 	}
 

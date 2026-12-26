@@ -1053,5 +1053,33 @@
         "name": "ir:ic2/nuke"
       }
     ]
+  },
+  "ic2.traded": {
+    "sounds": [
+      {
+        "name": "ir:ic2/traded"
+      }
+    ]
+  },
+  "ic2.magnetizer": {
+    "sounds": [
+      {
+        "name": "ir:ic2/magnetizer"
+      }
+    ]
+  },
+  "ic2.electrolyzer": {
+    "sounds": [
+      {
+        "name": "ir:ic2/electrolyzer"
+      }
+    ]
+  },
+  "ic2.terraformer": {
+    "sounds": [
+      {
+        "name": "ir:ic2/terraformer"
+      }
+    ]
   }
 }

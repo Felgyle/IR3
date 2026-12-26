@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "RMR",
+    " C "
+  ],
+  "key": {
+    "C": "ir:electronic_circuit",
+    "R": "minecraft:redstone",
+    "M": "ir:refined_iron_ingot"
+  },
+  "result": {
+    "id": "ir:tfbp_blank",
+    "count": 1
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:mug",
+    "ir:coffee_powder",
+    "ir:water_cell"
+  ],
+  "result": {
+    "id": "ir:cold_coffee_mug",
+    "count": 1
+  }
+}

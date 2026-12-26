@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "crossed=false,stage=0": {
+      "model": "ir:block/crop_sticks"
+    },
+    "crossed=true,stage=0": {
+      "model": "ir:block/crop_sticks_crossed"
+    },
+    "crossed=false,stage=1": {
+      "model": "ir:block/crop_stage_1"
+    },
+    "crossed=true,stage=1": {
+      "model": "ir:block/crop_stage_1"
+    },
+    "crossed=false,stage=2": {
+      "model": "ir:block/crop_stage_2"
+    },
+    "crossed=true,stage=2": {
+      "model": "ir:block/crop_stage_2"
+    },
+    "crossed=false,stage=3": {
+      "model": "ir:block/crop_stage_3"
+    },
+    "crossed=true,stage=3": {
+      "model": "ir:block/crop_stage_3"
+    }
+  }
+}

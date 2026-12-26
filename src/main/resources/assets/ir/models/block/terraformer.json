@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ir:block/ic2/terraformer_inactive_north",
+    "up": "ir:block/ic2/terraformer_inactive_up",
+    "down": "ir:block/ic2/terraformer_inactive_down",
+    "north": "ir:block/ic2/terraformer_inactive_north",
+    "south": "ir:block/ic2/terraformer_inactive_south",
+    "east": "ir:block/ic2/terraformer_inactive_east",
+    "west": "ir:block/ic2/terraformer_inactive_west"
+  }
+}

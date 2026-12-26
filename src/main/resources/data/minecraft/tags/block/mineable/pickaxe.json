@@ -88,6 +88,16 @@
     "ir:miner",
     "ir:mining_pipe",
     "ir:pump",
-    "ir:teleporter"
+    "ir:teleporter",
+    "ir:personal_safe",
+    "ir:trade_o_mat",
+    "ir:iron_scaffold",
+    "ir:iron_fence",
+    "ir:magnetizer",
+    "ir:luminator",
+    "ir:tesla_coil",
+    "ir:electrolyzer",
+    "ir:terraformer",
+    "ir:crop_matron"
   ]
 }

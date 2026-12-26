@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " R ",
+    "GCG",
+    " G "
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "G": "ir:rubber",
+    "C": "ir:empty_cell"
+  },
+  "result": {
+    "id": "ir:weed_ex",
+    "count": 2
+  }
+}

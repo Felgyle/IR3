@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RRR",
+    "RMR",
+    "ICI"
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "M": "ir:mv_transformer",
+    "I": "ir:refined_iron_ingot",
+    "C": "ir:advanced_circuit"
+  },
+  "result": {
+    "id": "ir:tesla_coil",
+    "count": 1
+  }
+}

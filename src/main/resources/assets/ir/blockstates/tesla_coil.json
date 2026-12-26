@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "ir:block/tesla_coil"
+    },
+    "active=true": {
+      "model": "ir:block/tesla_coil_active"
+    }
+  }
+}

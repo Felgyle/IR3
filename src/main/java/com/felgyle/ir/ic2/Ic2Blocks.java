@@ -5,18 +5,29 @@ import com.felgyle.ir.ic2.block.CableType;
 import com.felgyle.ir.ic2.block.GeneratorType;
 import com.felgyle.ir.ic2.block.Ic2CableBlock;
 import com.felgyle.ir.ic2.block.Ic2ConstructionFoamBlock;
+import com.felgyle.ir.ic2.block.Ic2CropMatronBlock;
+import com.felgyle.ir.ic2.block.Ic2ElectrolyzerBlock;
 import com.felgyle.ir.ic2.block.Ic2ExplosiveBlock;
 import com.felgyle.ir.ic2.block.Ic2GeneratorBlock;
 import com.felgyle.ir.ic2.block.Ic2IronFurnaceBlock;
+import com.felgyle.ir.ic2.block.Ic2LuminatorBlock;
 import com.felgyle.ir.ic2.block.Ic2MachineBlock;
+import com.felgyle.ir.ic2.block.Ic2MagnetizerBlock;
 import com.felgyle.ir.ic2.block.Ic2MassFabricatorBlock;
 import com.felgyle.ir.ic2.block.Ic2MinerBlock;
+import com.felgyle.ir.ic2.block.Ic2PersonalSafeBlock;
 import com.felgyle.ir.ic2.block.Ic2PumpBlock;
+import com.felgyle.ir.ic2.block.Ic2RubberSheetBlock;
 import com.felgyle.ir.ic2.block.Ic2StorageBlock;
 import com.felgyle.ir.ic2.block.Ic2TeleporterBlock;
+import com.felgyle.ir.ic2.block.Ic2TerraformerBlock;
+import com.felgyle.ir.ic2.block.Ic2TeslaCoilBlock;
+import com.felgyle.ir.ic2.block.Ic2TradeOMatBlock;
 import com.felgyle.ir.ic2.block.Ic2TransformerBlock;
 import com.felgyle.ir.ic2.block.StorageType;
 import com.felgyle.ir.ic2.block.TransformerType;
+import com.felgyle.ir.ic2.crop.Ic2BarrelBlock;
+import com.felgyle.ir.ic2.crop.Ic2CropBlock;
 import com.felgyle.ir.ic2.reactor.Ic2ReactorBlock;
 import com.felgyle.ir.ic2.reactor.Ic2ReactorChamberBlock;
 import com.felgyle.ir.ic2.recipe.Ic2MachineType;
@@ -27,6 +38,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -123,6 +135,39 @@ public final class Ic2Blocks {
 		machineProps().lightLevel(st -> st.getValue(Ic2PumpBlock.ACTIVE) ? 8 : 0));
 	public static final Block TELEPORTER = register("teleporter", Ic2TeleporterBlock::new,
 		advancedMachineProps().lightLevel(st -> st.getValue(Ic2TeleporterBlock.ACTIVE) ? 13 : 0));
+
+	// ================= STAGE 4: CROPS, BREWING, PERSONAL, TRANSPORT, DEFENSE & SPECIALTY =================
+	public static final Block CROP_STICKS = register("crop_sticks", Ic2CropBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.4F).noCollision().randomTicks().sound(SoundType.WOOD));
+	public static final Block BOOZE_BARREL = register("booze_barrel", Ic2BarrelBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.0F, 4.0F).sound(SoundType.WOOD));
+	public static final Block PERSONAL_SAFE = register("personal_safe", Ic2PersonalSafeBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(5.0F, 6000.0F).sound(SoundType.METAL));
+	public static final Block TRADE_O_MAT = register("trade_o_mat", Ic2TradeOMatBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(4.0F, 6000.0F).sound(SoundType.METAL));
+
+	public static final Block SCAFFOLD = register("scaffold", Block::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.5F, 1.0F).noOcclusion().sound(SoundType.WOOD));
+	public static final Block IRON_SCAFFOLD = register("iron_scaffold", Block::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.5F, 6.0F).noOcclusion().sound(SoundType.METAL));
+	public static final Block IRON_FENCE = register("iron_fence", IronBarsBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(3.0F, 8.0F).noOcclusion().sound(SoundType.METAL));
+	public static final Block RUBBER_SHEET = register("rubber_sheet", Ic2RubberSheetBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(0.4F, 1.0F).noOcclusion().sound(SoundType.WOOL));
+
+	public static final Block MAGNETIZER = register("magnetizer", Ic2MagnetizerBlock::new,
+		machineProps().lightLevel(st -> st.getValue(Ic2MagnetizerBlock.ACTIVE) ? 7 : 0));
+	public static final Block LUMINATOR = register("luminator", Ic2LuminatorBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(0.8F, 2.0F).sound(SoundType.GLASS)
+			.lightLevel(st -> st.getValue(Ic2LuminatorBlock.ACTIVE) ? 15 : 0));
+	public static final Block TESLA_COIL = register("tesla_coil", Ic2TeslaCoilBlock::new,
+		advancedMachineProps().lightLevel(st -> st.getValue(Ic2TeslaCoilBlock.ACTIVE) ? 10 : 0));
+	public static final Block ELECTROLYZER = register("electrolyzer", Ic2ElectrolyzerBlock::new,
+		machineProps().lightLevel(st -> st.getValue(Ic2ElectrolyzerBlock.ACTIVE) ? 9 : 0));
+	public static final Block TERRAFORMER = register("terraformer", Ic2TerraformerBlock::new,
+		advancedMachineProps().lightLevel(st -> st.getValue(Ic2TerraformerBlock.ACTIVE) ? 11 : 0));
+	public static final Block CROP_MATRON = register("crop_matron", Ic2CropMatronBlock::new,
+		machineProps().lightLevel(st -> st.getValue(Ic2CropMatronBlock.ACTIVE) ? 7 : 0));
 
 	public static final Block[] ALL_CABLES = {
 		TIN_CABLE, COPPER_CABLE, INSULATED_COPPER_CABLE,

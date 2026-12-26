@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GCG",
+    "GTG",
+    "GGG"
+  ],
+  "key": {
+    "G": "minecraft:glass",
+    "C": "ir:insulated_copper_cable",
+    "T": "ir:tin_ingot"
+  },
+  "result": {
+    "id": "ir:luminator",
+    "count": 8
+  }
+}
