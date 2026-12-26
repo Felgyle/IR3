@@ -27,6 +27,26 @@ public final class Ic2Sounds {
 	public static final SoundEvent CUTTER = register("ic2.cutter");
 	public static final SoundEvent BATTERY = register("ic2.battery");
 
+	// Stage 2: Tools, Weapons, Jetpacks, Scanners, Rubber Boots
+	public static final SoundEvent DRILL_HARD = register("ic2.drill_hard");
+	public static final SoundEvent DRILL_SOFT = register("ic2.drill_soft");
+	public static final SoundEvent CHAINSAW_USE_1 = register("ic2.chainsaw_use_1");
+	public static final SoundEvent CHAINSAW_USE_2 = register("ic2.chainsaw_use_2");
+	public static final SoundEvent LASER_NORMAL = register("ic2.laser_normal");
+	public static final SoundEvent LASER_LOW_FOCUS = register("ic2.laser_low_focus");
+	public static final SoundEvent LASER_LONG_RANGE = register("ic2.laser_long_range");
+	public static final SoundEvent LASER_SCATTER = register("ic2.laser_scatter");
+	public static final SoundEvent LASER_EXPLOSIVE = register("ic2.laser_explosive");
+	public static final SoundEvent NANOSABER_POWERUP = register("ic2.nanosaber_powerup");
+	public static final SoundEvent NANOSABER_IDLE = register("ic2.nanosaber_idle");
+	public static final SoundEvent NANOSABER_SWING_1 = register("ic2.nanosaber_swing_1");
+	public static final SoundEvent NANOSABER_SWING_2 = register("ic2.nanosaber_swing_2");
+	public static final SoundEvent NANOSABER_SWING_3 = register("ic2.nanosaber_swing_3");
+	public static final SoundEvent JETPACK_FIRE = register("ic2.jetpack_fire");
+	public static final SoundEvent JETPACK_LOOP = register("ic2.jetpack_loop");
+	public static final SoundEvent SCANNER = register("ic2.scanner");
+	public static final SoundEvent TRAMPOLINE = register("ic2.trampoline");
+
 	private Ic2Sounds() {
 	}
 

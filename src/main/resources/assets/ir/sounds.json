@@ -864,5 +864,131 @@
       "ir:ic2/battery"
     ],
     "subtitle": "subtitles.ir.ic2.battery"
+  },
+  "ic2.drill_hard": {
+    "sounds": [
+      {
+        "name": "ir:ic2/drill_hard"
+      }
+    ]
+  },
+  "ic2.drill_soft": {
+    "sounds": [
+      {
+        "name": "ir:ic2/drill_soft"
+      }
+    ]
+  },
+  "ic2.chainsaw_use_1": {
+    "sounds": [
+      {
+        "name": "ir:ic2/chainsaw_use_1"
+      }
+    ]
+  },
+  "ic2.chainsaw_use_2": {
+    "sounds": [
+      {
+        "name": "ir:ic2/chainsaw_use_2"
+      }
+    ]
+  },
+  "ic2.laser_normal": {
+    "sounds": [
+      {
+        "name": "ir:ic2/laser_normal"
+      }
+    ]
+  },
+  "ic2.laser_low_focus": {
+    "sounds": [
+      {
+        "name": "ir:ic2/laser_low_focus"
+      }
+    ]
+  },
+  "ic2.laser_long_range": {
+    "sounds": [
+      {
+        "name": "ir:ic2/laser_long_range"
+      }
+    ]
+  },
+  "ic2.laser_scatter": {
+    "sounds": [
+      {
+        "name": "ir:ic2/laser_scatter"
+      }
+    ]
+  },
+  "ic2.laser_explosive": {
+    "sounds": [
+      {
+        "name": "ir:ic2/laser_explosive"
+      }
+    ]
+  },
+  "ic2.nanosaber_powerup": {
+    "sounds": [
+      {
+        "name": "ir:ic2/nanosaber_powerup"
+      }
+    ]
+  },
+  "ic2.nanosaber_idle": {
+    "sounds": [
+      {
+        "name": "ir:ic2/nanosaber_idle"
+      }
+    ]
+  },
+  "ic2.nanosaber_swing_1": {
+    "sounds": [
+      {
+        "name": "ir:ic2/nanosaber_swing_1"
+      }
+    ]
+  },
+  "ic2.nanosaber_swing_2": {
+    "sounds": [
+      {
+        "name": "ir:ic2/nanosaber_swing_2"
+      }
+    ]
+  },
+  "ic2.nanosaber_swing_3": {
+    "sounds": [
+      {
+        "name": "ir:ic2/nanosaber_swing_3"
+      }
+    ]
+  },
+  "ic2.jetpack_fire": {
+    "sounds": [
+      {
+        "name": "ir:ic2/jetpack_fire"
+      }
+    ]
+  },
+  "ic2.jetpack_loop": {
+    "sounds": [
+      {
+        "name": "ir:ic2/jetpack_loop"
+      }
+    ]
+  },
+  "ic2.scanner": {
+    "sounds": [
+      {
+        "name": "ir:ic2/scanner"
+      }
+    ]
+  },
+  "ic2.trampoline": {
+    "sounds": [
+      {
+        "name": "ir:ic2/trampoline"
+      }
+    ]
   }
 }

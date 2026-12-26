@@ -2,6 +2,7 @@ package com.felgyle.ir.ic2.block;
 
 import com.felgyle.ir.ic2.Ic2BlockEntities;
 import com.felgyle.ir.ic2.Ic2Sounds;
+import com.felgyle.ir.ic2.armor.Ic2ArmorHandler;
 import com.felgyle.ir.ic2.energy.EuTier;
 import com.felgyle.ir.ic2.energy.IEuConductor;
 import com.felgyle.ir.ic2.energy.IEuInspectable;
@@ -68,7 +69,9 @@ public class Ic2CableBlockEntity extends BlockEntity implements IEuConductor, IE
 			if (!victims.isEmpty()) {
 				float damage = packetV >= EuTier.HV.maxPacket() ? 6.0F : (packetV >= EuTier.MV.maxPacket() ? 4.0F : 2.0F);
 				for (LivingEntity victim : victims) {
-					victim.hurtServer(serverLevel, serverLevel.damageSources().lightningBolt(), damage);
+					if (!Ic2ArmorHandler.isCableInsulated(victim)) {
+						victim.hurtServer(serverLevel, serverLevel.damageSources().lightningBolt(), damage);
+					}
 				}
 				serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 6, 0.25, 0.25, 0.25, 0.08);
 				be.shockCooldown = 10;

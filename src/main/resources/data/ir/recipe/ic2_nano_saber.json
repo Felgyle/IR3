@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "GA ",
+    "GA ",
+    "CEC"
+  ],
+  "key": {
+    "G": "minecraft:glowstone_dust",
+    "A": "ir:advanced_alloy",
+    "C": "ir:carbon_plate",
+    "E": "ir:energy_crystal"
+  },
+  "result": {
+    "id": "ir:nano_saber",
+    "count": 1
+  }
+}

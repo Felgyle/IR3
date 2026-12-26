@@ -1,11 +1,23 @@
 package com.felgyle.ir.ic2;
 
 import com.felgyle.ir.IndustrialReNew;
+import com.felgyle.ir.ic2.armor.FuelJetpackItem;
+import com.felgyle.ir.ic2.armor.Ic2ArmorAssets;
+import com.felgyle.ir.ic2.armor.Ic2ElectricArmorItem;
+import com.felgyle.ir.ic2.energy.EuItemHelper;
 import com.felgyle.ir.ic2.energy.EuTier;
 import com.felgyle.ir.ic2.item.BatteryItem;
+import com.felgyle.ir.ic2.item.ChainsawItem;
+import com.felgyle.ir.ic2.item.ElectricHoeItem;
+import com.felgyle.ir.ic2.item.ElectricTreetapItem;
+import com.felgyle.ir.ic2.item.ElectricWrenchItem;
 import com.felgyle.ir.ic2.item.EuReaderItem;
 import com.felgyle.ir.ic2.item.FluidCellItem;
 import com.felgyle.ir.ic2.item.InsulationCutterItem;
+import com.felgyle.ir.ic2.item.MiningDrillItem;
+import com.felgyle.ir.ic2.item.MiningLaserItem;
+import com.felgyle.ir.ic2.item.NanoSaberItem;
+import com.felgyle.ir.ic2.item.OreScannerItem;
 import com.felgyle.ir.ic2.item.ScrapBoxItem;
 import com.felgyle.ir.ic2.item.TreetapItem;
 import com.felgyle.ir.ic2.item.UpgradeItem;
@@ -17,10 +29,13 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.block.Block;
 
 /**
@@ -125,6 +140,103 @@ public final class Ic2Items {
 	public static final Item EJECTOR_UPGRADE = register("ejector_upgrade",
 		props -> new UpgradeItem(props, UpgradeItem.Type.EJECTOR), new Item.Properties().stacksTo(1));
 
+	// ================= STAGE 2: MATERIALS =================
+	public static final Item IRIDIUM_ORE = register("iridium_ore", Item::new, new Item.Properties());
+	public static final Item IRIDIUM_PLATE = register("iridium_plate", Item::new, new Item.Properties());
+	public static final Item COALFUEL_CELL = register("coalfuel_cell", Item::new, new Item.Properties());
+
+	// ================= STAGE 2: ELECTRIC TOOLS & WEAPONS =================
+	public static final MiningDrillItem MINING_DRILL = register("mining_drill",
+		props -> new MiningDrillItem(props, MiningDrillItem.DrillTier.MINING), new Item.Properties().stacksTo(1));
+	public static final MiningDrillItem DIAMOND_DRILL = register("diamond_drill",
+		props -> new MiningDrillItem(props, MiningDrillItem.DrillTier.DIAMOND), new Item.Properties().stacksTo(1));
+	public static final MiningDrillItem IRIDIUM_DRILL = register("iridium_drill",
+		props -> new MiningDrillItem(props, MiningDrillItem.DrillTier.IRIDIUM), new Item.Properties().stacksTo(1));
+	public static final ChainsawItem CHAINSAW = register("chainsaw", ChainsawItem::new, new Item.Properties().stacksTo(1));
+	public static final ElectricWrenchItem ELECTRIC_WRENCH = register("electric_wrench", ElectricWrenchItem::new, new Item.Properties().stacksTo(1));
+	public static final ElectricTreetapItem ELECTRIC_TREETAP = register("electric_treetap", ElectricTreetapItem::new, new Item.Properties().stacksTo(1));
+	public static final ElectricHoeItem ELECTRIC_HOE = register("electric_hoe", ElectricHoeItem::new, new Item.Properties().stacksTo(1));
+	public static final MiningLaserItem MINING_LASER = register("mining_laser", MiningLaserItem::new, new Item.Properties().stacksTo(1));
+	public static final NanoSaberItem NANO_SABER = register("nano_saber", NanoSaberItem::new, new Item.Properties().stacksTo(1));
+	public static final OreScannerItem OD_SCANNER = register("od_scanner", props -> new OreScannerItem(props, false), new Item.Properties().stacksTo(1));
+	public static final OreScannerItem OV_SCANNER = register("ov_scanner", props -> new OreScannerItem(props, true), new Item.Properties().stacksTo(1));
+
+	// ================= STAGE 2: NON-ELECTRIC ARMOR & UTILITY GEAR =================
+	public static final Item RUBBER_BOOTS = register("rubber_boots", Item::new,
+		new Item.Properties().humanoidArmor(Ic2ArmorAssets.RUBBER_MATERIAL, ArmorType.BOOTS));
+	public static final Item SCUBA_HELMET = register("scuba_helmet", Item::new,
+		new Item.Properties().humanoidArmor(Ic2ArmorAssets.HAZMAT_MATERIAL, ArmorType.HELMET));
+	public static final Item HAZMAT_SUIT = register("hazmat_suit", Item::new,
+		new Item.Properties().humanoidArmor(Ic2ArmorAssets.HAZMAT_MATERIAL, ArmorType.CHESTPLATE));
+	public static final Item HAZMAT_LEGGINGS = register("hazmat_leggings", Item::new,
+		new Item.Properties().humanoidArmor(Ic2ArmorAssets.HAZMAT_MATERIAL, ArmorType.LEGGINGS));
+
+	public static final Item COMPOSITE_HELMET = register("composite_helmet", Item::new,
+		new Item.Properties().humanoidArmor(Ic2ArmorAssets.COMPOSITE_MATERIAL, ArmorType.HELMET));
+	public static final Item COMPOSITE_VEST = register("composite_vest", Item::new,
+		new Item.Properties().humanoidArmor(Ic2ArmorAssets.COMPOSITE_MATERIAL, ArmorType.CHESTPLATE));
+	public static final Item COMPOSITE_PANTS = register("composite_pants", Item::new,
+		new Item.Properties().humanoidArmor(Ic2ArmorAssets.COMPOSITE_MATERIAL, ArmorType.LEGGINGS));
+	public static final Item COMPOSITE_BOOTS = register("composite_boots", Item::new,
+		new Item.Properties().humanoidArmor(Ic2ArmorAssets.COMPOSITE_MATERIAL, ArmorType.BOOTS));
+
+	public static final Item SOLAR_HELMET = register("solar_helmet", Item::new,
+		new Item.Properties().humanoidArmor(Ic2ArmorAssets.SOLAR_MATERIAL, ArmorType.HELMET));
+	public static final Item ADVANCED_SOLAR_HELMET = register("advanced_solar_helmet", Item::new,
+		new Item.Properties().humanoidArmor(Ic2ArmorAssets.SOLAR_MATERIAL, ArmorType.HELMET));
+	public static final Item STATIC_BOOTS = register("static_boots", Item::new,
+		new Item.Properties().humanoidArmor(Ic2ArmorAssets.RUBBER_MATERIAL, ArmorType.BOOTS));
+
+	// ================= STAGE 2: JETPACKS, POWER PACKS & ELECTRIC ARMOR =================
+	public static final FuelJetpackItem JETPACK = register("jetpack", FuelJetpackItem::new,
+		Ic2ArmorAssets.electricArmorProperties(EquipmentSlot.CHEST, Ic2ArmorAssets.JETPACK_FUEL, SoundEvents.ARMOR_EQUIP_IRON, 2, 0.0F, 0.0F, "jetpack"));
+	public static final Ic2ElectricArmorItem ELECTRIC_JETPACK = register("electric_jetpack",
+		props -> new Ic2ElectricArmorItem(props, Ic2ElectricArmorItem.Kind.ELECTRIC_JETPACK),
+		Ic2ArmorAssets.electricArmorProperties(EquipmentSlot.CHEST, Ic2ArmorAssets.JETPACK_ELECTRIC, SoundEvents.ARMOR_EQUIP_IRON, 2, 0.0F, 0.0F, "electric_jetpack"));
+
+	public static final Ic2ElectricArmorItem BATPACK = register("batpack",
+		props -> new Ic2ElectricArmorItem(props, Ic2ElectricArmorItem.Kind.BATPACK),
+		Ic2ArmorAssets.electricArmorProperties(EquipmentSlot.CHEST, Ic2ArmorAssets.BATPACK, SoundEvents.ARMOR_EQUIP_IRON, 3, 0.0F, 0.0F, "batpack"));
+	public static final Ic2ElectricArmorItem LAPPACK = register("lappack",
+		props -> new Ic2ElectricArmorItem(props, Ic2ElectricArmorItem.Kind.LAPPACK),
+		Ic2ArmorAssets.electricArmorProperties(EquipmentSlot.CHEST, Ic2ArmorAssets.LAPPACK, SoundEvents.ARMOR_EQUIP_DIAMOND, 4, 0.0F, 0.0F, "lappack"));
+	public static final Ic2ElectricArmorItem QUANTUM_PACK = register("quantum_pack",
+		props -> new Ic2ElectricArmorItem(props, Ic2ElectricArmorItem.Kind.QUANTUM_PACK),
+		Ic2ArmorAssets.electricArmorProperties(EquipmentSlot.CHEST, Ic2ArmorAssets.QUANTUM_PACK, SoundEvents.ARMOR_EQUIP_NETHERITE, 6, 1.0F, 0.0F, "quantum_pack"));
+
+	public static final Ic2ElectricArmorItem NIGHTVISION_GOGGLES = register("nightvision_goggles",
+		props -> new Ic2ElectricArmorItem(props, Ic2ElectricArmorItem.Kind.NIGHTVISION_GOGGLES),
+		Ic2ArmorAssets.electricArmorProperties(EquipmentSlot.HEAD, Ic2ArmorAssets.NIGHTVISION, SoundEvents.ARMOR_EQUIP_IRON, 1, 0.0F, 0.0F, "nightvision"));
+
+	public static final Ic2ElectricArmorItem NANO_HELMET = register("nano_helmet",
+		props -> new Ic2ElectricArmorItem(props, Ic2ElectricArmorItem.Kind.NANO_HELMET),
+		Ic2ArmorAssets.electricArmorProperties(EquipmentSlot.HEAD, Ic2ArmorAssets.NANO, SoundEvents.ARMOR_EQUIP_DIAMOND, 3, 2.0F, 0.05F, "nano_helmet"));
+	public static final Ic2ElectricArmorItem NANO_BODYARMOR = register("nano_bodyarmor",
+		props -> new Ic2ElectricArmorItem(props, Ic2ElectricArmorItem.Kind.NANO_BODYARMOR),
+		Ic2ArmorAssets.electricArmorProperties(EquipmentSlot.CHEST, Ic2ArmorAssets.NANO, SoundEvents.ARMOR_EQUIP_DIAMOND, 8, 2.0F, 0.05F, "nano_bodyarmor"));
+	public static final Ic2ElectricArmorItem NANO_LEGGINGS = register("nano_leggings",
+		props -> new Ic2ElectricArmorItem(props, Ic2ElectricArmorItem.Kind.NANO_LEGGINGS),
+		Ic2ArmorAssets.electricArmorProperties(EquipmentSlot.LEGS, Ic2ArmorAssets.NANO, SoundEvents.ARMOR_EQUIP_DIAMOND, 6, 2.0F, 0.05F, "nano_leggings"));
+	public static final Ic2ElectricArmorItem NANO_BOOTS = register("nano_boots",
+		props -> new Ic2ElectricArmorItem(props, Ic2ElectricArmorItem.Kind.NANO_BOOTS),
+		Ic2ArmorAssets.electricArmorProperties(EquipmentSlot.FEET, Ic2ArmorAssets.NANO, SoundEvents.ARMOR_EQUIP_DIAMOND, 3, 2.0F, 0.05F, "nano_boots"));
+
+	public static final Ic2ElectricArmorItem QUANTUM_HELMET = register("quantum_helmet",
+		props -> new Ic2ElectricArmorItem(props, Ic2ElectricArmorItem.Kind.QUANTUM_HELMET),
+		Ic2ArmorAssets.electricArmorProperties(EquipmentSlot.HEAD, Ic2ArmorAssets.QUANTUM, SoundEvents.ARMOR_EQUIP_NETHERITE, 4, 3.0F, 0.1F, "quantum_helmet"));
+	public static final Ic2ElectricArmorItem QUANTUM_BODYARMOR = register("quantum_bodyarmor",
+		props -> new Ic2ElectricArmorItem(props, Ic2ElectricArmorItem.Kind.QUANTUM_BODYARMOR),
+		Ic2ArmorAssets.electricArmorProperties(EquipmentSlot.CHEST, Ic2ArmorAssets.QUANTUM, SoundEvents.ARMOR_EQUIP_NETHERITE, 9, 3.0F, 0.1F, "quantum_bodyarmor"));
+	public static final Ic2ElectricArmorItem QUANTUM_JETPLATE = register("quantum_jetplate",
+		props -> new Ic2ElectricArmorItem(props, Ic2ElectricArmorItem.Kind.QUANTUM_JETPLATE),
+		Ic2ArmorAssets.electricArmorProperties(EquipmentSlot.CHEST, Ic2ArmorAssets.QUANTUM, SoundEvents.ARMOR_EQUIP_NETHERITE, 9, 3.0F, 0.1F, "quantum_jetplate"));
+	public static final Ic2ElectricArmorItem QUANTUM_LEGGINGS = register("quantum_leggings",
+		props -> new Ic2ElectricArmorItem(props, Ic2ElectricArmorItem.Kind.QUANTUM_LEGGINGS),
+		Ic2ArmorAssets.electricArmorProperties(EquipmentSlot.LEGS, Ic2ArmorAssets.QUANTUM, SoundEvents.ARMOR_EQUIP_NETHERITE, 7, 3.0F, 0.1F, "quantum_leggings"));
+	public static final Ic2ElectricArmorItem QUANTUM_BOOTS = register("quantum_boots",
+		props -> new Ic2ElectricArmorItem(props, Ic2ElectricArmorItem.Kind.QUANTUM_BOOTS),
+		Ic2ArmorAssets.electricArmorProperties(EquipmentSlot.FEET, Ic2ArmorAssets.QUANTUM, SoundEvents.ARMOR_EQUIP_NETHERITE, 4, 3.0F, 0.1F, "quantum_boots"));
+
 	public static final ResourceKey<CreativeModeTab> IC2_TAB_KEY = ResourceKey.create(
 		Registries.CREATIVE_MODE_TAB,
 		IndustrialReNew.id("ic2_classic")
@@ -217,6 +329,50 @@ public final class Ic2Items {
 				output.accept(EMPTY_CELL);
 				output.accept(WATER_CELL);
 				output.accept(LAVA_CELL);
+				output.accept(COALFUEL_CELL);
+				output.accept(IRIDIUM_ORE);
+				output.accept(IRIDIUM_PLATE);
+				// Stage 2: Electric Tools & Weapons (charged stacks for instant Creative testing!)
+				output.accept(EuItemHelper.createCharged(MINING_DRILL));
+				output.accept(EuItemHelper.createCharged(DIAMOND_DRILL));
+				output.accept(EuItemHelper.createCharged(IRIDIUM_DRILL));
+				output.accept(EuItemHelper.createCharged(CHAINSAW));
+				output.accept(EuItemHelper.createCharged(ELECTRIC_WRENCH));
+				output.accept(EuItemHelper.createCharged(ELECTRIC_TREETAP));
+				output.accept(EuItemHelper.createCharged(ELECTRIC_HOE));
+				output.accept(EuItemHelper.createCharged(MINING_LASER));
+				output.accept(EuItemHelper.createCharged(NANO_SABER));
+				output.accept(EuItemHelper.createCharged(OD_SCANNER));
+				output.accept(EuItemHelper.createCharged(OV_SCANNER));
+				// Stage 2: Jetpacks & Power Packs
+				output.accept(FuelJetpackItem.createFueledStack());
+				output.accept(EuItemHelper.createCharged(ELECTRIC_JETPACK));
+				output.accept(EuItemHelper.createCharged(BATPACK));
+				output.accept(EuItemHelper.createCharged(LAPPACK));
+				output.accept(EuItemHelper.createCharged(QUANTUM_PACK));
+				// Stage 2: Solar Helmets, Nightvision, Static & Rubber Boots, Hazmat, Composite
+				output.accept(SOLAR_HELMET);
+				output.accept(ADVANCED_SOLAR_HELMET);
+				output.accept(EuItemHelper.createCharged(NIGHTVISION_GOGGLES));
+				output.accept(STATIC_BOOTS);
+				output.accept(RUBBER_BOOTS);
+				output.accept(SCUBA_HELMET);
+				output.accept(HAZMAT_SUIT);
+				output.accept(HAZMAT_LEGGINGS);
+				output.accept(COMPOSITE_HELMET);
+				output.accept(COMPOSITE_VEST);
+				output.accept(COMPOSITE_PANTS);
+				output.accept(COMPOSITE_BOOTS);
+				// Stage 2: NanoSuit & QuantumSuit (charged!)
+				output.accept(EuItemHelper.createCharged(NANO_HELMET));
+				output.accept(EuItemHelper.createCharged(NANO_BODYARMOR));
+				output.accept(EuItemHelper.createCharged(NANO_LEGGINGS));
+				output.accept(EuItemHelper.createCharged(NANO_BOOTS));
+				output.accept(EuItemHelper.createCharged(QUANTUM_HELMET));
+				output.accept(EuItemHelper.createCharged(QUANTUM_BODYARMOR));
+				output.accept(EuItemHelper.createCharged(QUANTUM_JETPLATE));
+				output.accept(EuItemHelper.createCharged(QUANTUM_LEGGINGS));
+				output.accept(EuItemHelper.createCharged(QUANTUM_BOOTS));
 			})
 			.build()
 	);

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "RRR",
+    "ROR",
+    "R R"
+  ],
+  "key": {
+    "R": "ir:rubber",
+    "O": "minecraft:orange_dye"
+  },
+  "result": {
+    "id": "ir:hazmat_leggings",
+    "count": 1
+  }
+}

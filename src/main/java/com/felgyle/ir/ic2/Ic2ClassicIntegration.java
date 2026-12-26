@@ -1,5 +1,6 @@
 package com.felgyle.ir.ic2;
 
+import com.felgyle.ir.ic2.armor.Ic2ArmorHandler;
 import com.felgyle.ir.ic2.recipe.Ic2Recipes;
 
 /**
@@ -16,5 +17,7 @@ public final class Ic2ClassicIntegration {
 		Ic2Menus.initialize();
 		Ic2Items.initialize();
 		Ic2Recipes.initialize();
+		Ic2Networking.initialize();
+		Ic2ArmorHandler.initialize();
 	}
 }

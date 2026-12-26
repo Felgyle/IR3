@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DDD",
+    "DAD",
+    "DDD"
+  ],
+  "key": {
+    "D": "ir:industrial_diamond",
+    "A": "ir:advanced_alloy"
+  },
+  "result": {
+    "id": "ir:iridium_ore",
+    "count": 1
+  }
+}

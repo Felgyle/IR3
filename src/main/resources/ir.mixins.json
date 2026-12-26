@@ -12,6 +12,7 @@
 		"InventoryMenuMixin",
 		"ItemEntityAccessor",
 		"LivingEntityDropMixin",
+		"LivingEntityIc2ArmorMixin",
 		"LivingEntityPancakeMaceMixin",
 		"MobStunMixin",
 		"PistonPushAntiDupeMixin",

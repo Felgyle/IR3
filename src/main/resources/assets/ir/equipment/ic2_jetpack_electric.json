@@ -1,0 +1,9 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "ir:ic2_jetpack_electric"
+      }
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "R R",
+    "ROR",
+    "RRR"
+  ],
+  "key": {
+    "R": "ir:rubber",
+    "O": "minecraft:orange_dye"
+  },
+  "result": {
+    "id": "ir:hazmat_suit",
+    "count": 1
+  }
+}

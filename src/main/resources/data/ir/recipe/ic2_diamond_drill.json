@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " D ",
+    "DMD",
+    "   "
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "M": "ir:mining_drill"
+  },
+  "result": {
+    "id": "ir:diamond_drill",
+    "count": 1
+  }
+}

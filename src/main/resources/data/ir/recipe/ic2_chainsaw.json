@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " II",
+    "III",
+    "BI "
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot",
+    "B": "ir:re_battery"
+  },
+  "result": {
+    "id": "ir:chainsaw",
+    "count": 1
+  }
+}

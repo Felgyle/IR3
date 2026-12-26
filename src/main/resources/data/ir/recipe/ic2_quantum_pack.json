@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "ICI",
+    "LPL",
+    "I I"
+  ],
+  "key": {
+    "I": "ir:iridium_plate",
+    "C": "ir:advanced_circuit",
+    "L": "ir:lapotron_crystal",
+    "P": "ir:lappack"
+  },
+  "result": {
+    "id": "ir:quantum_pack",
+    "count": 1
+  }
+}

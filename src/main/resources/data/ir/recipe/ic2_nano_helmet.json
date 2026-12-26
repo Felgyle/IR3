@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "CEC",
+    "CGC"
+  ],
+  "key": {
+    "C": "ir:carbon_plate",
+    "E": "ir:energy_crystal",
+    "G": "minecraft:glass"
+  },
+  "result": {
+    "id": "ir:nano_helmet",
+    "count": 1
+  }
+}

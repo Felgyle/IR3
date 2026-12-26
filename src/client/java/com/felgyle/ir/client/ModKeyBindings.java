@@ -47,6 +47,9 @@ public final class ModKeyBindings {
 	public static KeyMapping HOLD_DROP_SETTINGS;
 	public static KeyMapping PLUSHIE_CAPE_TOGGLE;
 	public static KeyMapping TOGGLE_EXPANDED_INVENTORY;
+	public static KeyMapping IC2_MODE_SWITCH;
+	public static KeyMapping IC2_BOOST;
+	public static KeyMapping IC2_NIGHTVISION;
 
 	private ModKeyBindings() {
 	}
@@ -90,6 +93,36 @@ public final class ModKeyBindings {
 				IR_CATEGORY
 			),
 			KeyMappingContext.IN_SCREEN
+		);
+
+		IC2_MODE_SWITCH = KeyMappingHelper.registerKeyMapping(
+			new KeyMapping(
+				"key.ir.ic2_mode_switch",
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_M,
+				IR_CATEGORY
+			),
+			KeyMappingContext.IN_GAME
+		);
+
+		IC2_BOOST = KeyMappingHelper.registerKeyMapping(
+			new KeyMapping(
+				"key.ir.ic2_boost",
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_LCONTROL,
+				IR_CATEGORY
+			),
+			IN_GAME_NON_CONFLICTING
+		);
+
+		IC2_NIGHTVISION = KeyMappingHelper.registerKeyMapping(
+			new KeyMapping(
+				"key.ir.ic2_nightvision",
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_N,
+				IR_CATEGORY
+			),
+			KeyMappingContext.IN_GAME
 		);
 	}
 }

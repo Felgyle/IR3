@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "C C",
+    "CEC",
+    "CCC"
+  ],
+  "key": {
+    "C": "ir:carbon_plate",
+    "E": "ir:energy_crystal"
+  },
+  "result": {
+    "id": "ir:nano_bodyarmor",
+    "count": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " S ",
+    " H ",
+    "CCC"
+  ],
+  "key": {
+    "S": "ir:solar_panel",
+    "H": "minecraft:iron_helmet",
+    "C": "ir:insulated_copper_cable"
+  },
+  "result": {
+    "id": "ir:solar_helmet",
+    "count": 1
+  }
+}

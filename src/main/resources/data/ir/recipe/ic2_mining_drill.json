@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " I ",
+    "III",
+    "IBI"
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot",
+    "B": "ir:re_battery"
+  },
+  "result": {
+    "id": "ir:mining_drill",
+    "count": 1
+  }
+}

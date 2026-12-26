@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "BCB",
+    "BTB",
+    "B B"
+  ],
+  "key": {
+    "B": "ir:re_battery",
+    "C": "ir:electronic_circuit",
+    "T": "ir:tin_ingot"
+  },
+  "result": {
+    "id": "ir:batpack",
+    "count": 1
+  }
+}

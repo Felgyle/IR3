@@ -118,4 +118,42 @@ public final class EuItemHelper {
 		CompoundTag tag = data.copyTag();
 		return tag.contains(TAG_EU);
 	}
+
+	public static boolean useEu(final ItemStack stack, final int amount) {
+		if (amount <= 0) {
+			return true;
+		}
+		int stored = getEu(stack);
+		if (stored < amount) {
+			return false;
+		}
+		setEu(stack, stored - amount);
+		return true;
+	}
+
+	public static boolean getCustomBool(final ItemStack stack, final String key) {
+		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+		return data != null && data.copyTag().getBooleanOr(key, false);
+	}
+
+	public static void setCustomBool(final ItemStack stack, final String key, final boolean value) {
+		CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putBoolean(key, value));
+	}
+
+	public static int getCustomInt(final ItemStack stack, final String key, final int fallback) {
+		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+		return data != null ? data.copyTag().getIntOr(key, fallback) : fallback;
+	}
+
+	public static void setCustomInt(final ItemStack stack, final String key, final int value) {
+		CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt(key, value));
+	}
+
+	public static ItemStack createCharged(final net.minecraft.world.item.Item item) {
+		ItemStack stack = new ItemStack(item);
+		if (item instanceof IElectricItem electric) {
+			setEu(stack, electric.getMaxEu(stack));
+		}
+		return stack;
+	}
 }

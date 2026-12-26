@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "A A",
+    "AAA",
+    "AAA"
+  ],
+  "key": {
+    "A": "ir:advanced_alloy"
+  },
+  "result": {
+    "id": "ir:composite_vest",
+    "count": 1
+  }
+}

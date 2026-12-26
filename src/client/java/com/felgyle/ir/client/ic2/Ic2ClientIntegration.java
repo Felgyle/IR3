@@ -19,5 +19,6 @@ public final class Ic2ClientIntegration {
 		MenuScreens.register(Ic2Menus.IRON_FURNACE, Ic2IronFurnaceScreen::new);
 		MenuScreens.register(Ic2Menus.MACHINE, Ic2MachineScreen::new);
 		MenuScreens.register(Ic2Menus.INDUCTION_FURNACE, Ic2MachineScreen::new);
+		Ic2ClientInputHandler.initialize();
 	}
 }

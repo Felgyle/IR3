@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "W W",
+    "I I",
+    "CBC"
+  ],
+  "key": {
+    "W": "minecraft:white_wool",
+    "I": "ir:refined_iron_ingot",
+    "C": "ir:insulated_copper_cable",
+    "B": "ir:rubber_boots"
+  },
+  "result": {
+    "id": "ir:static_boots",
+    "count": 1
+  }
+}

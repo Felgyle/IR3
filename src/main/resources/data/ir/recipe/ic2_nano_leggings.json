@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "CEC",
+    "C C",
+    "C C"
+  ],
+  "key": {
+    "C": "ir:carbon_plate",
+    "E": "ir:energy_crystal"
+  },
+  "result": {
+    "id": "ir:nano_leggings",
+    "count": 1
+  }
+}
