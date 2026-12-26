@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " E ",
+    "ASA",
+    " B "
+  ],
+  "key": {
+    "E": "minecraft:ender_pearl",
+    "A": "ir:advanced_circuit",
+    "S": "ir:ov_scanner",
+    "B": "ir:energy_crystal"
+  },
+  "result": {
+    "id": "ir:ranged_scanner",
+    "count": 1
+  }
+}

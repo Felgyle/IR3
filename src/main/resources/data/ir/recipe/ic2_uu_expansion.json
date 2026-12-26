@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AUA",
+    "UMU",
+    "AUA"
+  ],
+  "key": {
+    "A": "ir:advanced_circuit",
+    "U": "ir:uu_matter",
+    "M": "ir:advanced_machine_block"
+  },
+  "result": {
+    "id": "ir:uu_expansion",
+    "count": 1
+  }
+}

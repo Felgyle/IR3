@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " M ",
+    "MIM",
+    " M "
+  ],
+  "key": {
+    "M": "ir:advanced_alloy",
+    "I": "ir:refined_iron_ingot"
+  },
+  "result": {
+    "id": "ir:composite_rotor",
+    "count": 1
+  }
+}

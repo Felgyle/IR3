@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:cake",
+    "minecraft:honey_bottle"
+  ],
+  "result": {
+    "id": "ir:honey_cake_block",
+    "count": 1
+  }
+}

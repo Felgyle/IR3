@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "C C",
+    "SSS"
+  ],
+  "key": {
+    "S": "minecraft:cobblestone",
+    "C": "ir:empty_cell"
+  },
+  "result": {
+    "id": "ir:stone_canner",
+    "count": 1
+  }
+}

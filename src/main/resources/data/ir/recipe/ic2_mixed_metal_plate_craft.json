@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:mixed_metal_ingot",
+    "ir:mixed_metal_ingot"
+  ],
+  "result": {
+    "id": "ir:mixed_metal_plate",
+    "count": 1
+  }
+}

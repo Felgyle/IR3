@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RCR",
+    "CGC",
+    "RCR"
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "C": "ir:insulated_iron_cable",
+    "G": "minecraft:comparator"
+  },
+  "result": {
+    "id": "ir:comparing_cable",
+    "count": 2
+  }
+}

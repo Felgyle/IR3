@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:reinforced_stone",
+    "minecraft:flint"
+  ],
+  "result": {
+    "id": "ir:reinforced_cracked_stone",
+    "count": 1
+  }
+}

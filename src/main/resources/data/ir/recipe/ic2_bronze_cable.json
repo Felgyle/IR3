@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB"
+  ],
+  "key": {
+    "B": "ir:bronze_ingot"
+  },
+  "result": {
+    "id": "ir:bronze_cable",
+    "count": 6
+  }
+}

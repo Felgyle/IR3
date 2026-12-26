@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:fluid_ejector_upgrade",
+    "minecraft:sticky_piston"
+  ],
+  "result": {
+    "id": "ir:fluid_pulling_upgrade",
+    "count": 1
+  }
+}

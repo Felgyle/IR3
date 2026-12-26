@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "L L",
+    "SFS"
+  ],
+  "key": {
+    "S": "minecraft:cobblestone",
+    "L": "minecraft:oak_log",
+    "F": "minecraft:furnace"
+  },
+  "result": {
+    "id": "ir:stone_wood_gasificator",
+    "count": 1
+  }
+}

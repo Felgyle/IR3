@@ -1,0 +1,25 @@
+{
+  "variants": {
+    "bites=0": {
+      "model": "ir:block/ic2/chocolate_cake_block"
+    },
+    "bites=1": {
+      "model": "ir:block/ic2/chocolate_cake_block_slice1"
+    },
+    "bites=2": {
+      "model": "ir:block/ic2/chocolate_cake_block_slice2"
+    },
+    "bites=3": {
+      "model": "ir:block/ic2/chocolate_cake_block_slice3"
+    },
+    "bites=4": {
+      "model": "ir:block/ic2/chocolate_cake_block_slice4"
+    },
+    "bites=5": {
+      "model": "ir:block/ic2/chocolate_cake_block_slice5"
+    },
+    "bites=6": {
+      "model": "ir:block/ic2/chocolate_cake_block_slice6"
+    }
+  }
+}

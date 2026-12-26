@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CSC",
+    "SMS",
+    "CSC"
+  ],
+  "key": {
+    "C": "ir:advanced_circuit",
+    "S": "ir:electric_smoker",
+    "M": "ir:induction_furnace"
+  },
+  "result": {
+    "id": "ir:induction_smoker",
+    "count": 1
+  }
+}

@@ -23,14 +23,18 @@ import com.felgyle.ir.ic2.block.Ic2TransformerBlockEntity;
 import com.felgyle.ir.ic2.crop.Ic2BarrelBlock;
 import com.felgyle.ir.ic2.crop.Ic2CropBlockEntity;
 import com.felgyle.ir.ic2.energy2.Ic2BatteryStationBlock;
+import com.felgyle.ir.ic2.energy2.Ic2CartEnergyStationBlock;
 import com.felgyle.ir.ic2.energy2.Ic2ChargePadBlock;
 import com.felgyle.ir.ic2.energy2.Ic2ChargingBenchBlock;
 import com.felgyle.ir.ic2.energy2.Ic2EnergyOMatBlock;
 import com.felgyle.ir.ic2.energy2.Ic2FluidOMatBlock;
+import com.felgyle.ir.ic2.energy2.Ic2FluxGeneratorBlock;
 import com.felgyle.ir.ic2.energy2.Ic2FusionReactorBlock;
+import com.felgyle.ir.ic2.energy2.Ic2MultiblockTankBlock;
 import com.felgyle.ir.ic2.energy2.Ic2PersonalTankBlock;
 import com.felgyle.ir.ic2.energy2.Ic2PlasmafierBlock;
 import com.felgyle.ir.ic2.energy2.Ic2ReactorPlannerBlock;
+import com.felgyle.ir.ic2.energy2.Ic2RedirectorBlock;
 import com.felgyle.ir.ic2.energy2.Ic2SteamReactorBlock;
 import com.felgyle.ir.ic2.energy2.Ic2SteamTurbineBlock;
 import com.felgyle.ir.ic2.energy2.Ic2TeleporterHubBlock;
@@ -48,7 +52,9 @@ import com.felgyle.ir.ic2.reactor.Ic2ReactorChamberBlockEntity;
 import com.felgyle.ir.ic2.transport.Ic2FluidPipeBlock;
 import com.felgyle.ir.ic2.transport.Ic2TransportTubeBlockEntity;
 import com.felgyle.ir.ic2.util.Ic2IndustrialWorktableBlock;
+import com.felgyle.ir.ic2.util.Ic2MonitorBlock;
 import com.felgyle.ir.ic2.util.Ic2PlayerDetectorBlock;
+import com.felgyle.ir.ic2.util.Ic2SpecialtyExtraBlocks;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -98,7 +104,7 @@ public final class Ic2BlockEntities {
 	public static final BlockEntityType<Ic2ReactorChamberBlockEntity> REACTOR_CHAMBER = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
 		IndustrialReNew.id("ic2_reactor_chamber"),
-		FabricBlockEntityTypeBuilder.create(Ic2ReactorChamberBlockEntity::new, Ic2Blocks.REACTOR_CHAMBER).build()
+		FabricBlockEntityTypeBuilder.create(Ic2ReactorChamberBlockEntity::new, Ic2Blocks.REACTOR_CHAMBER, Ic2Blocks.STEAM_REACTOR_CHAMBER).build()
 	);
 	public static final BlockEntityType<Ic2MassFabricatorBlockEntity> MASS_FABRICATOR = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
@@ -150,7 +156,7 @@ public final class Ic2BlockEntities {
 	public static final BlockEntityType<Ic2LuminatorBlock.Ic2LuminatorBlockEntity> LUMINATOR = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
 		IndustrialReNew.id("ic2_luminator"),
-		FabricBlockEntityTypeBuilder.create(Ic2LuminatorBlock.Ic2LuminatorBlockEntity::new, Ic2Blocks.LUMINATOR).build()
+		FabricBlockEntityTypeBuilder.create(Ic2LuminatorBlock.Ic2LuminatorBlockEntity::new, Ic2Blocks.LUMINATOR, Ic2Blocks.CONSTRUCTION_LIGHT, Ic2Blocks.ADJUSTABLE_LUMINATOR).build()
 	);
 	public static final BlockEntityType<Ic2TeslaCoilBlock.Ic2TeslaCoilBlockEntity> TESLA_COIL = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
@@ -283,6 +289,36 @@ public final class Ic2BlockEntities {
 	public static final BlockEntityType<Ic2PlayerDetectorBlock.Be> PLAYER_DETECTOR = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_player_detector"),
 		FabricBlockEntityTypeBuilder.create(Ic2PlayerDetectorBlock.Be::new, Ic2Blocks.PLAYER_DETECTOR).build()
+	);
+
+	// Stages 9-12 Block Entities
+	public static final BlockEntityType<Ic2CartEnergyStationBlock.Be> CART_ENERGY_STATION = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_cart_energy_station"),
+		FabricBlockEntityTypeBuilder.create(Ic2CartEnergyStationBlock.Be::new, Ic2Blocks.ALL_CART_STATIONS).build()
+	);
+	public static final BlockEntityType<Ic2FluxGeneratorBlock.Be> FLUX_GENERATOR = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_flux_generator"),
+		FabricBlockEntityTypeBuilder.create(Ic2FluxGeneratorBlock.Be::new, Ic2Blocks.ALL_FLUX_GENERATORS).build()
+	);
+	public static final BlockEntityType<Ic2RedirectorBlock.Be> REDIRECTOR = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_redirector"),
+		FabricBlockEntityTypeBuilder.create(Ic2RedirectorBlock.Be::new, Ic2Blocks.ALL_REDIRECTORS).build()
+	);
+	public static final BlockEntityType<Ic2MonitorBlock.Be> MONITOR = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_monitor"),
+		FabricBlockEntityTypeBuilder.create(Ic2MonitorBlock.Be::new, Ic2Blocks.MONITOR).build()
+	);
+	public static final BlockEntityType<Ic2MultiblockTankBlock.Be> MULTIBLOCK_TANK = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_multiblock_tank"),
+		FabricBlockEntityTypeBuilder.create(Ic2MultiblockTankBlock.Be::new, Ic2Blocks.ALL_TANK_VALVES).build()
+	);
+	public static final BlockEntityType<Ic2SpecialtyExtraBlocks.CreativeSourceBe> CREATIVE_SOURCE = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_creative_source"),
+		FabricBlockEntityTypeBuilder.create(Ic2SpecialtyExtraBlocks.CreativeSourceBe::new, Ic2Blocks.CREATIVE_SOURCE).build()
+	);
+	public static final BlockEntityType<Ic2SpecialtyExtraBlocks.SoundBeaconBe> SOUND_BEACON = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_sound_beacon"),
+		FabricBlockEntityTypeBuilder.create(Ic2SpecialtyExtraBlocks.SoundBeaconBe::new, Ic2Blocks.SOUND_BEACON).build()
 	);
 
 	private Ic2BlockEntities() {

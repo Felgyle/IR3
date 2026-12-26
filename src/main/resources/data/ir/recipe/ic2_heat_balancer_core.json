@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:heat_balancer",
+    "minecraft:copper_ingot"
+  ],
+  "result": {
+    "id": "ir:heat_balancer_core",
+    "count": 1
+  }
+}

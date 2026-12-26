@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "R",
+    "C",
+    "B"
+  ],
+  "key": {
+    "R": "minecraft:redstone_torch",
+    "C": "ir:electronic_circuit",
+    "B": "ir:re_battery"
+  },
+  "result": {
+    "id": "ir:dynamite_remote",
+    "count": 1
+  }
+}

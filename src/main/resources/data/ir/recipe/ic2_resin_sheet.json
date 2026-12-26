@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RRR"
+  ],
+  "key": {
+    "R": "ir:rubber_resin"
+  },
+  "result": {
+    "id": "ir:resin_sheet",
+    "count": 3
+  }
+}

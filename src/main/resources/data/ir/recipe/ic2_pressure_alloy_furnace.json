@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "AFA",
+    "CMC"
+  ],
+  "key": {
+    "A": "ir:advanced_alloy",
+    "F": "ir:alloy_smelter",
+    "C": "ir:advanced_circuit",
+    "M": "ir:advanced_machine_block"
+  },
+  "result": {
+    "id": "ir:pressure_alloy_furnace",
+    "count": 1
+  }
+}

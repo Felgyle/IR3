@@ -24,6 +24,7 @@ import net.minecraft.world.item.component.TooltipDisplay;
 public class Ic2ShieldItem extends ShieldItem implements IElectricItem {
 	public enum ShieldKind {
 		BRONZE(false, 0, EuTier.LV, 0),
+		ALUMINIUM(false, 0, EuTier.LV, 0),
 		ALLOY(false, 0, EuTier.MV, 0),
 		NANO(true, 250_000, EuTier.HV, 1000);
 

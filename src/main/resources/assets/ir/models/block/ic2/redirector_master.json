@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ir:block/ic2/redirector_master_south",
+    "up": "ir:block/ic2/redirector_master_up",
+    "down": "ir:block/ic2/redirector_master_down",
+    "north": "ir:block/ic2/redirector_master_south",
+    "south": "ir:block/ic2/redirector_master_north",
+    "east": "ir:block/ic2/redirector_master_west",
+    "west": "ir:block/ic2/redirector_master_east"
+  }
+}

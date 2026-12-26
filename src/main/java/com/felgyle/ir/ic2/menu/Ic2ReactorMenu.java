@@ -14,7 +14,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 9x6 Nuclear Reactor container menu matching authentic IC2 Classic {@code gui6by9.png} (176x248).
+ * 9x6 Nuclear Reactor container menu matching authentic IC2 Classic {@code gui_reactor.png} (176x238).
  */
 public class Ic2ReactorMenu extends AbstractContainerMenu {
 	private final Container container;
@@ -57,14 +57,14 @@ public class Ic2ReactorMenu extends AbstractContainerMenu {
 			}
 		}
 
-		// Player inventory (matches 176x248 panel: inv starts at y=166, hotbar at y=224)
+		// Player inventory (matches 176x238 panel: inv starts at y=156, hotbar at y=214)
 		for (int row = 0; row < 3; row++) {
 			for (int col = 0; col < 9; col++) {
-				this.addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 166 + row * 18));
+				this.addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 156 + row * 18));
 			}
 		}
 		for (int col = 0; col < 9; col++) {
-			this.addSlot(new Slot(playerInventory, col, 8 + col * 18, 224));
+			this.addSlot(new Slot(playerInventory, col, 8 + col * 18, 214));
 		}
 
 		this.addDataSlots(data);

@@ -96,7 +96,8 @@ public class Ic2GenericMachineMenu extends AbstractContainerMenu {
 			});
 		}
 
-		this.addStandardInventorySlots(playerInventory, 8, 84);
+		// Spacious player inventory band (matches 176x188 panel: dedicated control strip at y=74..92)
+		this.addStandardInventorySlots(playerInventory, 8, 106);
 		this.addDataSlots(data);
 	}
 

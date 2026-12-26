@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:cake",
+    "minecraft:sugar"
+  ],
+  "result": {
+    "id": "ir:lemon_cake_block",
+    "count": 1
+  }
+}

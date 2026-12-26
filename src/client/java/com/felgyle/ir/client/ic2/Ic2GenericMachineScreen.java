@@ -9,34 +9,48 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * Pixel-accurate IC2 Classic steel panel screen for all Stage 5–8 specialized machines,
+ * Pixel-accurate IC2 Classic steel panel screen (176x188) for all Stage 5–8 specialized machines,
  * utilities, armor configurator, industrial worktable, toolbox, and transport tube filters.
+ * Dedicated non-overlapping control strip (y=74..92) keeps status labels and action buttons
+ * cleanly separated from both container slots (y=17..72) and the player inventory (y=95..180).
  */
 public class Ic2GenericMachineScreen extends AbstractContainerScreen<Ic2GenericMachineMenu> {
+	private int buttonsLeftX = 168;
+
 	public Ic2GenericMachineScreen(final Ic2GenericMachineMenu menu, final Inventory playerInventory, final Component title) {
-		super(menu, playerInventory, title, 176, 166);
+		super(menu, playerInventory, title, 176, 188);
+		this.inventoryLabelY = 95;
 	}
 
 	@Override
 	protected void init() {
 		super.init();
 		Ic2PanelLayout layout = this.menu.getLayout();
-		if (layout.button1Key() != null) {
-			int bx = this.leftPos + (layout == Ic2PanelLayout.TELEPORTER_HUB ? 74 : (layout == Ic2PanelLayout.TUBE_FILTER ? 48 : 66));
-			int by = this.topPos + (layout == Ic2PanelLayout.TELEPORTER_HUB ? 22 : (layout == Ic2PanelLayout.TUBE_FILTER ? 56 : 58));
-			int bw = layout == Ic2PanelLayout.TELEPORTER_HUB ? 68 : 74;
-			this.addRenderableWidget(Button.builder(Component.translatable(layout.button1Key()), btn -> {
-				if (this.minecraft != null && this.minecraft.gameMode != null) {
-					this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, 0);
-				}
-			}).bounds(bx, by, bw, 16).build());
-		}
+		int rightEdge = this.leftPos + this.imageWidth - 8;
+		this.buttonsLeftX = this.imageWidth - 8;
+
+		// Right-align button(s) inside the dedicated control bar (y=74..90) so they NEVER collide with slots or "Inventory"
 		if (layout.button2Key() != null) {
-			this.addRenderableWidget(Button.builder(Component.translatable(layout.button2Key()), btn -> {
+			Component label2 = Component.translatable(layout.button2Key());
+			int bw2 = Math.max(44, Math.min(72, this.font.width(label2) + 10));
+			rightEdge -= bw2;
+			this.addRenderableWidget(Button.builder(label2, btn -> {
 				if (this.minecraft != null && this.minecraft.gameMode != null) {
 					this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, 1);
 				}
-			}).bounds(this.leftPos + 74, this.topPos + 42, 68, 16).build());
+			}).bounds(rightEdge, this.topPos + 74, bw2, 16).build());
+			rightEdge -= 3;
+		}
+		if (layout.button1Key() != null) {
+			Component label1 = Component.translatable(layout.button1Key());
+			int bw1 = Math.max(48, Math.min(86, this.font.width(label1) + 10));
+			rightEdge -= bw1;
+			this.addRenderableWidget(Button.builder(label1, btn -> {
+				if (this.minecraft != null && this.minecraft.gameMode != null) {
+					this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, 0);
+				}
+			}).bounds(rightEdge, this.topPos + 74, bw1, 16).build());
+			this.buttonsLeftX = rightEdge - this.leftPos - 4;
 		}
 	}
 
@@ -48,27 +62,33 @@ public class Ic2GenericMachineScreen extends AbstractContainerScreen<Ic2GenericM
 		int w = this.imageWidth;
 		int h = this.imageHeight;
 
-		// Classic IC2 steel beveled panel
-		graphics.fill(xo, yo, xo + w, yo + h, 0xFFC6C6C6);
-		graphics.fill(xo, yo, xo + w - 1, yo + 2, 0xFFFFFFFF);
-		graphics.fill(xo, yo, xo + 2, yo + h - 1, 0xFFFFFFFF);
-		graphics.fill(xo + 1, yo + h - 2, xo + w, yo + h, 0xFF555555);
-		graphics.fill(xo + w - 2, yo + 1, xo + w, yo + h, 0xFF555555);
-		graphics.fill(xo + 2, yo + 2, xo + w - 2, yo + h - 2, 0xFFC6C6C6);
+		// Classic IC2 steel beveled panel with crisp 1px outer frame
+		graphics.fill(xo, yo, xo + w, yo + h, 0xFF000000);
+		graphics.fill(xo + 1, yo + 1, xo + w - 1, yo + h - 1, 0xFFC6C6C6);
+		graphics.fill(xo + 1, yo + 1, xo + w - 2, yo + 3, 0xFFFFFFFF);
+		graphics.fill(xo + 1, yo + 1, xo + 3, yo + h - 2, 0xFFFFFFFF);
+		graphics.fill(xo + 2, yo + h - 3, xo + w - 1, yo + h - 1, 0xFF555555);
+		graphics.fill(xo + w - 3, yo + 2, xo + w - 1, yo + h - 1, 0xFF555555);
+
+		// Subtle recessed divider separating machine section from control strip and player inventory
+		graphics.fill(xo + 7, yo + 72, xo + w - 7, yo + 73, 0xFF8C8C8C);
+		graphics.fill(xo + 7, yo + 73, xo + w - 7, yo + 74, 0xFFE8E8E8);
+		graphics.fill(xo + 7, yo + 92, xo + w - 7, yo + 93, 0xFF8C8C8C);
+		graphics.fill(xo + 7, yo + 93, xo + w - 7, yo + 94, 0xFFE8E8E8);
 
 		// Draw crisp recessed 18x18 slot frames for all container & player slots
 		Ic2PanelLayout layout = this.menu.getLayout();
 		for (Ic2PanelLayout.SlotSpec spec : layout.slots()) {
 			drawSlotFrame(graphics, xo + spec.x() - 1, yo + spec.y() - 1, spec.role());
 		}
-		// Standard player inventory slots (3x9 + hotbar)
+		// Standard player inventory slots (3x9 + hotbar matching y=106)
 		for (int r = 0; r < 3; r++) {
 			for (int c = 0; c < 9; c++) {
-				drawSlotFrame(graphics, xo + 7 + c * 18, yo + 83 + r * 18, Ic2PanelLayout.SlotRole.INPUT);
+				drawSlotFrame(graphics, xo + 7 + c * 18, yo + 105 + r * 18, Ic2PanelLayout.SlotRole.INPUT);
 			}
 		}
 		for (int c = 0; c < 9; c++) {
-			drawSlotFrame(graphics, xo + 7 + c * 18, yo + 141, Ic2PanelLayout.SlotRole.INPUT);
+			drawSlotFrame(graphics, xo + 7 + c * 18, yo + 163, Ic2PanelLayout.SlotRole.INPUT);
 		}
 
 		// Classic vertical EU bar (16x32)
@@ -88,7 +108,7 @@ public class Ic2GenericMachineScreen extends AbstractContainerScreen<Ic2GenericM
 			}
 		}
 
-		// Classic horizontal progress bar (24x12)
+		// Classic horizontal progress bar (24x12) with subtle arrow hint
 		if (layout.hasProgressBar() && layout.progressX() >= 0) {
 			int px = xo + layout.progressX();
 			int py = yo + layout.progressY() + 2;
@@ -101,6 +121,9 @@ public class Ic2GenericMachineScreen extends AbstractContainerScreen<Ic2GenericM
 				int col = layout == Ic2PanelLayout.PERSONAL_TANK ? 0xFF3388FF : 0xFF55DD55;
 				graphics.fill(px + 1, py + 1, px + 1 + fillW, py + 11, col);
 			}
+		} else if (layout == Ic2PanelLayout.FLUID_O_MAT) {
+			// Crisp conversion arrow centered between left and right columns
+			graphics.text(this.font, "→", xo + 76, yo + 37, 0xFF404040, false);
 		}
 	}
 
@@ -108,10 +131,10 @@ public class Ic2GenericMachineScreen extends AbstractContainerScreen<Ic2GenericM
 		g.fill(x, y, x + 18, y + 18, 0xFF373737);
 		g.fill(x + 1, y + 1, x + 18, y + 18, 0xFFFFFFFF);
 		int inner = switch (role) {
-			case BATTERY -> 0xFF8C7E7E;
+			case BATTERY -> 0xFF918080;
 			case ARMOR -> 0xFF7B8C9C;
-			case MODULE -> 0xFF7E8C7B;
-			case OUTPUT -> 0xFF8B8B96;
+			case MODULE -> 0xFF7E8F7B;
+			case OUTPUT -> 0xFF888896;
 			default -> 0xFF8B8B8B;
 		};
 		g.fill(x + 1, y + 1, x + 17, y + 17, inner);
@@ -119,25 +142,31 @@ public class Ic2GenericMachineScreen extends AbstractContainerScreen<Ic2GenericM
 
 	@Override
 	protected void extractLabels(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY) {
-		super.extractLabels(graphics, mouseX, mouseY);
+		// Clip long Russian/English titles so they never bleed out the right side
+		String clippedTitle = this.font.plainSubstrByWidth(this.title.getString(), this.imageWidth - 16);
+		graphics.text(this.font, clippedTitle, this.titleLabelX, this.titleLabelY, 0xFF404040, false);
+		graphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, 0xFF404040, false);
+
 		Ic2PanelLayout layout = this.menu.getLayout();
 		String info = switch (layout) {
 			case ROCKET_MINER -> "Y=" + this.menu.getModeValue() + " | #" + this.menu.getExtraValue();
 			case CROP_HARVESTER -> "Harvested: " + this.menu.getExtraValue();
 			case CROP_LIBRARY -> "Best: " + this.menu.getModeValue() + "/" + this.menu.getExtraValue();
-			case VILLAGER_O_MAT -> "Trade #" + (this.menu.getModeValue() + 1) + "/12";
+			case VILLAGER_O_MAT -> "#" + (this.menu.getModeValue() + 1) + "/12";
 			case FUSION_REACTOR -> "+" + this.menu.getExtraValue() + " EU/t";
 			case STEAM_REACTOR -> "Steam: " + this.menu.getExtraValue() + " mB";
 			case STEAM_TURBINE -> "+" + this.menu.getExtraValue() + " EU/t";
-			case PERSONAL_TANK -> this.menu.getProgress() + " / " + this.menu.getMaxProgress() + " mB";
+			case PERSONAL_TANK -> this.menu.getProgress() + "/" + this.menu.getMaxProgress() + " mB";
 			case ENERGY_O_MAT -> "Price: " + Math.max(1, this.menu.getModeValue()) + " Cr";
-			case FLUID_O_MAT -> "Type #" + (this.menu.getModeValue() + 1);
+			case FLUID_O_MAT -> "Fluid #" + (this.menu.getModeValue() + 1);
 			case TELEPORTER_HUB -> "Slot #" + (this.menu.getModeValue() + 1);
 			case TUBE_FILTER -> this.menu.getModeValue() == 0 ? "Whitelist" : "Blacklist";
 			default -> null;
 		};
 		if (info != null) {
-			graphics.text(this.font, info, 8, 72, 0xFF404040, false);
+			int maxW = Math.max(24, this.buttonsLeftX - 8);
+			String clipped = this.font.plainSubstrByWidth(info, maxW);
+			graphics.text(this.font, clipped, 8, 78, 0xFF303030, false);
 		}
 	}
 

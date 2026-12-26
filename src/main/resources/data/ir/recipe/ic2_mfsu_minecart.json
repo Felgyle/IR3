@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "B",
+    "M"
+  ],
+  "key": {
+    "B": "ir:mfsu",
+    "M": "minecraft:minecart"
+  },
+  "result": {
+    "id": "ir:mfsu_minecart",
+    "count": 1
+  }
+}

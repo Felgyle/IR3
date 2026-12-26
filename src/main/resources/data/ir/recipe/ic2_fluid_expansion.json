@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PGP",
+    "GMG",
+    "PGP"
+  ],
+  "key": {
+    "P": "ir:small_pipe",
+    "G": "minecraft:glass",
+    "M": "ir:machine_block"
+  },
+  "result": {
+    "id": "ir:fluid_expansion",
+    "count": 1
+  }
+}

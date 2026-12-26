@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RNR",
+    "NMN",
+    "RCR"
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "N": "minecraft:note_block",
+    "M": "ir:machine_block",
+    "C": "ir:electronic_circuit"
+  },
+  "result": {
+    "id": "ir:sound_beacon",
+    "count": 1
+  }
+}

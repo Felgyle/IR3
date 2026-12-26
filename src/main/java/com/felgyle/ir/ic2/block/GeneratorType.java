@@ -29,7 +29,16 @@ public enum GeneratorType {
 	THERMAL_GENERATOR("thermal_generator", EuTier.MV, 40, 48000, "textures/gui/ic2/gui_geo_generator.png", Ic2Sounds.GEOTHERMAL),
 	SLAG_GENERATOR("slag_generator", EuTier.LV, 15, 8000, "textures/gui/ic2/gui_generator.png", Ic2Sounds.GENERATOR),
 	LIQUID_FUEL_GENERATOR("liquid_fuel_generator", EuTier.MV, 64, 48000, "textures/gui/ic2/gui_geo_generator.png", Ic2Sounds.GENERATOR),
-	WIND_TURBINE("wind_turbine", EuTier.MV, 64, 48000, "textures/gui/ic2/gui_windmill.png", Ic2Sounds.WINDMILL);
+	WIND_TURBINE("wind_turbine", EuTier.MV, 64, 48000, "textures/gui/ic2/gui_windmill.png", Ic2Sounds.WINDMILL),
+
+	// Stage 11: Compressed Solar Panels, Solar Turbine & Multiblock Power Generators
+	SOLAR_COMPRESSED("solar_panel_compressed", EuTier.LV, 8, 8000, "textures/gui/ic2/gui_solar.png", null),
+	LV_SOLAR_COMPRESSED("lv_solar_panel_compressed", EuTier.MV, 64, 64000, "textures/gui/ic2/gui_solar.png", null),
+	MV_SOLAR_COMPRESSED("mv_solar_panel_compressed", EuTier.HV, 512, 512000, "textures/gui/ic2/gui_solar.png", null),
+	HV_SOLAR_COMPRESSED("hv_solar_panel_compressed", EuTier.EV, 4096, 4000000, "textures/gui/ic2/gui_solar.png", null),
+	SOLAR_TURBINE("solar_turbine", EuTier.MV, 128, 128000, "textures/gui/ic2/gui_solar.png", Ic2Sounds.WATERMILL),
+	FUEL_BOILER("fuel_boiler", EuTier.MV, 80, 64000, "textures/gui/ic2/gui_generator.png", Ic2Sounds.GENERATOR),
+	STEAM_TUNNEL("steam_tunnel", EuTier.HV, 1024, 512000, "textures/gui/ic2/gui_geo_generator.png", Ic2Sounds.WATERMILL);
 
 	private final String id;
 	private final EuTier tier;
@@ -79,11 +88,13 @@ public enum GeneratorType {
 	}
 
 	public boolean isSolar() {
-		return this == SOLAR || this == LV_SOLAR || this == MV_SOLAR || this == HV_SOLAR;
+		return this == SOLAR || this == LV_SOLAR || this == MV_SOLAR || this == HV_SOLAR
+			|| this == SOLAR_COMPRESSED || this == LV_SOLAR_COMPRESSED || this == MV_SOLAR_COMPRESSED
+			|| this == HV_SOLAR_COMPRESSED || this == SOLAR_TURBINE;
 	}
 
 	public boolean isGeothermalLike() {
-		return this == GEOTHERMAL || this == THERMAL_GENERATOR || this == LIQUID_FUEL_GENERATOR;
+		return this == GEOTHERMAL || this == THERMAL_GENERATOR || this == LIQUID_FUEL_GENERATOR || this == STEAM_TUNNEL;
 	}
 
 	public boolean isWaterLike() {

@@ -11,6 +11,9 @@ import com.felgyle.ir.ic2.crop.Ic2CropSpecies;
 import com.felgyle.ir.ic2.crop.Ic2DrinkItem;
 import com.felgyle.ir.ic2.energy.EuItemHelper;
 import com.felgyle.ir.ic2.energy.EuTier;
+import com.felgyle.ir.ic2.entity.Ic2EnergyMinecartEntity;
+import com.felgyle.ir.ic2.entity.Ic2EnergyMinecartItem;
+import com.felgyle.ir.ic2.entity.Ic2Entities;
 import com.felgyle.ir.ic2.item.BatteryItem;
 import com.felgyle.ir.ic2.item.CfSprayerItem;
 import com.felgyle.ir.ic2.item.ChainsawItem;
@@ -34,6 +37,8 @@ import com.felgyle.ir.ic2.item.UpgradeItem;
 import com.felgyle.ir.ic2.item.WrenchItem;
 import com.felgyle.ir.ic2.reactor.ReactorComponentItem;
 import com.felgyle.ir.ic2.transport.TubeConfiguratorItem;
+import com.felgyle.ir.ic2.util.Ic2ExtraGadgetItems;
+import com.felgyle.ir.ic2.util.Ic2MonitorCardItem;
 import com.felgyle.ir.ic2.util.Ic2ShieldItem;
 import com.felgyle.ir.ic2.util.JackhammerItem;
 import com.felgyle.ir.ic2.util.PainterItem;
@@ -517,6 +522,225 @@ public final class Ic2Items {
 	public static final Ic2ShieldItem NANO_SHIELD = register("nano_shield",
 		p -> new Ic2ShieldItem(p, Ic2ShieldItem.ShieldKind.NANO), new Item.Properties().stacksTo(1));
 
+	// ================= STAGES 9-12: COMPLETE IC2 CLASSIC PARITY BLOCK ITEMS & ITEMS =================
+	// Extra Cables (10)
+	public static final Item BRONZE_CABLE = registerBlock("bronze_cable", Ic2Blocks.BRONZE_CABLE);
+	public static final Item INSULATED_BRONZE_CABLE = registerBlock("insulated_bronze_cable", Ic2Blocks.INSULATED_BRONZE_CABLE);
+	public static final Item DOUBLE_INSULATED_BRONZE_CABLE = registerBlock("double_insulated_bronze_cable", Ic2Blocks.DOUBLE_INSULATED_BRONZE_CABLE);
+	public static final Item IRON_CABLE = registerBlock("iron_cable", Ic2Blocks.IRON_CABLE);
+	public static final Item INSULATED_IRON_CABLE = registerBlock("insulated_iron_cable", Ic2Blocks.INSULATED_IRON_CABLE);
+	public static final Item DOUBLE_INSULATED_IRON_CABLE = registerBlock("double_insulated_iron_cable", Ic2Blocks.DOUBLE_INSULATED_IRON_CABLE);
+	public static final Item QUAD_INSULATED_IRON_CABLE = registerBlock("quad_insulated_iron_cable", Ic2Blocks.QUAD_INSULATED_IRON_CABLE);
+	public static final Item ALUMINIUM_CABLE = registerBlock("aluminium_cable", Ic2Blocks.ALUMINIUM_CABLE);
+	public static final Item INSULATED_ALUMINIUM_CABLE = registerBlock("insulated_aluminium_cable", Ic2Blocks.INSULATED_ALUMINIUM_CABLE);
+	public static final Item COMPARING_CABLE = registerBlock("comparing_cable", Ic2Blocks.COMPARING_CABLE);
+
+	// Extra Casings (2)
+	public static final Item MACHINE_BLOCK_PLATED = registerBlock("machine_block_plated", Ic2Blocks.MACHINE_BLOCK_PLATED);
+	public static final Item STABILIZED_MACHINE_BLOCK = registerBlock("stabilized_machine_block", Ic2Blocks.STABILIZED_MACHINE_BLOCK);
+
+	// Compressed Solars, Solar Turbine & Multiblock Power (7)
+	public static final Item SOLAR_PANEL_COMPRESSED = registerBlock("solar_panel_compressed", Ic2Blocks.SOLAR_PANEL_COMPRESSED);
+	public static final Item LV_SOLAR_PANEL_COMPRESSED = registerBlock("lv_solar_panel_compressed", Ic2Blocks.LV_SOLAR_PANEL_COMPRESSED);
+	public static final Item MV_SOLAR_PANEL_COMPRESSED = registerBlock("mv_solar_panel_compressed", Ic2Blocks.MV_SOLAR_PANEL_COMPRESSED);
+	public static final Item HV_SOLAR_PANEL_COMPRESSED = registerBlock("hv_solar_panel_compressed", Ic2Blocks.HV_SOLAR_PANEL_COMPRESSED);
+	public static final Item SOLAR_TURBINE = registerBlock("solar_turbine", Ic2Blocks.SOLAR_TURBINE);
+	public static final Item FUEL_BOILER = registerBlock("fuel_boiler", Ic2Blocks.FUEL_BOILER);
+	public static final Item STEAM_TUNNEL = registerBlock("steam_tunnel", Ic2Blocks.STEAM_TUNNEL);
+
+	// Stone, Induction & Pressure Machines (8)
+	public static final Item STONE_MACERATOR = registerBlock("stone_macerator", Ic2Blocks.STONE_MACERATOR);
+	public static final Item STONE_CANNER = registerBlock("stone_canner", Ic2Blocks.STONE_CANNER);
+	public static final Item STONE_WOOD_GASIFICATOR = registerBlock("stone_wood_gasificator", Ic2Blocks.STONE_WOOD_GASIFICATOR);
+	public static final Item INDUCTION_BLAST_FURNACE = registerBlock("induction_blast_furnace", Ic2Blocks.INDUCTION_BLAST_FURNACE);
+	public static final Item INDUCTION_SMOKER = registerBlock("induction_smoker", Ic2Blocks.INDUCTION_SMOKER);
+	public static final Item CENTRIFUGAL_RARE_EARTH_EXTRACTOR = registerBlock("centrifugal_rare_earth_extractor", Ic2Blocks.CENTRIFUGAL_RARE_EARTH_EXTRACTOR);
+	public static final Item SLOW_GRINDER = registerBlock("slow_grinder", Ic2Blocks.SLOW_GRINDER);
+	public static final Item PRESSURE_ALLOY_FURNACE = registerBlock("pressure_alloy_furnace", Ic2Blocks.PRESSURE_ALLOY_FURNACE);
+
+	// Extra Transport Tubes (7)
+	public static final Item HOVER_TUBE = registerBlock("hover_tube", Ic2Blocks.HOVER_TUBE);
+	public static final Item SWITCH_TUBE = registerBlock("switch_tube", Ic2Blocks.SWITCH_TUBE);
+	public static final Item DROPPING_TUBE = registerBlock("dropping_tube", Ic2Blocks.DROPPING_TUBE);
+	public static final Item DYEING_TUBE = registerBlock("dyeing_tube", Ic2Blocks.DYEING_TUBE);
+	public static final Item COLOR_FILTER_TUBE = registerBlock("color_filter_tube", Ic2Blocks.COLOR_FILTER_TUBE);
+	public static final Item FLUID_TUBE = registerBlock("fluid_tube", Ic2Blocks.FLUID_TUBE);
+	public static final Item STICKY_TUBE = registerBlock("sticky_tube", Ic2Blocks.STICKY_TUBE);
+
+	// Ores, Storage, Reinforced, Chambers (10)
+	public static final Item NETHER_ALUMINIUM_ORE = registerBlock("nether_aluminium_ore", Ic2Blocks.NETHER_ALUMINIUM_ORE);
+	public static final Item ALUMINIUM_BLOCK = registerBlock("aluminium_block", Ic2Blocks.ALUMINIUM_BLOCK);
+	public static final Item RAW_ALUMINIUM_BLOCK = registerBlock("raw_aluminium_block", Ic2Blocks.RAW_ALUMINIUM_BLOCK);
+	public static final Item REFINED_IRON_BLOCK = registerBlock("refined_iron_block", Ic2Blocks.REFINED_IRON_BLOCK);
+	public static final Item CHARCOAL_BLOCK = registerBlock("charcoal_block", Ic2Blocks.CHARCOAL_BLOCK);
+	public static final Item IRIDIUM_STONE = registerBlock("iridium_stone", Ic2Blocks.IRIDIUM_STONE);
+	public static final Item REINFORCED_BRICK = registerBlock("reinforced_brick", Ic2Blocks.REINFORCED_BRICK);
+	public static final Item REINFORCED_CRACKED_STONE = registerBlock("reinforced_cracked_stone", Ic2Blocks.REINFORCED_CRACKED_STONE);
+	public static final Item REINFORCED_CLEAR_GLASS = registerBlock("reinforced_clear_glass", Ic2Blocks.REINFORCED_CLEAR_GLASS);
+	public static final Item STEAM_REACTOR_CHAMBER = registerBlock("steam_reactor_chamber", Ic2Blocks.STEAM_REACTOR_CHAMBER);
+
+	// Cart Loaders & Unloaders (8)
+	public static final Item LOADER_LV = registerBlock("loader_lv", Ic2Blocks.LOADER_LV);
+	public static final Item LOADER_MV = registerBlock("loader_mv", Ic2Blocks.LOADER_MV);
+	public static final Item LOADER_HV = registerBlock("loader_hv", Ic2Blocks.LOADER_HV);
+	public static final Item LOADER_EV = registerBlock("loader_ev", Ic2Blocks.LOADER_EV);
+	public static final Item UNLOADER_LV = registerBlock("unloader_lv", Ic2Blocks.UNLOADER_LV);
+	public static final Item UNLOADER_MV = registerBlock("unloader_mv", Ic2Blocks.UNLOADER_MV);
+	public static final Item UNLOADER_HV = registerBlock("unloader_hv", Ic2Blocks.UNLOADER_HV);
+	public static final Item UNLOADER_EV = registerBlock("unloader_ev", Ic2Blocks.UNLOADER_EV);
+
+	// Flux Generators, Redirectors, Monitor, IV Benches/Stations, Creative Source (9)
+	public static final Item FLUX_GENERATOR_LV = registerBlock("flux_generator_lv", Ic2Blocks.FLUX_GENERATOR_LV);
+	public static final Item FLUX_GENERATOR_MV = registerBlock("flux_generator_mv", Ic2Blocks.FLUX_GENERATOR_MV);
+	public static final Item FLUX_GENERATOR_HV = registerBlock("flux_generator_hv", Ic2Blocks.FLUX_GENERATOR_HV);
+	public static final Item REDIRECTOR_MASTER = registerBlock("redirector_master", Ic2Blocks.REDIRECTOR_MASTER);
+	public static final Item REDIRECTOR_SLAVE = registerBlock("redirector_slave", Ic2Blocks.REDIRECTOR_SLAVE);
+	public static final Item MONITOR = registerBlock("monitor", Ic2Blocks.MONITOR);
+	public static final Item CHARGING_BENCH_IV = registerBlock("charging_bench_iv", Ic2Blocks.CHARGING_BENCH_IV);
+	public static final Item BATTERY_STATION_IV = registerBlock("battery_station_iv", Ic2Blocks.BATTERY_STATION_IV);
+	public static final Item CREATIVE_SOURCE = registerBlock("creative_source", Ic2Blocks.CREATIVE_SOURCE);
+
+	// Multiblock Industrial Tank & Valves (4)
+	public static final Item TANK_WALL = registerBlock("tank_wall", Ic2Blocks.TANK_WALL);
+	public static final Item TANK_VALVE = registerBlock("tank_valve", Ic2Blocks.TANK_VALVE);
+	public static final Item TANK_VALVE_PUSHING = registerBlock("tank_valve_pushing", Ic2Blocks.TANK_VALVE_PUSHING);
+	public static final Item TANK_VALVE_TELEPORTING = registerBlock("tank_valve_teleporting", Ic2Blocks.TANK_VALVE_TELEPORTING);
+
+	// Machine Expansions & Utility / Specialty Blocks (16)
+	public static final Item STORAGE_EXPANSION = registerBlock("storage_expansion", Ic2Blocks.STORAGE_EXPANSION);
+	public static final Item BUFFER_STORAGE_EXPANSION = registerBlock("buffer_storage_expansion", Ic2Blocks.BUFFER_STORAGE_EXPANSION);
+	public static final Item FLUID_EXPANSION = registerBlock("fluid_expansion", Ic2Blocks.FLUID_EXPANSION);
+	public static final Item UU_EXPANSION = registerBlock("uu_expansion", Ic2Blocks.UU_EXPANSION);
+	public static final Item MEMORY_EXPANSION = registerBlock("memory_expansion", Ic2Blocks.MEMORY_EXPANSION);
+	public static final Item SOUND_BEACON = registerBlock("sound_beacon", Ic2Blocks.SOUND_BEACON);
+	public static final Item ADVANCED_COMPARATOR = registerBlock("advanced_comparator", Ic2Blocks.ADVANCED_COMPARATOR);
+	public static final Item RESIN_SHEET = registerBlock("resin_sheet", Ic2Blocks.RESIN_SHEET);
+	public static final Item TREETAP_AND_BUCKET = registerBlock("treetap_and_bucket", Ic2Blocks.TREETAP_AND_BUCKET);
+	public static final Item PLANTER_POT = registerBlock("planter_pot", Ic2Blocks.PLANTER_POT);
+	public static final Item CONSTRUCTION_LIGHT = registerBlock("construction_light", Ic2Blocks.CONSTRUCTION_LIGHT);
+	public static final Item ADJUSTABLE_LUMINATOR = registerBlock("adjustable_luminator", Ic2Blocks.ADJUSTABLE_LUMINATOR);
+	public static final Item CHOCOLATE_CAKE_BLOCK = registerBlock("chocolate_cake_block", Ic2Blocks.CHOCOLATE_CAKE_BLOCK);
+	public static final Item COFFEE_CAKE_BLOCK = registerBlock("coffee_cake_block", Ic2Blocks.COFFEE_CAKE_BLOCK);
+	public static final Item HONEY_CAKE_BLOCK = registerBlock("honey_cake_block", Ic2Blocks.HONEY_CAKE_BLOCK);
+	public static final Item LEMON_CAKE_BLOCK = registerBlock("lemon_cake_block", Ic2Blocks.LEMON_CAKE_BLOCK);
+
+	// Extra Fluid Cells (4)
+	public static final Item STEAM_CELL = register("steam_cell", Item::new, new Item.Properties());
+	public static final Item ALCOHOL_CELL = register("alcohol_cell", Item::new, new Item.Properties());
+	public static final Item WHISKY_CELL = register("whisky_cell", Item::new, new Item.Properties());
+	public static final Item BLAZING_LAVA_CELL = register("blazing_lava_cell", Item::new, new Item.Properties());
+
+	// Extra Materials & Dusts (12)
+	public static final Item RAW_ALUMINIUM = register("raw_aluminium", Item::new, new Item.Properties());
+	public static final Item ALUMINIUM_INGOT = register("aluminium_ingot", Item::new, new Item.Properties());
+	public static final Item ALUMINIUM_DUST = register("aluminium_dust", Item::new, new Item.Properties());
+	public static final Item MIXED_METAL_PLATE = register("mixed_metal_plate", Item::new, new Item.Properties());
+	public static final Item IRIDIUM_SHARD = register("iridium_shard", Item::new, new Item.Properties());
+	public static final Item URANIUM_DUST = register("uranium_dust", Item::new, new Item.Properties());
+	public static final Item ENRICHED_URANIUM_INGOT = register("enriched_uranium_ingot", Item::new, new Item.Properties());
+	public static final Item NUCLEAR_WASTE = register("nuclear_waste", Item::new, new Item.Properties());
+	public static final Item SLAG = register("slag", Item::new, new Item.Properties());
+
+	// Extra Machine Upgrades (7)
+	public static final Item REDSTONE_INVERTER_UPGRADE = register("redstone_inverter_upgrade",
+		p -> new UpgradeItem(p, UpgradeItem.Type.REDSTONE_INVERTER), new Item.Properties().stacksTo(1));
+	public static final Item FLUID_EJECTOR_UPGRADE = register("fluid_ejector_upgrade",
+		p -> new UpgradeItem(p, UpgradeItem.Type.FLUID_EJECTOR), new Item.Properties().stacksTo(1));
+	public static final Item FLUID_PULLING_UPGRADE = register("fluid_pulling_upgrade",
+		p -> new UpgradeItem(p, UpgradeItem.Type.FLUID_PULLING), new Item.Properties().stacksTo(1));
+	public static final Item ITEM_PULLING_UPGRADE = register("item_pulling_upgrade",
+		p -> new UpgradeItem(p, UpgradeItem.Type.ITEM_PULLING), new Item.Properties().stacksTo(1));
+	public static final Item MV_BATTERY_UPGRADE = register("mv_battery_upgrade",
+		p -> new UpgradeItem(p, UpgradeItem.Type.MV_BATTERY), new Item.Properties().stacksTo(4));
+	public static final Item HV_BATTERY_UPGRADE = register("hv_battery_upgrade",
+		p -> new UpgradeItem(p, UpgradeItem.Type.HV_BATTERY), new Item.Properties().stacksTo(4));
+	public static final Item EV_BATTERY_UPGRADE = register("ev_battery_upgrade",
+		p -> new UpgradeItem(p, UpgradeItem.Type.EV_BATTERY), new Item.Properties().stacksTo(4));
+
+	// Extra Reactor Components (28)
+	public static final Item IRIDIUM_NEUTRON_REFLECTOR = registerReactor("iridium_neutron_reflector", ReactorComponentItem.ComponentType.IRIDIUM_NEUTRON_REFLECTOR);
+	public static final Item ADVANCED_HEAT_VENT = registerReactor("advanced_heat_vent", ReactorComponentItem.ComponentType.ADVANCED_HEAT_VENT);
+	public static final Item STEAM_VENT = registerReactor("steam_vent", ReactorComponentItem.ComponentType.STEAM_VENT);
+	public static final Item STEAM_CORE_VENT = registerReactor("steam_core_vent", ReactorComponentItem.ComponentType.STEAM_CORE_VENT);
+	public static final Item STEAM_OVERCLOCKED_VENT = registerReactor("steam_overclocked_vent", ReactorComponentItem.ComponentType.STEAM_OVERCLOCKED_VENT);
+	public static final Item STEAM_ADVANCED_VENT = registerReactor("steam_advanced_vent", ReactorComponentItem.ComponentType.STEAM_ADVANCED_VENT);
+	public static final Item ELECTRIC_VENT = registerReactor("electric_vent", ReactorComponentItem.ComponentType.ELECTRIC_VENT);
+	public static final Item ELECTRIC_CORE_VENT = registerReactor("electric_core_vent", ReactorComponentItem.ComponentType.ELECTRIC_CORE_VENT);
+	public static final Item ELECTRIC_OVERCLOCKED_VENT = registerReactor("electric_overclocked_vent", ReactorComponentItem.ComponentType.ELECTRIC_OVERCLOCKED_VENT);
+	public static final Item ELECTRIC_ADVANCED_VENT = registerReactor("electric_advanced_vent", ReactorComponentItem.ComponentType.ELECTRIC_ADVANCED_VENT);
+	public static final Item HEAT_EXCHANGER_CORE = registerReactor("heat_exchanger_core", ReactorComponentItem.ComponentType.HEAT_EXCHANGER_CORE);
+	public static final Item HEAT_EXCHANGER_SPREAD = registerReactor("heat_exchanger_spread", ReactorComponentItem.ComponentType.HEAT_EXCHANGER_SPREAD);
+	public static final Item HEAT_EXCHANGER_BIG = registerReactor("heat_exchanger_big", ReactorComponentItem.ComponentType.HEAT_EXCHANGER_BIG);
+	public static final Item HEAT_BALANCER = registerReactor("heat_balancer", ReactorComponentItem.ComponentType.HEAT_BALANCER);
+	public static final Item HEAT_BALANCER_CORE = registerReactor("heat_balancer_core", ReactorComponentItem.ComponentType.HEAT_BALANCER_CORE);
+	public static final Item HEAT_BALANCER_SPREAD = registerReactor("heat_balancer_spread", ReactorComponentItem.ComponentType.HEAT_BALANCER_SPREAD);
+	public static final Item HEAT_BALANCER_ADVANCED = registerReactor("heat_balancer_advanced", ReactorComponentItem.ComponentType.HEAT_BALANCER_ADVANCED);
+	public static final Item HEAT_PUMP = registerReactor("heat_pump", ReactorComponentItem.ComponentType.HEAT_PUMP);
+	public static final Item RSH_CONDENSATOR = registerReactor("rsh_condensator", ReactorComponentItem.ComponentType.RSH_CONDENSATOR);
+	public static final Item LZH_CONDENSATOR = registerReactor("lzh_condensator", ReactorComponentItem.ComponentType.LZH_CONDENSATOR);
+	public static final Item HEAT_PACK = registerReactor("heat_pack", ReactorComponentItem.ComponentType.HEAT_PACK);
+	public static final Item HEAT_CAPACITY_PLATING = registerReactor("heat_capacity_plating", ReactorComponentItem.ComponentType.HEAT_CAPACITY_PLATING);
+	public static final Item HEAT_SPREADER = registerReactor("heat_spreader", ReactorComponentItem.ComponentType.HEAT_SPREADER);
+	public static final Item URANIUM_ROD_ISOTOPIC = registerReactor("uranium_rod_isotopic", ReactorComponentItem.ComponentType.URANIUM_ROD_ISOTOPIC);
+	public static final Item URANIUM_ROD_NEAR_DEPLETED = registerReactor("uranium_rod_near_depleted", ReactorComponentItem.ComponentType.URANIUM_ROD_NEAR_DEPLETED);
+	public static final Item URANIUM_ROD_RE_ENRICHED = registerReactor("uranium_rod_re_enriched", ReactorComponentItem.ComponentType.URANIUM_ROD_RE_ENRICHED);
+	public static final Item DUAL_URANIUM_ROD_REDSTONE = registerReactor("dual_uranium_rod_redstone", ReactorComponentItem.ComponentType.DUAL_URANIUM_ROD_REDSTONE);
+	public static final Item QUAD_URANIUM_ROD_NETHER_STAR = registerReactor("quad_uranium_rod_nether_star", ReactorComponentItem.ComponentType.QUAD_URANIUM_ROD_NETHER_STAR);
+
+	// Energy Minecarts (6) & Specialty Boats (2)
+	public static final Ic2EnergyMinecartItem BATBOX_MINECART = register("batbox_minecart",
+		p -> new Ic2EnergyMinecartItem(p, Ic2EnergyMinecartEntity.CartTier.BATBOX, () -> Ic2Entities.BATBOX_MINECART), new Item.Properties().stacksTo(1));
+	public static final Ic2EnergyMinecartItem MFE_MINECART = register("mfe_minecart",
+		p -> new Ic2EnergyMinecartItem(p, Ic2EnergyMinecartEntity.CartTier.MFE, () -> Ic2Entities.MFE_MINECART), new Item.Properties().stacksTo(1));
+	public static final Ic2EnergyMinecartItem MFSU_MINECART = register("mfsu_minecart",
+		p -> new Ic2EnergyMinecartItem(p, Ic2EnergyMinecartEntity.CartTier.MFSU, () -> Ic2Entities.MFSU_MINECART), new Item.Properties().stacksTo(1));
+	public static final Ic2EnergyMinecartItem PESU_MINECART = register("pesu_minecart",
+		p -> new Ic2EnergyMinecartItem(p, Ic2EnergyMinecartEntity.CartTier.PESU, () -> Ic2Entities.PESU_MINECART), new Item.Properties().stacksTo(1));
+	public static final Ic2EnergyMinecartItem ESU_MINECART = register("esu_minecart",
+		p -> new Ic2EnergyMinecartItem(p, Ic2EnergyMinecartEntity.CartTier.ESU, () -> Ic2Entities.ESU_MINECART), new Item.Properties().stacksTo(1));
+	public static final Ic2EnergyMinecartItem ISU_MINECART = register("isu_minecart",
+		p -> new Ic2EnergyMinecartItem(p, Ic2EnergyMinecartEntity.CartTier.ISU, () -> Ic2Entities.ISU_MINECART), new Item.Properties().stacksTo(1));
+	public static final Item IC2_RUBBER_BOAT = register("ic2_rubber_boat",
+		p -> new Ic2ExtraGadgetItems.Ic2BoatItem(p, false), new Item.Properties().stacksTo(1));
+	public static final Item CARBON_BOAT = register("carbon_boat",
+		p -> new Ic2ExtraGadgetItems.Ic2BoatItem(p, true), new Item.Properties().stacksTo(1).fireResistant());
+
+	// Extra Tools, Gadgets, Scanners, Shield (11)
+	public static final Ic2ShieldItem ALUMINIUM_SHIELD = register("aluminium_shield",
+		p -> new Ic2ShieldItem(p, Ic2ShieldItem.ShieldKind.ALUMINIUM), new Item.Properties().durability(480));
+	public static final Item DYNAMITE_REMOTE = register("dynamite_remote", Ic2ExtraGadgetItems.DynamiteRemoteItem::new, new Item.Properties().stacksTo(1));
+	public static final Item THERMOMETER = register("thermometer", Ic2ExtraGadgetItems.ThermometerItem::new, new Item.Properties().stacksTo(1));
+	public static final Ic2ExtraGadgetItems.RockCutterItem ROCK_CUTTER = register("rock_cutter", Ic2ExtraGadgetItems.RockCutterItem::new, new Item.Properties().stacksTo(1));
+	public static final Ic2ExtraGadgetItems.MowingToolItem MOWING_TOOL = register("mowing_tool", Ic2ExtraGadgetItems.MowingToolItem::new, new Item.Properties().stacksTo(1));
+	public static final Ic2ExtraGadgetItems.ObscuratorItem OBSCURATOR = register("obscurator", Ic2ExtraGadgetItems.ObscuratorItem::new, new Item.Properties().stacksTo(1));
+	public static final Ic2ExtraGadgetItems.PortableTeleporterItem PORTABLE_TELEPORTER = register("portable_teleporter", Ic2ExtraGadgetItems.PortableTeleporterItem::new, new Item.Properties().stacksTo(1));
+	public static final Ic2ExtraGadgetItems.ElectricCfSprayerItem ELECTRIC_CF_SPRAYER = register("electric_cf_sprayer", Ic2ExtraGadgetItems.ElectricCfSprayerItem::new, new Item.Properties().stacksTo(1));
+	public static final Ic2ExtraGadgetItems.AdvancedScannerItem RANGED_SCANNER = register("ranged_scanner",
+		p -> new Ic2ExtraGadgetItems.AdvancedScannerItem(p, 12, 250_000, EuTier.HV, false), new Item.Properties().stacksTo(1));
+	public static final Ic2ExtraGadgetItems.AdvancedScannerItem QUARRY_SCANNER = register("quarry_scanner",
+		p -> new Ic2ExtraGadgetItems.AdvancedScannerItem(p, 16, 500_000, EuTier.EV, false), new Item.Properties().stacksTo(1));
+	public static final Ic2ExtraGadgetItems.AdvancedScannerItem FLUID_SCANNER = register("fluid_scanner",
+		p -> new Ic2ExtraGadgetItems.AdvancedScannerItem(p, 10, 150_000, EuTier.MV, true), new Item.Properties().stacksTo(1));
+
+	// Monitor Info Cards (9)
+	public static final Item ACTIVITY_CARD = register("activity_card", p -> new Ic2MonitorCardItem(p, Ic2MonitorCardItem.CardKind.ACTIVITY), new Item.Properties().stacksTo(1));
+	public static final Item ENERGY_CARD = register("energy_card", p -> new Ic2MonitorCardItem(p, Ic2MonitorCardItem.CardKind.ENERGY), new Item.Properties().stacksTo(1));
+	public static final Item LAG_CARD = register("lag_card", p -> new Ic2MonitorCardItem(p, Ic2MonitorCardItem.CardKind.LAG), new Item.Properties().stacksTo(1));
+	public static final Item PROGRESS_CARD = register("progress_card", p -> new Ic2MonitorCardItem(p, Ic2MonitorCardItem.CardKind.PROGRESS), new Item.Properties().stacksTo(1));
+	public static final Item REACTOR_CARD = register("reactor_card", p -> new Ic2MonitorCardItem(p, Ic2MonitorCardItem.CardKind.REACTOR), new Item.Properties().stacksTo(1));
+	public static final Item TEXT_CARD = register("text_card", p -> new Ic2MonitorCardItem(p, Ic2MonitorCardItem.CardKind.TEXT), new Item.Properties().stacksTo(1));
+	public static final Item TIME_CARD = register("time_card", p -> new Ic2MonitorCardItem(p, Ic2MonitorCardItem.CardKind.TIME), new Item.Properties().stacksTo(1));
+	public static final Item DETECTOR_CARD = register("detector_card", p -> new Ic2MonitorCardItem(p, Ic2MonitorCardItem.CardKind.DETECTOR), new Item.Properties().stacksTo(1));
+	public static final Item INV_CARD = register("inv_card", p -> new Ic2MonitorCardItem(p, Ic2MonitorCardItem.CardKind.INVENTORY), new Item.Properties().stacksTo(1));
+
+	// Wind Turbine Rotors (6)
+	public static final Item WOOD_ROTOR = register("wood_rotor", p -> new Ic2ExtraGadgetItems.WindRotorItem(p, 0.5F), new Item.Properties().stacksTo(1));
+	public static final Item WOOL_ROTOR = register("wool_rotor", p -> new Ic2ExtraGadgetItems.WindRotorItem(p, 0.7F), new Item.Properties().stacksTo(1));
+	public static final Item IRON_ROTOR = register("iron_rotor", p -> new Ic2ExtraGadgetItems.WindRotorItem(p, 1.0F), new Item.Properties().stacksTo(1));
+	public static final Item CARBON_ROTOR = register("carbon_rotor", p -> new Ic2ExtraGadgetItems.WindRotorItem(p, 1.6F), new Item.Properties().stacksTo(1));
+	public static final Item COMPOSITE_ROTOR = register("composite_rotor", p -> new Ic2ExtraGadgetItems.WindRotorItem(p, 2.2F), new Item.Properties().stacksTo(1));
+	public static final Item IRIDIUM_ROTOR = register("iridium_rotor", p -> new Ic2ExtraGadgetItems.WindRotorItem(p, 3.5F), new Item.Properties().stacksTo(1));
+
 	public static @Nullable Item armorModuleItem(final Ic2ArmorModuleItem.ModuleType type) {
 		return ARMOR_MODULES.get(type);
 	}
@@ -667,6 +891,67 @@ public final class Ic2Items {
 				output.accept(HOT_COCOA_MUG); output.accept(DRAGONBLOOD_MUG);
 				output.accept(CHOCOLATE_CAKE); output.accept(COFFEE_CAKE); output.accept(HONEY_CAKE); output.accept(LEMON_CAKE);
 				output.accept(TIN_CAN); output.accept(FILLED_TIN_CAN);
+				// Stages 9-12 Complete IC2 Classic Parity Items
+				output.accept(BRONZE_CABLE); output.accept(INSULATED_BRONZE_CABLE); output.accept(DOUBLE_INSULATED_BRONZE_CABLE);
+				output.accept(IRON_CABLE); output.accept(INSULATED_IRON_CABLE); output.accept(DOUBLE_INSULATED_IRON_CABLE); output.accept(QUAD_INSULATED_IRON_CABLE);
+				output.accept(ALUMINIUM_CABLE); output.accept(INSULATED_ALUMINIUM_CABLE); output.accept(COMPARING_CABLE);
+				output.accept(MACHINE_BLOCK_PLATED); output.accept(STABILIZED_MACHINE_BLOCK);
+				output.accept(SOLAR_PANEL_COMPRESSED); output.accept(LV_SOLAR_PANEL_COMPRESSED); output.accept(MV_SOLAR_PANEL_COMPRESSED); output.accept(HV_SOLAR_PANEL_COMPRESSED);
+				output.accept(SOLAR_TURBINE); output.accept(FUEL_BOILER); output.accept(STEAM_TUNNEL);
+				output.accept(STONE_MACERATOR); output.accept(STONE_CANNER); output.accept(STONE_WOOD_GASIFICATOR);
+				output.accept(INDUCTION_BLAST_FURNACE); output.accept(INDUCTION_SMOKER); output.accept(CENTRIFUGAL_RARE_EARTH_EXTRACTOR);
+				output.accept(SLOW_GRINDER); output.accept(PRESSURE_ALLOY_FURNACE);
+				output.accept(HOVER_TUBE); output.accept(SWITCH_TUBE); output.accept(DROPPING_TUBE); output.accept(DYEING_TUBE);
+				output.accept(COLOR_FILTER_TUBE); output.accept(FLUID_TUBE); output.accept(STICKY_TUBE);
+				output.accept(NETHER_ALUMINIUM_ORE); output.accept(ALUMINIUM_BLOCK); output.accept(RAW_ALUMINIUM_BLOCK);
+				output.accept(REFINED_IRON_BLOCK); output.accept(CHARCOAL_BLOCK); output.accept(IRIDIUM_STONE);
+				output.accept(REINFORCED_BRICK); output.accept(REINFORCED_CRACKED_STONE); output.accept(REINFORCED_CLEAR_GLASS);
+				output.accept(STEAM_REACTOR_CHAMBER);
+				output.accept(LOADER_LV); output.accept(LOADER_MV); output.accept(LOADER_HV); output.accept(LOADER_EV);
+				output.accept(UNLOADER_LV); output.accept(UNLOADER_MV); output.accept(UNLOADER_HV); output.accept(UNLOADER_EV);
+				output.accept(FLUX_GENERATOR_LV); output.accept(FLUX_GENERATOR_MV); output.accept(FLUX_GENERATOR_HV);
+				output.accept(REDIRECTOR_MASTER); output.accept(REDIRECTOR_SLAVE); output.accept(MONITOR);
+				output.accept(CHARGING_BENCH_IV); output.accept(BATTERY_STATION_IV); output.accept(CREATIVE_SOURCE);
+				output.accept(TANK_WALL); output.accept(TANK_VALVE); output.accept(TANK_VALVE_PUSHING); output.accept(TANK_VALVE_TELEPORTING);
+				output.accept(STORAGE_EXPANSION); output.accept(BUFFER_STORAGE_EXPANSION); output.accept(FLUID_EXPANSION);
+				output.accept(UU_EXPANSION); output.accept(MEMORY_EXPANSION);
+				output.accept(SOUND_BEACON); output.accept(ADVANCED_COMPARATOR); output.accept(RESIN_SHEET);
+				output.accept(TREETAP_AND_BUCKET); output.accept(PLANTER_POT);
+				output.accept(CONSTRUCTION_LIGHT); output.accept(ADJUSTABLE_LUMINATOR);
+				output.accept(CHOCOLATE_CAKE_BLOCK); output.accept(COFFEE_CAKE_BLOCK); output.accept(HONEY_CAKE_BLOCK); output.accept(LEMON_CAKE_BLOCK);
+				output.accept(STEAM_CELL); output.accept(ALCOHOL_CELL); output.accept(WHISKY_CELL); output.accept(BLAZING_LAVA_CELL);
+				output.accept(RAW_ALUMINIUM); output.accept(ALUMINIUM_INGOT); output.accept(ALUMINIUM_DUST);
+				output.accept(MIXED_METAL_PLATE); output.accept(IRIDIUM_SHARD); output.accept(URANIUM_DUST);
+				output.accept(ENRICHED_URANIUM_INGOT); output.accept(NUCLEAR_WASTE); output.accept(SLAG);
+				output.accept(REDSTONE_INVERTER_UPGRADE); output.accept(FLUID_EJECTOR_UPGRADE); output.accept(FLUID_PULLING_UPGRADE);
+				output.accept(ITEM_PULLING_UPGRADE); output.accept(MV_BATTERY_UPGRADE); output.accept(HV_BATTERY_UPGRADE); output.accept(EV_BATTERY_UPGRADE);
+				output.accept(IRIDIUM_NEUTRON_REFLECTOR); output.accept(ADVANCED_HEAT_VENT);
+				output.accept(STEAM_VENT); output.accept(STEAM_CORE_VENT); output.accept(STEAM_OVERCLOCKED_VENT); output.accept(STEAM_ADVANCED_VENT);
+				output.accept(ELECTRIC_VENT); output.accept(ELECTRIC_CORE_VENT); output.accept(ELECTRIC_OVERCLOCKED_VENT); output.accept(ELECTRIC_ADVANCED_VENT);
+				output.accept(HEAT_EXCHANGER_CORE); output.accept(HEAT_EXCHANGER_SPREAD); output.accept(HEAT_EXCHANGER_BIG);
+				output.accept(HEAT_BALANCER); output.accept(HEAT_BALANCER_CORE); output.accept(HEAT_BALANCER_SPREAD); output.accept(HEAT_BALANCER_ADVANCED);
+				output.accept(HEAT_PUMP); output.accept(RSH_CONDENSATOR); output.accept(LZH_CONDENSATOR);
+				output.accept(HEAT_PACK); output.accept(HEAT_CAPACITY_PLATING); output.accept(HEAT_SPREADER);
+				output.accept(URANIUM_ROD_ISOTOPIC); output.accept(URANIUM_ROD_NEAR_DEPLETED); output.accept(URANIUM_ROD_RE_ENRICHED);
+				output.accept(DUAL_URANIUM_ROD_REDSTONE); output.accept(QUAD_URANIUM_ROD_NETHER_STAR);
+				output.accept(BATBOX_MINECART); output.accept(EuItemHelper.createCharged(BATBOX_MINECART));
+				output.accept(MFE_MINECART); output.accept(EuItemHelper.createCharged(MFE_MINECART));
+				output.accept(MFSU_MINECART); output.accept(EuItemHelper.createCharged(MFSU_MINECART));
+				output.accept(PESU_MINECART); output.accept(EuItemHelper.createCharged(PESU_MINECART));
+				output.accept(ESU_MINECART); output.accept(EuItemHelper.createCharged(ESU_MINECART));
+				output.accept(ISU_MINECART); output.accept(EuItemHelper.createCharged(ISU_MINECART));
+				output.accept(IC2_RUBBER_BOAT); output.accept(CARBON_BOAT);
+				output.accept(ALUMINIUM_SHIELD); output.accept(DYNAMITE_REMOTE); output.accept(THERMOMETER);
+				output.accept(EuItemHelper.createCharged(ROCK_CUTTER)); output.accept(EuItemHelper.createCharged(MOWING_TOOL));
+				output.accept(EuItemHelper.createCharged(OBSCURATOR)); output.accept(EuItemHelper.createCharged(PORTABLE_TELEPORTER));
+				output.accept(EuItemHelper.createCharged(ELECTRIC_CF_SPRAYER));
+				output.accept(EuItemHelper.createCharged(RANGED_SCANNER)); output.accept(EuItemHelper.createCharged(QUARRY_SCANNER));
+				output.accept(EuItemHelper.createCharged(FLUID_SCANNER));
+				output.accept(ACTIVITY_CARD); output.accept(ENERGY_CARD); output.accept(LAG_CARD);
+				output.accept(PROGRESS_CARD); output.accept(REACTOR_CARD); output.accept(TEXT_CARD);
+				output.accept(TIME_CARD); output.accept(DETECTOR_CARD); output.accept(INV_CARD);
+				output.accept(WOOD_ROTOR); output.accept(WOOL_ROTOR); output.accept(IRON_ROTOR);
+				output.accept(CARBON_ROTOR); output.accept(COMPOSITE_ROTOR); output.accept(IRIDIUM_ROTOR);
 				for (Ic2CropSpecies sp : Ic2CropSpecies.values()) {
 					if (sp != Ic2CropSpecies.WEED) {
 						output.accept(CropSeedBagItem.create(sp, 1, 1, 1, true));

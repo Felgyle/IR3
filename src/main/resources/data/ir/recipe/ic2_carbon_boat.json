@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "C C",
+    "CCC"
+  ],
+  "key": {
+    "C": "ir:carbon_plate"
+  },
+  "result": {
+    "id": "ir:carbon_boat",
+    "count": 1
+  }
+}

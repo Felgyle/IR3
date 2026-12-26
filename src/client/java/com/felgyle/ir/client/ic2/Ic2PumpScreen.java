@@ -16,7 +16,7 @@ public class Ic2PumpScreen extends AbstractContainerScreen<Ic2PumpMenu> {
 	private static final Identifier TEXTURE = IndustrialReNew.id("textures/gui/ic2/gui_pump.png");
 
 	public Ic2PumpScreen(final Ic2PumpMenu menu, final Inventory playerInventory, final Component title) {
-		super(menu, playerInventory, title, 190, 166);
+		super(menu, playerInventory, title, 176, 166);
 	}
 
 	@Override
@@ -24,18 +24,18 @@ public class Ic2PumpScreen extends AbstractContainerScreen<Ic2PumpMenu> {
 		super.extractBackground(graphics, mouseX, mouseY, a);
 		int xo = this.leftPos;
 		int yo = this.topPos;
-		graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, xo, yo, 0.0F, 0.0F, 190, 166, 256, 256);
+		graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, xo, yo, 0.0F, 0.0F, 176, 166, 256, 256);
 
 		int stored = this.menu.getStoredEu();
 		int max = this.menu.getMaxEu();
 		if (stored > 0) {
-			int h = Math.max(1, Math.min(14, (stored * 14) / max));
-			graphics.fill(xo + 63, yo + 36 + (14 - h), xo + 77, yo + 50, 0xFFFFD83A);
+			int h = Math.max(1, Math.min(14, (int) ((long) stored * 14L / max)));
+			graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, xo + 63, yo + 36 + (14 - h), 176.0F, (float) (14 - h), 14, h, 256, 256);
 		}
 		int prog = this.menu.getProgress();
 		if (prog > 0) {
 			int w = Math.max(1, Math.min(24, (prog * 24) / 200));
-			graphics.fill(xo + 90, yo + 36, xo + 90 + w, yo + 44, 0xFF42A5F5);
+			graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, xo + 90, yo + 35, 176.0F, 14.0F, w, 17, 256, 256);
 		}
 	}
 

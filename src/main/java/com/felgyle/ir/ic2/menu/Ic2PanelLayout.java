@@ -10,7 +10,7 @@ import java.util.List;
 public enum Ic2PanelLayout {
 	AUTO_CRAFTER(
 		buildAutoCrafterSlots(),
-		true, true, 144, 17, 50, 35,
+		true, false, 152, 17, -1, -1,
 		null, null
 	),
 	ENCHANTER(
@@ -30,11 +30,11 @@ public enum Ic2PanelLayout {
 	),
 	VILLAGER_O_MAT(
 		List.of(
-			new SlotSpec(0, 44, 35, SlotRole.INPUT),
-			new SlotSpec(1, 116, 35, SlotRole.OUTPUT),
-			new SlotSpec(2, 148, 53, SlotRole.BATTERY)
+			new SlotSpec(0, 36, 33, SlotRole.INPUT),
+			new SlotSpec(1, 108, 33, SlotRole.OUTPUT),
+			new SlotSpec(2, 148, 52, SlotRole.BATTERY)
 		),
-		true, true, 148, 17, 76, 35,
+		true, true, 148, 17, 68, 33,
 		"gui.ir.ic2.btn.next_trade", null
 	),
 	URANIUM_ENRICHER(
@@ -121,10 +121,10 @@ public enum Ic2PanelLayout {
 	),
 	FLUID_O_MAT(
 		List.of(
-			new SlotSpec(0, 36, 22, SlotRole.INPUT),
-			new SlotSpec(1, 36, 48, SlotRole.INPUT),
-			new SlotSpec(2, 116, 35, SlotRole.OUTPUT),
-			new SlotSpec(3, 148, 53, SlotRole.OUTPUT)
+			new SlotSpec(0, 40, 22, SlotRole.INPUT),
+			new SlotSpec(1, 40, 46, SlotRole.INPUT),
+			new SlotSpec(2, 108, 22, SlotRole.OUTPUT),
+			new SlotSpec(3, 108, 46, SlotRole.OUTPUT)
 		),
 		false, false, -1, -1, -1, -1,
 		"gui.ir.ic2.btn.cycle_fluid", null
@@ -259,13 +259,13 @@ public enum Ic2PanelLayout {
 		// 9..17: 3x3 ingredient supply buffer
 		for (int r = 0; r < 3; r++) {
 			for (int c = 0; c < 3; c++) {
-				list.add(new SlotSpec(idx++, 76 + c * 18, 17 + r * 18, SlotRole.INPUT));
+				list.add(new SlotSpec(idx++, 70 + c * 18, 17 + r * 18, SlotRole.INPUT));
 			}
 		}
-		// 18: crafted output
-		list.add(new SlotSpec(idx++, 144, 36, SlotRole.OUTPUT));
-		// 19: battery slot
-		list.add(new SlotSpec(idx, 144, 56, SlotRole.BATTERY));
+		// 18: crafted output (clear of buffer & EU bar!)
+		list.add(new SlotSpec(idx++, 131, 35, SlotRole.OUTPUT));
+		// 19: battery slot (directly below EU bar at 152,17..49)
+		list.add(new SlotSpec(idx, 152, 53, SlotRole.BATTERY));
 		return List.copyOf(list);
 	}
 

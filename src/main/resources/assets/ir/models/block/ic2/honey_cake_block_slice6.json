@@ -1,0 +1,41 @@
+{
+  "textures": {
+    "particle": "ir:block/ic2/honey_cake_block_top",
+    "top": "ir:block/ic2/honey_cake_block_top",
+    "side": "ir:block/ic2/honey_cake_block_side"
+  },
+  "elements": [
+    {
+      "from": [
+        13,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        8,
+        15
+      ],
+      "faces": {
+        "up": {
+          "texture": "#top"
+        },
+        "down": {
+          "texture": "#side"
+        },
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        }
+      }
+    }
+  ]
+}

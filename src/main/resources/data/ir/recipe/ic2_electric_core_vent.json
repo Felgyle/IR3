@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:reactor_heat_vent",
+    "ir:re_battery"
+  ],
+  "result": {
+    "id": "ir:electric_core_vent",
+    "count": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RTR",
+    "TCT",
+    "SSS"
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "T": "minecraft:redstone_torch",
+    "C": "minecraft:comparator",
+    "S": "ir:refined_iron_ingot"
+  },
+  "result": {
+    "id": "ir:advanced_comparator",
+    "count": 1
+  }
+}

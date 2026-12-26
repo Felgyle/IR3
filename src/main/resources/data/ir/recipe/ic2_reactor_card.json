@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:electronic_circuit",
+    "minecraft:paper",
+    "ir:uranium_cell"
+  ],
+  "result": {
+    "id": "ir:reactor_card",
+    "count": 1
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:electronic_circuit",
+    "minecraft:paper",
+    "ir:re_battery"
+  ],
+  "result": {
+    "id": "ir:energy_card",
+    "count": 1
+  }
+}

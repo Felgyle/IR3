@@ -1,0 +1,13 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 14
+  },
+  "gives": {
+    "id": "ir:colossal_base",
+    "count": 1
+  },
+  "max_uses": 12,
+  "reputation_discount": 0.05,
+  "xp": 20
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:overclocker_upgrade",
+    "minecraft:redstone_torch"
+  ],
+  "result": {
+    "id": "ir:redstone_inverter_upgrade",
+    "count": 1
+  }
+}

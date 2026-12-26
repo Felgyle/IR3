@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:transport_tube",
+    "minecraft:lever"
+  ],
+  "result": {
+    "id": "ir:switch_tube",
+    "count": 1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:overclocked_heat_vent",
+    "ir:energy_crystal"
+  ],
+  "result": {
+    "id": "ir:electric_overclocked_vent",
+    "count": 1
+  }
+}

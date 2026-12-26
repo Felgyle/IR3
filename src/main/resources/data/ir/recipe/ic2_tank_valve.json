@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IPI",
+    "PTP",
+    "IPI"
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot",
+    "P": "ir:small_pipe",
+    "T": "ir:tank_wall"
+  },
+  "result": {
+    "id": "ir:tank_valve",
+    "count": 1
+  }
+}

@@ -19,7 +19,15 @@ public enum TubeType {
 	DIRECTIONAL("directional_tube", false),
 	LIMITER("limiter_tube", true),
 	REDSTONE("redstone_tube", false),
-	SPEED("speed_tube", false);
+	SPEED("speed_tube", false),
+	// Stage 10 Extra Tubes
+	HOVER("hover_tube", false),
+	SWITCH("switch_tube", false),
+	DROPPING("dropping_tube", false),
+	DYEING("dyeing_tube", false),
+	COLOR_FILTER("color_filter_tube", true),
+	FLUID("fluid_tube", false),
+	STICKY("sticky_tube", false);
 
 	private final String id;
 	private final boolean hasFilterGui;

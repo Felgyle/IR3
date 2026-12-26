@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IGI",
+    "G G",
+    "IGI"
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot",
+    "G": "minecraft:glass"
+  },
+  "result": {
+    "id": "ir:tank_wall",
+    "count": 4
+  }
+}

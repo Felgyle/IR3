@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " D ",
+    "IRI",
+    " B "
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "I": "ir:refined_iron_ingot",
+    "R": "ir:electronic_circuit",
+    "B": "ir:re_battery"
+  },
+  "result": {
+    "id": "ir:rock_cutter",
+    "count": 1
+  }
+}

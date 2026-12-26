@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AGA",
+    "CMC",
+    "AGA"
+  ],
+  "key": {
+    "A": "ir:advanced_circuit",
+    "G": "ir:glass_fibre_cable",
+    "C": "ir:advanced_alloy",
+    "M": "ir:advanced_machine_block"
+  },
+  "result": {
+    "id": "ir:redirector_master",
+    "count": 1
+  }
+}

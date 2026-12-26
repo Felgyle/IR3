@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LCL",
+    "LRL",
+    "LCL"
+  ],
+  "key": {
+    "L": "minecraft:lapis_lazuli",
+    "C": "ir:coolant_cell_60k",
+    "R": "ir:rsh_condensator"
+  },
+  "result": {
+    "id": "ir:lzh_condensator",
+    "count": 1
+  }
+}

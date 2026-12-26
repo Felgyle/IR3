@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:uranium_cell",
+    "minecraft:coal_block"
+  ],
+  "result": {
+    "id": "ir:uranium_rod_isotopic",
+    "count": 1
+  }
+}

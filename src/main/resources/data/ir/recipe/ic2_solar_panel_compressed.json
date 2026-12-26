@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "SMS",
+    "SSS"
+  ],
+  "key": {
+    "S": "ir:solar_panel",
+    "M": "ir:machine_block"
+  },
+  "result": {
+    "id": "ir:solar_panel_compressed",
+    "count": 1
+  }
+}

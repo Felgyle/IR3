@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "ir:item/buffer_storage_expansion"
+  }
+}

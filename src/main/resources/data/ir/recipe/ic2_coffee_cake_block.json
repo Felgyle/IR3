@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:cake",
+    "ir:coffee_beans"
+  ],
+  "result": {
+    "id": "ir:coffee_cake_block",
+    "count": 1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ir:block/ic2/unloader_ev_south",
+    "up": "ir:block/ic2/unloader_ev_up",
+    "down": "ir:block/ic2/unloader_ev_down",
+    "north": "ir:block/ic2/unloader_ev_south",
+    "south": "ir:block/ic2/unloader_ev_north",
+    "east": "ir:block/ic2/unloader_ev_west",
+    "west": "ir:block/ic2/unloader_ev_east"
+  }
+}

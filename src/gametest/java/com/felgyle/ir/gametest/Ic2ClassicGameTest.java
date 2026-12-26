@@ -588,4 +588,200 @@ public final class Ic2ClassicGameTest {
 			}
 		});
 	}
+
+	@GameTest(maxTicks = 40)
+	public void ic2Stage9To12CompleteParityVerification(final GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+
+		// 1. Verify Effects, Villager Professions, and Recipes loaded cleanly
+		if (!com.felgyle.ir.ic2.effect.Ic2MobEffects.RADIATION.isBound()
+			|| !com.felgyle.ir.ic2.effect.Ic2MobEffects.SHAKY.isBound()) {
+			helper.fail("Expected IC2 Radiation & Shaky mob effects to be registered");
+			return;
+		}
+		if (com.felgyle.ir.ic2.villager.Ic2Villagers.GREG == null
+			|| com.felgyle.ir.ic2.villager.Ic2Villagers.ELECTRICAL_ENGINEER == null
+			|| com.felgyle.ir.ic2.villager.Ic2Villagers.NUCLEAR_ENGINEER == null
+			|| com.felgyle.ir.ic2.villager.Ic2Villagers.CROP_FARMER == null
+			|| com.felgyle.ir.ic2.villager.Ic2Villagers.DEMOLITION_MAN == null
+			|| com.felgyle.ir.ic2.villager.Ic2Villagers.BREWING_MASTER == null) {
+			helper.fail("Expected all 6 IC2 Classic villager professions to be registered");
+			return;
+		}
+		for (String recipeId : new String[]{
+			"ic2_batbox_minecart", "ic2_loader_lv", "ic2_unloader_lv", "ic2_ic2_rubber_boat", "ic2_carbon_boat",
+			"ic2_tank_wall", "ic2_tank_valve", "ic2_monitor", "ic2_reactor_card", "ic2_rock_cutter",
+			"ic2_solar_panel_compressed", "ic2_fuel_boiler", "ic2_steam_tunnel", "ic2_pressure_alloy_furnace",
+			"ic2_bronze_cable", "ic2_iron_cable", "ic2_aluminium_cable", "ic2_hover_tube", "ic2_iridium_rotor"
+		}) {
+			var key = ResourceKey.create(Registries.RECIPE, IndustrialReNew.id(recipeId));
+			if (level.getServer().getRecipeManager().byKey(key).isEmpty()) {
+				helper.fail("Expected IC2 Stage 9-12 recipe to be loaded: " + recipeId);
+				return;
+			}
+		}
+
+		// 2. Verify Multiblock Tank capacity scaling with adjacent Tank Walls
+		BlockPos valvePos = helper.absolutePos(new BlockPos(1, 2, 1));
+		BlockPos wall1 = helper.absolutePos(new BlockPos(2, 2, 1));
+		BlockPos wall2 = helper.absolutePos(new BlockPos(2, 3, 1));
+		level.setBlockAndUpdate(valvePos, Ic2Blocks.TANK_VALVE.defaultBlockState());
+		level.setBlockAndUpdate(wall1, Ic2Blocks.TANK_WALL.defaultBlockState());
+		level.setBlockAndUpdate(wall2, Ic2Blocks.TANK_WALL.defaultBlockState());
+		if (!(level.getBlockEntity(valvePos) instanceof com.felgyle.ir.ic2.energy2.Ic2MultiblockTankBlock.Be tank)) {
+			helper.fail("Expected Multiblock Tank Valve block entity");
+			return;
+		}
+		int cap = tank.computeCapacity(level);
+		if (cap != 48_000) {
+			helper.fail("Expected Tank Valve + 2 Tank Walls capacity 48,000 mB, got " + cap);
+			return;
+		}
+		if (tank.insertFluid(level, "Steam", 1000) != 1000) {
+			helper.fail("Expected Tank Valve to accept 1,000 mB Steam");
+			return;
+		}
+
+		// 3. Verify Energy Minecart + Unloader EU extraction
+		BlockPos railPos = helper.absolutePos(new BlockPos(1, 2, 3));
+		BlockPos unloaderPos = helper.absolutePos(new BlockPos(2, 2, 3));
+		level.setBlockAndUpdate(railPos, Blocks.RAIL.defaultBlockState());
+		level.setBlockAndUpdate(unloaderPos, Ic2Blocks.UNLOADER_LV.defaultBlockState());
+		var cart = com.felgyle.ir.ic2.entity.Ic2Entities.BATBOX_MINECART.create(
+			level, net.minecraft.world.entity.EntitySpawnReason.COMMAND
+		);
+		if (cart == null) {
+			helper.fail("Failed to create BatBox Minecart entity");
+			return;
+		}
+		cart.setPos(railPos.getX() + 0.5, railPos.getY() + 0.1, railPos.getZ() + 0.5);
+		cart.setStoredEu(5_000);
+		level.addFreshEntity(cart);
+
+		// 4. Verify Industrial Monitor + Reactor Card / Time Card telemetry
+		BlockPos monPos = helper.absolutePos(new BlockPos(3, 2, 1));
+		level.setBlockAndUpdate(monPos, Ic2Blocks.MONITOR.defaultBlockState());
+		if (!(level.getBlockEntity(monPos) instanceof com.felgyle.ir.ic2.util.Ic2MonitorBlock.Be mon)) {
+			helper.fail("Expected Industrial Monitor block entity");
+			return;
+		}
+		mon.swapCard(new ItemStack(Ic2Items.TIME_CARD));
+		String telemetry = mon.buildTelemetry(level).getString();
+		if (!telemetry.contains("Time")) {
+			helper.fail("Expected Monitor Time telemetry, got: " + telemetry);
+			return;
+		}
+
+		// 5. Verify Carbon Boat entity creation & fire immunity
+		var cboat = com.felgyle.ir.ic2.entity.Ic2Entities.CARBON_BOAT.create(
+			level, net.minecraft.world.entity.EntitySpawnReason.COMMAND
+		);
+		if (cboat == null || !cboat.fireImmune()) {
+			helper.fail("Expected Carbon Boat to be spawnable and fire-immune");
+			return;
+		}
+
+		helper.succeedWhen(() -> {
+			if (cart.getStoredEu() >= 5_000) {
+				helper.fail("Waiting for LV Unloader to drain EU from BatBox Minecart");
+			}
+		});
+	}
+
+	@GameTest(maxTicks = 20)
+	public void ic2GuiShieldWikiAluminiumAndJeiAudit(final GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+
+		// 1. Verify Aluminium is fully wired across IC2 machines & crafting recipes
+		if (Ic2Recipes.find(Ic2MachineType.MACERATOR, new ItemStack(Ic2Items.NETHER_ALUMINIUM_ORE)) == null
+			|| Ic2Recipes.find(Ic2MachineType.MACERATOR, new ItemStack(Ic2Items.RAW_ALUMINIUM)) == null
+			|| Ic2Recipes.find(Ic2MachineType.MACERATOR, new ItemStack(Ic2Items.ALUMINIUM_INGOT)) == null
+			|| Ic2Recipes.find(Ic2MachineType.COMPRESSOR, new ItemStack(Ic2Items.ALUMINIUM_INGOT, 9)) == null
+			|| Ic2Recipes.findDual(Ic2MachineType.ORE_WASHER, new ItemStack(Ic2Items.NETHER_ALUMINIUM_ORE), new ItemStack(Ic2Items.WATER_CELL)) == null
+			|| Ic2Recipes.findDual(Ic2MachineType.ALLOY_SMELTER, new ItemStack(Ic2Items.RAW_ALUMINIUM), new ItemStack(Ic2Items.COAL_DUST)) == null
+			|| Ic2Recipes.findDual(Ic2MachineType.REFINERY, new ItemStack(Ic2Items.RARE_EARTH_CHUNK), new ItemStack(Ic2Items.COALFUEL_CELL)) == null) {
+			helper.fail("Expected full IC2 Classic Aluminium machine recipe chain (Macerator, Ore Washer, Alloy Smelter, Refinery, Compressor)");
+			return;
+		}
+		for (String rid : new String[]{
+			"ic2_aluminium_ingot_from_ore", "ic2_aluminium_ingot_from_dust", "ic2_aluminium_cable",
+			"ic2_aluminium_shield", "ic2_advanced_heat_vent", "ic2_rsh_condensator", "ic2_lzh_condensator",
+			"ic2_charging_bench_iv", "ic2_flux_generator_lv", "ic2_ranged_scanner", "ic2_fluid_scanner"
+		}) {
+			var key = ResourceKey.create(Registries.RECIPE, IndustrialReNew.id(rid));
+			if (level.getServer().getRecipeManager().byKey(key).isEmpty()) {
+				helper.fail("Expected recipe loaded: " + rid);
+				return;
+			}
+		}
+
+		// 2. Verify ALL 22 Ic2PanelLayout GUI layouts keep slots strictly inside [7..169, 16..72] with ZERO overlaps!
+		for (com.felgyle.ir.ic2.menu.Ic2PanelLayout layout : com.felgyle.ir.ic2.menu.Ic2PanelLayout.values()) {
+			var slots = layout.slots();
+			for (int i = 0; i < slots.size(); i++) {
+				var a = slots.get(i);
+				if (a.x() < 7 || a.x() + 16 > 169 || a.y() < 16 || a.y() + 16 > 72) {
+					helper.fail("Panel " + layout + " slot #" + i + " out of safe band [7..169, 16..72]: (" + a.x() + "," + a.y() + ")");
+					return;
+				}
+				for (int j = i + 1; j < slots.size(); j++) {
+					var b = slots.get(j);
+					if (Math.abs(a.x() - b.x()) < 16 && Math.abs(a.y() - b.y()) < 16) {
+						helper.fail("Panel " + layout + " slots #" + i + " and #" + j + " overlap!");
+						return;
+					}
+				}
+				if (layout.hasEnergyBar()) {
+					int ex = layout.energyX();
+					int ey = layout.energyY();
+					if (ex < 7 || ex + 16 > 169 || ey < 16 || ey + 32 > 72) {
+						helper.fail("Panel " + layout + " EU bar out of safe band: (" + ex + "," + ey + ")");
+						return;
+					}
+					if (a.x() < ex + 16 && a.x() + 16 > ex && a.y() < ey + 32 && a.y() + 16 > ey) {
+						helper.fail("Panel " + layout + " slot #" + i + " overlaps EU bar!");
+						return;
+					}
+				}
+			}
+		}
+
+		// 3. Verify Reactor, Crop-Matron, and Generic Machine menu slot coordinates match exact GUI bounds!
+		var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+		var reactorMenu = new com.felgyle.ir.ic2.menu.Ic2ReactorMenu(1, player.getInventory());
+		if (reactorMenu.slots.get(54).y != 156 || reactorMenu.slots.get(81).y != 214) {
+			helper.fail("Ic2ReactorMenu player inventory must sit at y=156..214 to match gui_reactor.png (176x238), got "
+				+ reactorMenu.slots.get(54).y + " / " + reactorMenu.slots.get(81).y);
+			return;
+		}
+		var matronMenu = new com.felgyle.ir.ic2.menu.Ic2CropMatronMenu(2, player.getInventory());
+		if (matronMenu.slots.get(0).x != 62 || matronMenu.slots.get(1).x != 98 || matronMenu.slots.get(2).x != 134) {
+			helper.fail("Ic2CropMatronMenu columns must sit at x=62, 98, 134 to match gui_crop_matron.png!");
+			return;
+		}
+		var fluidMenu = com.felgyle.ir.ic2.menu.Ic2GenericMachineMenu.client(
+			com.felgyle.ir.ic2.Ic2Menus.FLUID_O_MAT,
+			com.felgyle.ir.ic2.menu.Ic2PanelLayout.FLUID_O_MAT,
+			3,
+			player.getInventory()
+		);
+		int fluidInvY = fluidMenu.slots.get(com.felgyle.ir.ic2.menu.Ic2PanelLayout.FLUID_O_MAT.containerSize()).y;
+		if (fluidInvY != 106) {
+			helper.fail("Ic2GenericMachineMenu player inventory must sit at y=106 below control strip (74..92), got " + fluidInvY);
+			return;
+		}
+
+		// 4. Verify all 4 shields carry BLOCKS_ATTACKS component
+		for (var shield : new net.minecraft.world.item.Item[]{
+			Ic2Items.BRONZE_SHIELD, Ic2Items.ALUMINIUM_SHIELD, Ic2Items.ALLOY_SHIELD, Ic2Items.NANO_SHIELD
+		}) {
+			ItemStack st = new ItemStack(shield);
+			if (!st.has(net.minecraft.core.component.DataComponents.BLOCKS_ATTACKS)) {
+				helper.fail("Shield missing BLOCKS_ATTACKS component: " + shield);
+				return;
+			}
+		}
+
+		helper.succeed();
+	}
 }

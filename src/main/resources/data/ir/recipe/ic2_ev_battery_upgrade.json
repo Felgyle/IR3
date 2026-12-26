@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FFF",
+    "FPF",
+    "FFF"
+  ],
+  "key": {
+    "F": "ir:glass_fibre_cable",
+    "P": "ir:pesd"
+  },
+  "result": {
+    "id": "ir:ev_battery_upgrade",
+    "count": 1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:uranium_cell",
+    "minecraft:blaze_powder"
+  ],
+  "result": {
+    "id": "ir:uranium_rod_blaze",
+    "count": 1
+  }
+}

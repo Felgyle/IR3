@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "ir:block/ic2/construction_light"
+    },
+    "active=true": {
+      "model": "ir:block/ic2/construction_light_active"
+    }
+  }
+}

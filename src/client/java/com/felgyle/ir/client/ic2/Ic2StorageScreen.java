@@ -30,7 +30,7 @@ public class Ic2StorageScreen extends AbstractContainerScreen<Ic2StorageMenu> {
 				if (this.minecraft != null && this.minecraft.gameMode != null) {
 					this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, 0);
 				}
-			}).bounds(this.leftPos + 150, this.topPos + 6, 20, 20).build()
+			}).bounds(this.leftPos + 152, this.topPos + 5, 18, 16).build()
 		);
 	}
 
@@ -55,9 +55,15 @@ public class Ic2StorageScreen extends AbstractContainerScreen<Ic2StorageMenu> {
 	protected void extractLabels(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY) {
 		graphics.text(this.font, this.title, 32, 6, 0xFF404040, false);
 		StorageType type = this.menu.getStorageType();
-		graphics.text(this.font, String.format("%,d", this.menu.getStoredEu()), 110, 26, 0xFF404040, false);
-		graphics.text(this.font, String.format("/%,d", this.menu.getCapacity()), 110, 38, 0xFF404040, false);
-		graphics.text(this.font, type.tier().maxPacket() + " EU/t", 110, 56, 0xFF404040, false);
+		graphics.text(this.font, formatCompact(this.menu.getStoredEu()), 112, 26, 0xFF404040, false);
+		graphics.text(this.font, "/" + formatCompact(this.menu.getCapacity()), 112, 38, 0xFF404040, false);
+		graphics.text(this.font, type.tier().maxPacket() + " EU/t", 112, 54, 0xFF404040, false);
+	}
+
+	private static String formatCompact(final int value) {
+		if (value >= 1_000_000) return String.format("%.1fM", value / 1_000_000.0);
+		if (value >= 10_000) return String.format("%.1fK", value / 1_000.0);
+		return String.format("%,d", value);
 	}
 
 	@Override

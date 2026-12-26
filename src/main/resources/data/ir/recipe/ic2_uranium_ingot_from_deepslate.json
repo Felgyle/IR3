@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": "ir:deepslate_uranium_ore",
+  "result": {
+    "id": "ir:uranium_ingot"
+  },
+  "experience": 1.2,
+  "cookingtime": 200
+}

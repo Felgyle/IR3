@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " D ",
+    "ASA",
+    " B "
+  ],
+  "key": {
+    "D": "minecraft:diamond_block",
+    "A": "ir:advanced_circuit",
+    "S": "ir:ranged_scanner",
+    "B": "ir:lapotron_crystal"
+  },
+  "result": {
+    "id": "ir:quarry_scanner",
+    "count": 1
+  }
+}

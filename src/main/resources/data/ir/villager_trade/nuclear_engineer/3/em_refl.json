@@ -1,0 +1,13 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 8
+  },
+  "gives": {
+    "id": "ir:neutron_reflector",
+    "count": 1
+  },
+  "max_uses": 12,
+  "reputation_discount": 0.05,
+  "xp": 15
+}

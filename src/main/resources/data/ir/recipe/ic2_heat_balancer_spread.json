@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:heat_balancer",
+    "minecraft:gold_ingot"
+  ],
+  "result": {
+    "id": "ir:heat_balancer_spread",
+    "count": 1
+  }
+}

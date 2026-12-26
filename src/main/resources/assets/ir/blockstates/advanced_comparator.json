@@ -1,0 +1,454 @@
+{
+  "variants": {
+    "facing=north,powered=false,threshold=1": {
+      "model": "ir:block/ic2/advanced_comparator"
+    },
+    "facing=north,powered=true,threshold=1": {
+      "model": "ir:block/ic2/advanced_comparator_on"
+    },
+    "facing=north,powered=false,threshold=2": {
+      "model": "ir:block/ic2/advanced_comparator"
+    },
+    "facing=north,powered=true,threshold=2": {
+      "model": "ir:block/ic2/advanced_comparator_on"
+    },
+    "facing=north,powered=false,threshold=3": {
+      "model": "ir:block/ic2/advanced_comparator"
+    },
+    "facing=north,powered=true,threshold=3": {
+      "model": "ir:block/ic2/advanced_comparator_on"
+    },
+    "facing=north,powered=false,threshold=4": {
+      "model": "ir:block/ic2/advanced_comparator"
+    },
+    "facing=north,powered=true,threshold=4": {
+      "model": "ir:block/ic2/advanced_comparator_on"
+    },
+    "facing=north,powered=false,threshold=5": {
+      "model": "ir:block/ic2/advanced_comparator"
+    },
+    "facing=north,powered=true,threshold=5": {
+      "model": "ir:block/ic2/advanced_comparator_on"
+    },
+    "facing=north,powered=false,threshold=6": {
+      "model": "ir:block/ic2/advanced_comparator"
+    },
+    "facing=north,powered=true,threshold=6": {
+      "model": "ir:block/ic2/advanced_comparator_on"
+    },
+    "facing=north,powered=false,threshold=7": {
+      "model": "ir:block/ic2/advanced_comparator"
+    },
+    "facing=north,powered=true,threshold=7": {
+      "model": "ir:block/ic2/advanced_comparator_on"
+    },
+    "facing=north,powered=false,threshold=8": {
+      "model": "ir:block/ic2/advanced_comparator"
+    },
+    "facing=north,powered=true,threshold=8": {
+      "model": "ir:block/ic2/advanced_comparator_on"
+    },
+    "facing=north,powered=false,threshold=9": {
+      "model": "ir:block/ic2/advanced_comparator"
+    },
+    "facing=north,powered=true,threshold=9": {
+      "model": "ir:block/ic2/advanced_comparator_on"
+    },
+    "facing=north,powered=false,threshold=10": {
+      "model": "ir:block/ic2/advanced_comparator"
+    },
+    "facing=north,powered=true,threshold=10": {
+      "model": "ir:block/ic2/advanced_comparator_on"
+    },
+    "facing=north,powered=false,threshold=11": {
+      "model": "ir:block/ic2/advanced_comparator"
+    },
+    "facing=north,powered=true,threshold=11": {
+      "model": "ir:block/ic2/advanced_comparator_on"
+    },
+    "facing=north,powered=false,threshold=12": {
+      "model": "ir:block/ic2/advanced_comparator"
+    },
+    "facing=north,powered=true,threshold=12": {
+      "model": "ir:block/ic2/advanced_comparator_on"
+    },
+    "facing=north,powered=false,threshold=13": {
+      "model": "ir:block/ic2/advanced_comparator"
+    },
+    "facing=north,powered=true,threshold=13": {
+      "model": "ir:block/ic2/advanced_comparator_on"
+    },
+    "facing=north,powered=false,threshold=14": {
+      "model": "ir:block/ic2/advanced_comparator"
+    },
+    "facing=north,powered=true,threshold=14": {
+      "model": "ir:block/ic2/advanced_comparator_on"
+    },
+    "facing=north,powered=false,threshold=15": {
+      "model": "ir:block/ic2/advanced_comparator"
+    },
+    "facing=north,powered=true,threshold=15": {
+      "model": "ir:block/ic2/advanced_comparator_on"
+    },
+    "facing=east,powered=false,threshold=1": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 90
+    },
+    "facing=east,powered=true,threshold=1": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 90
+    },
+    "facing=east,powered=false,threshold=2": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 90
+    },
+    "facing=east,powered=true,threshold=2": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 90
+    },
+    "facing=east,powered=false,threshold=3": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 90
+    },
+    "facing=east,powered=true,threshold=3": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 90
+    },
+    "facing=east,powered=false,threshold=4": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 90
+    },
+    "facing=east,powered=true,threshold=4": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 90
+    },
+    "facing=east,powered=false,threshold=5": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 90
+    },
+    "facing=east,powered=true,threshold=5": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 90
+    },
+    "facing=east,powered=false,threshold=6": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 90
+    },
+    "facing=east,powered=true,threshold=6": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 90
+    },
+    "facing=east,powered=false,threshold=7": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 90
+    },
+    "facing=east,powered=true,threshold=7": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 90
+    },
+    "facing=east,powered=false,threshold=8": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 90
+    },
+    "facing=east,powered=true,threshold=8": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 90
+    },
+    "facing=east,powered=false,threshold=9": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 90
+    },
+    "facing=east,powered=true,threshold=9": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 90
+    },
+    "facing=east,powered=false,threshold=10": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 90
+    },
+    "facing=east,powered=true,threshold=10": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 90
+    },
+    "facing=east,powered=false,threshold=11": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 90
+    },
+    "facing=east,powered=true,threshold=11": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 90
+    },
+    "facing=east,powered=false,threshold=12": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 90
+    },
+    "facing=east,powered=true,threshold=12": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 90
+    },
+    "facing=east,powered=false,threshold=13": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 90
+    },
+    "facing=east,powered=true,threshold=13": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 90
+    },
+    "facing=east,powered=false,threshold=14": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 90
+    },
+    "facing=east,powered=true,threshold=14": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 90
+    },
+    "facing=east,powered=false,threshold=15": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 90
+    },
+    "facing=east,powered=true,threshold=15": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 90
+    },
+    "facing=south,powered=false,threshold=1": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 180
+    },
+    "facing=south,powered=true,threshold=1": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 180
+    },
+    "facing=south,powered=false,threshold=2": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 180
+    },
+    "facing=south,powered=true,threshold=2": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 180
+    },
+    "facing=south,powered=false,threshold=3": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 180
+    },
+    "facing=south,powered=true,threshold=3": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 180
+    },
+    "facing=south,powered=false,threshold=4": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 180
+    },
+    "facing=south,powered=true,threshold=4": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 180
+    },
+    "facing=south,powered=false,threshold=5": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 180
+    },
+    "facing=south,powered=true,threshold=5": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 180
+    },
+    "facing=south,powered=false,threshold=6": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 180
+    },
+    "facing=south,powered=true,threshold=6": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 180
+    },
+    "facing=south,powered=false,threshold=7": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 180
+    },
+    "facing=south,powered=true,threshold=7": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 180
+    },
+    "facing=south,powered=false,threshold=8": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 180
+    },
+    "facing=south,powered=true,threshold=8": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 180
+    },
+    "facing=south,powered=false,threshold=9": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 180
+    },
+    "facing=south,powered=true,threshold=9": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 180
+    },
+    "facing=south,powered=false,threshold=10": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 180
+    },
+    "facing=south,powered=true,threshold=10": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 180
+    },
+    "facing=south,powered=false,threshold=11": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 180
+    },
+    "facing=south,powered=true,threshold=11": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 180
+    },
+    "facing=south,powered=false,threshold=12": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 180
+    },
+    "facing=south,powered=true,threshold=12": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 180
+    },
+    "facing=south,powered=false,threshold=13": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 180
+    },
+    "facing=south,powered=true,threshold=13": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 180
+    },
+    "facing=south,powered=false,threshold=14": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 180
+    },
+    "facing=south,powered=true,threshold=14": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 180
+    },
+    "facing=south,powered=false,threshold=15": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 180
+    },
+    "facing=south,powered=true,threshold=15": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 180
+    },
+    "facing=west,powered=false,threshold=1": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 270
+    },
+    "facing=west,powered=true,threshold=1": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 270
+    },
+    "facing=west,powered=false,threshold=2": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 270
+    },
+    "facing=west,powered=true,threshold=2": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 270
+    },
+    "facing=west,powered=false,threshold=3": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 270
+    },
+    "facing=west,powered=true,threshold=3": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 270
+    },
+    "facing=west,powered=false,threshold=4": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 270
+    },
+    "facing=west,powered=true,threshold=4": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 270
+    },
+    "facing=west,powered=false,threshold=5": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 270
+    },
+    "facing=west,powered=true,threshold=5": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 270
+    },
+    "facing=west,powered=false,threshold=6": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 270
+    },
+    "facing=west,powered=true,threshold=6": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 270
+    },
+    "facing=west,powered=false,threshold=7": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 270
+    },
+    "facing=west,powered=true,threshold=7": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 270
+    },
+    "facing=west,powered=false,threshold=8": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 270
+    },
+    "facing=west,powered=true,threshold=8": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 270
+    },
+    "facing=west,powered=false,threshold=9": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 270
+    },
+    "facing=west,powered=true,threshold=9": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 270
+    },
+    "facing=west,powered=false,threshold=10": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 270
+    },
+    "facing=west,powered=true,threshold=10": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 270
+    },
+    "facing=west,powered=false,threshold=11": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 270
+    },
+    "facing=west,powered=true,threshold=11": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 270
+    },
+    "facing=west,powered=false,threshold=12": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 270
+    },
+    "facing=west,powered=true,threshold=12": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 270
+    },
+    "facing=west,powered=false,threshold=13": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 270
+    },
+    "facing=west,powered=true,threshold=13": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 270
+    },
+    "facing=west,powered=false,threshold=14": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 270
+    },
+    "facing=west,powered=true,threshold=14": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 270
+    },
+    "facing=west,powered=false,threshold=15": {
+      "model": "ir:block/ic2/advanced_comparator",
+      "y": 270
+    },
+    "facing=west,powered=true,threshold=15": {
+      "model": "ir:block/ic2/advanced_comparator_on",
+      "y": 270
+    }
+  }
+}

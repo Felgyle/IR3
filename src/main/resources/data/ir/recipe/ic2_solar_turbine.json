@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "GWG",
+    "AMA"
+  ],
+  "key": {
+    "S": "ir:mv_solar_panel",
+    "G": "minecraft:glass",
+    "W": "ir:steam_turbine",
+    "A": "ir:advanced_circuit",
+    "M": "ir:advanced_machine_block"
+  },
+  "result": {
+    "id": "ir:solar_turbine",
+    "count": 1
+  }
+}

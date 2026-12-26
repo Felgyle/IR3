@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:uranium_cell",
+    "minecraft:redstone"
+  ],
+  "result": {
+    "id": "ir:uranium_rod_redstone",
+    "count": 1
+  }
+}

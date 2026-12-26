@@ -1,6 +1,7 @@
 package com.felgyle.ir.ic2.crop;
 
 import com.felgyle.ir.ic2.Ic2Items;
+import com.felgyle.ir.ic2.effect.Ic2MobEffects;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -93,23 +94,25 @@ public class Ic2DrinkItem extends Item {
 			case BEER -> {
 				entity.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 1200, 0));
 				entity.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 1200, 0));
-				entity.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 160, 0));
+				entity.addEffect(new MobEffectInstance(Ic2MobEffects.SHAKY, 200, 0));
 			}
 			case WHISKY -> {
 				entity.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 2400, 1));
 				entity.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 2400, 1));
 				entity.addEffect(new MobEffectInstance(MobEffects.HASTE, 2400, 1));
-				entity.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 220, 0));
+				entity.addEffect(new MobEffectInstance(Ic2MobEffects.SHAKY, 320, 1));
 			}
 			case WHISKY_50Y -> {
 				entity.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 6000, 2));
 				entity.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 6000, 2));
 				entity.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 4800, 2));
+				entity.addEffect(new MobEffectInstance(Ic2MobEffects.SHAKY, 400, 1));
 			}
 			case RUM -> {
 				entity.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 1800, 0));
 				entity.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 1800, 1));
 				entity.addEffect(new MobEffectInstance(MobEffects.SPEED, 1200, 0));
+				entity.addEffect(new MobEffectInstance(Ic2MobEffects.SHAKY, 240, 0));
 			}
 			case COLD_COFFEE -> {
 				entity.addEffect(new MobEffectInstance(MobEffects.SPEED, 600, 0));

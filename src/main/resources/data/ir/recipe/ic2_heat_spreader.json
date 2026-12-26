@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:component_heat_vent",
+    "ir:heat_exchanger"
+  ],
+  "result": {
+    "id": "ir:heat_spreader",
+    "count": 1
+  }
+}

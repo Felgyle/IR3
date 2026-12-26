@@ -13,7 +13,7 @@ public class Ic2CropMatronScreen extends AbstractContainerScreen<Ic2CropMatronMe
 	private static final Identifier TEXTURE = IndustrialReNew.id("textures/gui/ic2/gui_crop_matron.png");
 
 	public Ic2CropMatronScreen(final Ic2CropMatronMenu menu, final Inventory playerInventory, final Component title) {
-		super(menu, playerInventory, title, 190, 166);
+		super(menu, playerInventory, title, 176, 166);
 	}
 
 	@Override
@@ -21,13 +21,13 @@ public class Ic2CropMatronScreen extends AbstractContainerScreen<Ic2CropMatronMe
 		super.extractBackground(graphics, mouseX, mouseY, a);
 		int xo = this.leftPos;
 		int yo = this.topPos;
-		graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, xo, yo, 0.0F, 0.0F, 190, 166, 256, 256);
+		graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, xo, yo, 0.0F, 0.0F, 176, 166, 256, 256);
 
 		int stored = this.menu.getStoredEu();
 		int max = this.menu.getMaxEu();
 		if (stored > 0) {
-			int h = Math.max(1, Math.min(36, (stored * 36) / max));
-			graphics.fill(xo + 24, yo + 24 + (36 - h), xo + 34, yo + 60, 0xFFFFD83A);
+			int h = Math.max(1, Math.min(14, (int) ((long) stored * 14L / max)));
+			graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, xo + 26, yo + 36 + (14 - h), 176.0F, (float) (14 - h), 14, h, 256, 256);
 		}
 	}
 
@@ -37,7 +37,7 @@ public class Ic2CropMatronScreen extends AbstractContainerScreen<Ic2CropMatronMe
 		this.extractTooltip(graphics, mouseX, mouseY);
 		int rx = mouseX - this.leftPos;
 		int ry = mouseY - this.topPos;
-		if (rx >= 22 && rx < 36 && ry >= 22 && ry < 62) {
+		if (rx >= 24 && rx < 42 && ry >= 34 && ry < 52) {
 			graphics.setTooltipForNextFrame(
 				Component.literal(String.format("%,d / %,d EU", this.menu.getStoredEu(), this.menu.getMaxEu())),
 				mouseX,

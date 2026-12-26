@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " R ",
+    "RIR",
+    " R "
+  ],
+  "key": {
+    "R": "ir:uranium_rod_nether_star",
+    "I": "ir:iridium_plate"
+  },
+  "result": {
+    "id": "ir:quad_uranium_rod_nether_star",
+    "count": 1
+  }
+}

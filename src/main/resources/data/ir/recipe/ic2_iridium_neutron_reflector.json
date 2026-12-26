@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RRR",
+    "RIR",
+    "RRR"
+  ],
+  "key": {
+    "R": "ir:thick_neutron_reflector",
+    "I": "ir:iridium_plate"
+  },
+  "result": {
+    "id": "ir:iridium_neutron_reflector",
+    "count": 1
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " W ",
+    "WCW",
+    " W "
+  ],
+  "key": {
+    "W": "minecraft:coal",
+    "C": "ir:water_cell"
+  },
+  "result": {
+    "id": "ir:steam_cell",
+    "count": 1
+  }
+}

@@ -86,6 +86,14 @@ public final class Ic2Recipes {
 		add(MACERATOR, ModItems.RAW_SILVER, 1, ModItems.SILVER_DUST, 2);
 		add(MACERATOR, Ic2Items.URANIUM_ORE, 1, Ic2Items.RAW_URANIUM, 2);
 		add(MACERATOR, Ic2Items.DEEPSLATE_URANIUM_ORE, 1, Ic2Items.RAW_URANIUM, 2);
+		add(MACERATOR, Ic2Items.URANIUM_INGOT, 1, Ic2Items.URANIUM_DUST, 1);
+		add(MACERATOR, Ic2Items.IRIDIUM_ORE, 1, Ic2Items.IRIDIUM_SHARD, 2);
+		// Authentic IC2 Classic Aluminium maceration chain
+		add(MACERATOR, Ic2Items.NETHER_ALUMINIUM_ORE, 1, Ic2Items.ALUMINIUM_DUST, 2);
+		add(MACERATOR, Ic2Items.RAW_ALUMINIUM, 1, Ic2Items.ALUMINIUM_DUST, 2);
+		add(MACERATOR, Ic2Items.RAW_ALUMINIUM_BLOCK, 1, Ic2Items.ALUMINIUM_DUST, 9);
+		add(MACERATOR, Ic2Items.ALUMINIUM_INGOT, 1, Ic2Items.ALUMINIUM_DUST, 1);
+		add(MACERATOR, Ic2Items.ALUMINIUM_BLOCK, 1, Ic2Items.ALUMINIUM_DUST, 9);
 
 		// Ingots -> 1x dust
 		add(MACERATOR, Items.IRON_INGOT, 1, Ic2Items.IRON_DUST, 1);
@@ -146,6 +154,11 @@ public final class Ic2Recipes {
 		add(COMPRESSOR, Ic2Items.COAL_BALL, 1, Ic2Items.COMPRESSED_COAL_BALL, 1);
 		add(COMPRESSOR, Ic2Items.COAL_CHUNK, 1, Ic2Items.INDUSTRIAL_DIAMOND, 1);
 		add(COMPRESSOR, Ic2Items.RAW_URANIUM, 1, Ic2Items.URANIUM_INGOT, 1);
+		add(COMPRESSOR, Ic2Items.URANIUM_DUST, 1, Ic2Items.URANIUM_INGOT, 1);
+		add(COMPRESSOR, Ic2Items.IRIDIUM_SHARD, 4, Ic2Items.IRIDIUM_ORE, 1);
+		add(COMPRESSOR, Ic2Items.ALUMINIUM_INGOT, 9, Ic2Items.ALUMINIUM_BLOCK, 1);
+		add(COMPRESSOR, Ic2Items.RAW_ALUMINIUM, 9, Ic2Items.RAW_ALUMINIUM_BLOCK, 1);
+		add(COMPRESSOR, Ic2Items.ADVANCED_ALLOY, 1, Ic2Items.MIXED_METAL_PLATE, 1);
 		add(COMPRESSOR, Items.SNOWBALL, 4, Items.ICE, 1);
 		add(COMPRESSOR, Items.SAND, 4, Items.SANDSTONE, 1);
 		add(COMPRESSOR, Items.RED_SAND, 4, Items.RED_SANDSTONE, 1);
@@ -209,6 +222,8 @@ public final class Ic2Recipes {
 		ALLOY_SMELTER.add(new DualRecipe(Items.SAND, 2, Ic2Items.COAL_DUST, 1, Items.GLASS, 2, null, 0));
 		ALLOY_SMELTER.add(new DualRecipe(Items.GOLD_INGOT, 2, Items.GLOWSTONE_DUST, 4, Ic2Items.GLOWTRONIC_CRYSTAL, 1, null, 0));
 		ALLOY_SMELTER.add(new DualRecipe(Items.REDSTONE, 4, Items.DIAMOND, 1, Ic2Items.ENERGY_CRYSTAL, 1, null, 0));
+		ALLOY_SMELTER.add(new DualRecipe(Ic2Items.RAW_ALUMINIUM, 1, Ic2Items.COAL_DUST, 1, Ic2Items.ALUMINIUM_INGOT, 2, null, 0));
+		ALLOY_SMELTER.add(new DualRecipe(Ic2Items.URANIUM_INGOT, 1, Items.GLOWSTONE_DUST, 2, Ic2Items.ENRICHED_URANIUM_INGOT, 1, null, 0));
 
 		// ================= CANNING MACHINE / VACUUM CANNER =================
 		CANNER.add(new DualRecipe(Ic2Items.COAL_DUST, 4, Ic2Items.EMPTY_CELL, 1, Ic2Items.COALFUEL_CELL, 1, null, 0));
@@ -216,6 +231,8 @@ public final class Ic2Recipes {
 		CANNER.add(new DualRecipe(Ic2Items.COFFEE_POWDER, 1, Ic2Items.MUG, 1, Ic2Items.COLD_COFFEE_MUG, 1, null, 0));
 		CANNER.add(new DualRecipe(Ic2Items.URANIUM_INGOT, 1, Ic2Items.EMPTY_CELL, 1, Ic2Items.URANIUM_CELL, 1, null, 0));
 		CANNER.add(new DualRecipe(Items.LAPIS_LAZULI, 2, Ic2Items.WATER_CELL, 1, Ic2Items.COOLANT_CELL_10K, 1, null, 0));
+		CANNER.add(new DualRecipe(Ic2Items.LAVA_CELL, 1, Items.BLAZE_POWDER, 2, Ic2Items.BLAZING_LAVA_CELL, 1, null, 0));
+		CANNER.add(new DualRecipe(Ic2Items.URANIUM_DUST, 1, Ic2Items.EMPTY_CELL, 1, Ic2Items.URANIUM_CELL, 1, null, 0));
 
 		// ================= ORE WASHER (Ore + Water Cell -> 3x Dust + Empty Cell!) =================
 		ORE_WASHER.add(new DualRecipe(Items.IRON_ORE, 1, Ic2Items.WATER_CELL, 1, Ic2Items.IRON_DUST, 3, Ic2Items.EMPTY_CELL, 1));
@@ -231,12 +248,15 @@ public final class Ic2Recipes {
 		ORE_WASHER.add(new DualRecipe(ModItems.SILVER_ORE, 1, Ic2Items.WATER_CELL, 1, ModItems.SILVER_DUST, 3, Ic2Items.EMPTY_CELL, 1));
 		ORE_WASHER.add(new DualRecipe(ModItems.RAW_SILVER, 1, Ic2Items.WATER_CELL, 1, ModItems.SILVER_DUST, 3, Ic2Items.EMPTY_CELL, 1));
 		ORE_WASHER.add(new DualRecipe(Ic2Items.URANIUM_ORE, 1, Ic2Items.WATER_CELL, 1, Ic2Items.RAW_URANIUM, 3, Ic2Items.EMPTY_CELL, 1));
+		ORE_WASHER.add(new DualRecipe(Ic2Items.NETHER_ALUMINIUM_ORE, 1, Ic2Items.WATER_CELL, 1, Ic2Items.ALUMINIUM_DUST, 3, Ic2Items.EMPTY_CELL, 1));
+		ORE_WASHER.add(new DualRecipe(Ic2Items.RAW_ALUMINIUM, 1, Ic2Items.WATER_CELL, 1, Ic2Items.ALUMINIUM_DUST, 3, Ic2Items.EMPTY_CELL, 1));
 
 		// ================= REFINERY (Fuel & Rare Earth Refining) =================
 		REFINERY.add(new DualRecipe(Ic2Items.COALFUEL_CELL, 1, Ic2Items.WATER_CELL, 1, Ic2Items.FUEL_CELL, 2, null, 0));
 		REFINERY.add(new DualRecipe(Ic2Items.WOODGAS_CELL, 1, Ic2Items.EMPTY_CELL, 1, Ic2Items.FUEL_CELL, 1, Ic2Items.EMPTY_CELL, 1));
 		REFINERY.add(new DualRecipe(Ic2Items.BIO_FUEL_CELL, 1, Ic2Items.WATER_CELL, 1, Ic2Items.FUEL_CELL, 2, null, 0));
 		REFINERY.add(new DualRecipe(Ic2Items.RARE_EARTH_CHUNK, 2, Ic2Items.WATER_CELL, 1, Ic2Items.RAW_URANIUM, 1, ModItems.SILVER_DUST, 2));
+		REFINERY.add(new DualRecipe(Ic2Items.RARE_EARTH_CHUNK, 1, Ic2Items.COALFUEL_CELL, 1, Ic2Items.RAW_ALUMINIUM, 2, Ic2Items.SLAG, 1));
 
 		// ================= WOOD GASIFICATOR (Log + Empty Cell -> 2x Charcoal + Wood Gas Cell!) =================
 		for (Item log : new Item[]{

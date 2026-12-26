@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "CMC",
+    "CCC"
+  ],
+  "key": {
+    "C": "minecraft:chest",
+    "M": "ir:machine_block"
+  },
+  "result": {
+    "id": "ir:storage_expansion",
+    "count": 1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:luminator",
+    "minecraft:lever"
+  ],
+  "result": {
+    "id": "ir:adjustable_luminator",
+    "count": 1
+  }
+}

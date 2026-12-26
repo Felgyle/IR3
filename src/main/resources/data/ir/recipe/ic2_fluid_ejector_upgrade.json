@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "PEP",
+    " P "
+  ],
+  "key": {
+    "P": "ir:small_pipe",
+    "E": "ir:ejector_upgrade"
+  },
+  "result": {
+    "id": "ir:fluid_ejector_upgrade",
+    "count": 1
+  }
+}

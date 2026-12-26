@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "AAA",
+    "AAA"
+  ],
+  "key": {
+    "A": "ir:aluminium_ingot"
+  },
+  "result": {
+    "id": "ir:aluminium_block",
+    "count": 1
+  }
+}

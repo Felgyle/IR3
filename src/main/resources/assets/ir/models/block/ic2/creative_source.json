@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ir:block/ic2/creative_source_south",
+    "up": "ir:block/ic2/creative_source_up",
+    "down": "ir:block/ic2/creative_source_down",
+    "north": "ir:block/ic2/creative_source_south",
+    "south": "ir:block/ic2/creative_source_north",
+    "east": "ir:block/ic2/creative_source_west",
+    "west": "ir:block/ic2/creative_source_east"
+  }
+}

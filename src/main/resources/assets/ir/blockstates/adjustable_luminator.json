@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "ir:block/ic2/adjustable_luminator"
+    },
+    "active=true": {
+      "model": "ir:block/ic2/adjustable_luminator_active"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:reinforced_stone",
+    "ir:reinforced_stone",
+    "ir:reinforced_stone",
+    "ir:reinforced_stone"
+  ],
+  "result": {
+    "id": "ir:reinforced_brick",
+    "count": 4
+  }
+}

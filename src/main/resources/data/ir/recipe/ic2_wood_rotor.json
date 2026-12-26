@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " M ",
+    "MIM",
+    " M "
+  ],
+  "key": {
+    "M": "minecraft:oak_planks",
+    "I": "ir:refined_iron_ingot"
+  },
+  "result": {
+    "id": "ir:wood_rotor",
+    "count": 1
+  }
+}

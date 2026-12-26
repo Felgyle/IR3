@@ -1,0 +1,41 @@
+{
+  "textures": {
+    "top": "ir:block/ic2/advanced_comparator_off",
+    "side": "ir:block/ic2/machine_block_north",
+    "particle": "ir:block/ic2/advanced_comparator_off"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        3,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#top"
+        },
+        "down": {
+          "texture": "#side"
+        },
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        }
+      }
+    }
+  ]
+}

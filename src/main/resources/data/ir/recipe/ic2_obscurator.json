@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "ACA",
+    " B "
+  ],
+  "key": {
+    "G": "minecraft:glass",
+    "A": "ir:advanced_circuit",
+    "C": "ir:painter",
+    "B": "ir:energy_crystal"
+  },
+  "result": {
+    "id": "ir:obscurator",
+    "count": 1
+  }
+}

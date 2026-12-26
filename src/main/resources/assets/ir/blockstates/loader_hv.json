@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "ir:block/ic2/loader_hv"
+    },
+    "facing=east": {
+      "model": "ir:block/ic2/loader_hv",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "ir:block/ic2/loader_hv",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "ir:block/ic2/loader_hv",
+      "y": 270
+    }
+  }
+}

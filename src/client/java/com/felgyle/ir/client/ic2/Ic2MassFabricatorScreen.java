@@ -26,7 +26,9 @@ public class Ic2MassFabricatorScreen extends AbstractContainerScreen<Ic2MassFabr
 		int yo = this.topPos;
 		graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, xo, yo, 0.0F, 0.0F, 176, 166, 256, 256);
 
-		// Draw purple UU-Matter fill bar inside progress strip
+		// Draw recessed progress bar frame + purple UU-Matter fill bar
+		graphics.fill(xo + 13, yo + 43, xo + 65, yo + 51, 0xFF373737);
+		graphics.fill(xo + 14, yo + 44, xo + 64, yo + 50, 0xFF1F1F1F);
 		int permille = this.menu.getProgressPermille();
 		if (permille > 0) {
 			int w = Math.max(1, (permille * 50) / 1000);

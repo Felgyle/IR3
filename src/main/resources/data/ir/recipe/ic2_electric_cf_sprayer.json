@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "ICI",
+    " B "
+  ],
+  "key": {
+    "S": "ir:cf_sprayer",
+    "I": "ir:refined_iron_ingot",
+    "C": "ir:electronic_circuit",
+    "B": "ir:re_battery"
+  },
+  "result": {
+    "id": "ir:electric_cf_sprayer",
+    "count": 1
+  }
+}

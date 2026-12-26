@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ir:block/ic2/monitor_front_on",
+    "up": "ir:block/ic2/monitor_up",
+    "down": "ir:block/ic2/monitor_down",
+    "north": "ir:block/ic2/monitor_front_on",
+    "south": "ir:block/ic2/monitor_north",
+    "east": "ir:block/ic2/monitor_west",
+    "west": "ir:block/ic2/monitor_east"
+  }
+}

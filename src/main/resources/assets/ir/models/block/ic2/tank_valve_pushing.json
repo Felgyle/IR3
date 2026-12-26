@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ir:block/ic2/tank_valve_pushing_south",
+    "up": "ir:block/ic2/tank_valve_pushing_up",
+    "down": "ir:block/ic2/tank_valve_pushing_down",
+    "north": "ir:block/ic2/tank_valve_pushing_south",
+    "south": "ir:block/ic2/tank_valve_pushing_north",
+    "east": "ir:block/ic2/tank_valve_pushing_west",
+    "west": "ir:block/ic2/tank_valve_pushing_east"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " E ",
+    "EAE",
+    " E "
+  ],
+  "key": {
+    "E": "ir:advanced_heat_exchanger",
+    "A": "ir:advanced_alloy"
+  },
+  "result": {
+    "id": "ir:heat_exchanger_big",
+    "count": 1
+  }
+}

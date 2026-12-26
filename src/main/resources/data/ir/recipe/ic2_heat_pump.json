@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CPC",
+    "VEV",
+    "CPC"
+  ],
+  "key": {
+    "C": "ir:copper_cable",
+    "P": "minecraft:piston",
+    "V": "ir:heat_vent",
+    "E": "ir:electronic_circuit"
+  },
+  "result": {
+    "id": "ir:heat_pump",
+    "count": 1
+  }
+}

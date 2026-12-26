@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:uranium_rod_isotopic",
+    "ir:slag"
+  ],
+  "result": {
+    "id": "ir:uranium_rod_near_depleted",
+    "count": 1
+  }
+}

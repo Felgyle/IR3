@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:reactor_plating",
+    "minecraft:copper_block"
+  ],
+  "result": {
+    "id": "ir:heat_capacity_plating",
+    "count": 1
+  }
+}

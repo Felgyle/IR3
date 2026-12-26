@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "T",
+    "B"
+  ],
+  "key": {
+    "T": "ir:treetap",
+    "B": "minecraft:bucket"
+  },
+  "result": {
+    "id": "ir:treetap_and_bucket",
+    "count": 1
+  }
+}

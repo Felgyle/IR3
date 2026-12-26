@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ir:block/ic2/pressure_alloy_furnace_inactive_south",
+    "up": "ir:block/ic2/pressure_alloy_furnace_inactive_up",
+    "down": "ir:block/ic2/pressure_alloy_furnace_inactive_down",
+    "north": "ir:block/ic2/pressure_alloy_furnace_inactive_south",
+    "south": "ir:block/ic2/pressure_alloy_furnace_inactive_north",
+    "east": "ir:block/ic2/pressure_alloy_furnace_inactive_west",
+    "west": "ir:block/ic2/pressure_alloy_furnace_inactive_east"
+  }
+}

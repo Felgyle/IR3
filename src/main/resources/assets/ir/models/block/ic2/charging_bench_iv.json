@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ir:block/ic2/charging_bench_iv_south",
+    "up": "ir:block/ic2/charging_bench_iv_up",
+    "down": "ir:block/ic2/charging_bench_iv_down",
+    "north": "ir:block/ic2/charging_bench_iv_south",
+    "south": "ir:block/ic2/charging_bench_iv_north",
+    "east": "ir:block/ic2/charging_bench_iv_west",
+    "west": "ir:block/ic2/charging_bench_iv_east"
+  }
+}

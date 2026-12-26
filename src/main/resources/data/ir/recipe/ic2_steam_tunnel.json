@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "BTB",
+    "CMC"
+  ],
+  "key": {
+    "A": "ir:advanced_alloy",
+    "B": "ir:steam_cell",
+    "T": "ir:steam_turbine",
+    "C": "ir:advanced_circuit",
+    "M": "ir:advanced_machine_block"
+  },
+  "result": {
+    "id": "ir:steam_tunnel",
+    "count": 1
+  }
+}

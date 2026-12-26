@@ -31,42 +31,34 @@ public class Ic2GeneratorScreen extends AbstractContainerScreen<Ic2GeneratorMenu
 		int maxEu = this.menu.getMaxEu();
 		int prod = this.menu.getProduction();
 
-		switch (type) {
-			case GENERATOR -> {
-				int burn = this.menu.getBurnTicks();
-				if (burn > 0) {
-					int maxBurn = this.menu.getMaxBurnTicks();
-					int h = Math.max(1, (burn * 14) / maxBurn);
-					graphics.blit(RenderPipelines.GUI_TEXTURED, tex, xo + 66, yo + 36 + (14 - h), 176.0F, (float) (14 - h), 14, h, 256, 256);
-				}
-				if (stored > 0) {
-					int w = Math.max(1, (stored * 24) / maxEu);
-					graphics.blit(RenderPipelines.GUI_TEXTURED, tex, xo + 94, yo + 35, 176.0F, 14.0F, w, 17, 256, 256);
-				}
+		if (type.isSolar()) {
+			if (prod > 0) {
+				graphics.blit(RenderPipelines.GUI_TEXTURED, tex, xo + 81, yo + 45, 176.0F, 0.0F, 14, 14, 256, 256);
 			}
-			case GEOTHERMAL -> {
-				int lava = this.menu.getLavaMb();
-				if (lava > 0) {
-					int h = Math.max(1, (lava * 14) / Ic2GeneratorBlockEntity.MAX_LAVA_MB);
-					graphics.blit(RenderPipelines.GUI_TEXTURED, tex, xo + 66, yo + 36 + (14 - h), 176.0F, (float) (14 - h), 14, h, 256, 256);
-				}
-				if (stored > 0) {
-					int w = Math.max(1, (stored * 24) / maxEu);
-					graphics.blit(RenderPipelines.GUI_TEXTURED, tex, xo + 94, yo + 35, 176.0F, 14.0F, w, 17, 256, 256);
-				}
+		} else if (type.isWaterLike()) {
+			if (prod > 0 || this.menu.getBurnTicks() > 0) {
+				graphics.blit(RenderPipelines.GUI_TEXTURED, tex, xo + 81, yo + 36, 176.0F, 0.0F, 14, 14, 256, 256);
 			}
-			case SOLAR, LV_SOLAR, MV_SOLAR, HV_SOLAR -> {
-				if (prod > 0) {
-					graphics.blit(RenderPipelines.GUI_TEXTURED, tex, xo + 81, yo + 45, 176.0F, 0.0F, 14, 14, 256, 256);
-				}
+		} else if (type.isGeothermalLike()) {
+			int lava = this.menu.getLavaMb();
+			if (lava > 0) {
+				int h = Math.max(1, (lava * 14) / Ic2GeneratorBlockEntity.MAX_LAVA_MB);
+				graphics.blit(RenderPipelines.GUI_TEXTURED, tex, xo + 66, yo + 36 + (14 - h), 176.0F, (float) (14 - h), 14, h, 256, 256);
 			}
-			case WATER_MILL -> {
-				if (prod > 0 || this.menu.getBurnTicks() > 0) {
-					graphics.blit(RenderPipelines.GUI_TEXTURED, tex, xo + 81, yo + 36, 176.0F, 0.0F, 14, 14, 256, 256);
-				}
+			if (stored > 0) {
+				int w = Math.max(1, Math.min(24, (stored * 24) / maxEu));
+				graphics.blit(RenderPipelines.GUI_TEXTURED, tex, xo + 94, yo + 35, 176.0F, 14.0F, w, 17, 256, 256);
 			}
-			case WIND_MILL -> {
-				// Drawn in labels below
+		} else if (type != GeneratorType.WIND_MILL && type != GeneratorType.WIND_TURBINE) {
+			int burn = this.menu.getBurnTicks();
+			if (burn > 0) {
+				int maxBurn = this.menu.getMaxBurnTicks();
+				int h = Math.max(1, (burn * 14) / maxBurn);
+				graphics.blit(RenderPipelines.GUI_TEXTURED, tex, xo + 66, yo + 36 + (14 - h), 176.0F, (float) (14 - h), 14, h, 256, 256);
+			}
+			if (stored > 0) {
+				int w = Math.max(1, Math.min(24, (stored * 24) / maxEu));
+				graphics.blit(RenderPipelines.GUI_TEXTURED, tex, xo + 94, yo + 35, 176.0F, 14.0F, w, 17, 256, 256);
 			}
 		}
 	}
@@ -78,10 +70,10 @@ public class Ic2GeneratorScreen extends AbstractContainerScreen<Ic2GeneratorMenu
 		int stored = this.menu.getStoredEu();
 		int maxEu = this.menu.getMaxEu();
 		GeneratorType type = this.menu.getGeneratorType();
-		if (type == GeneratorType.WIND_MILL || type.isSolar()) {
+		if (type == GeneratorType.WIND_MILL || type == GeneratorType.WIND_TURBINE || type.isSolar()) {
 			String line = String.format("+%d EU/t  (%,d / %,d)", prod, stored, maxEu);
 			int w = this.font.width(line);
-			graphics.text(this.font, line, (this.imageWidth - w) / 2, 66, 0xFF404040, false);
+			graphics.text(this.font, line, (this.imageWidth - w) / 2, 62, 0xFF404040, false);
 		}
 	}
 

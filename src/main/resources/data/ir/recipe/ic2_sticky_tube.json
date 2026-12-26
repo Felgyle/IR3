@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:transport_tube",
+    "ir:rubber_resin"
+  ],
+  "result": {
+    "id": "ir:sticky_tube",
+    "count": 1
+  }
+}

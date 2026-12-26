@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "GAG",
+    "GGG"
+  ],
+  "key": {
+    "G": "minecraft:glass",
+    "A": "ir:advanced_alloy"
+  },
+  "result": {
+    "id": "ir:reinforced_clear_glass",
+    "count": 8
+  }
+}

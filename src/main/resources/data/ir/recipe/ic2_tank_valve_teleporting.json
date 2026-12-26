@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:tank_valve",
+    "minecraft:ender_pearl"
+  ],
+  "result": {
+    "id": "ir:tank_valve_teleporting",
+    "count": 1
+  }
+}

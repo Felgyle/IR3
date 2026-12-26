@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " W ",
+    "CSC",
+    " B "
+  ],
+  "key": {
+    "W": "ir:water_cell",
+    "C": "ir:electronic_circuit",
+    "S": "ir:od_scanner",
+    "B": "ir:re_battery"
+  },
+  "result": {
+    "id": "ir:fluid_scanner",
+    "count": 1
+  }
+}

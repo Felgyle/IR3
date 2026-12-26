@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "CEC",
+    "CCC"
+  ],
+  "key": {
+    "C": "ir:insulated_copper_cable",
+    "E": "ir:energy_crystal"
+  },
+  "result": {
+    "id": "ir:mv_battery_upgrade",
+    "count": 1
+  }
+}

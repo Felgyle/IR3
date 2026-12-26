@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": "ir:uranium_dust",
+  "result": {
+    "id": "ir:uranium_ingot"
+  },
+  "experience": 1.0,
+  "cookingtime": 200
+}

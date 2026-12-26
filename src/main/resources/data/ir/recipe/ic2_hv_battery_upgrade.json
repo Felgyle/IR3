@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "GLG",
+    "GGG"
+  ],
+  "key": {
+    "G": "ir:insulated_gold_cable",
+    "L": "ir:lapotron_crystal"
+  },
+  "result": {
+    "id": "ir:hv_battery_upgrade",
+    "count": 1
+  }
+}

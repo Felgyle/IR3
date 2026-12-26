@@ -1,0 +1,13 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 20
+  },
+  "gives": {
+    "id": "ir:super_conductor_cable",
+    "count": 4
+  },
+  "max_uses": 12,
+  "reputation_discount": 0.05,
+  "xp": 25
+}

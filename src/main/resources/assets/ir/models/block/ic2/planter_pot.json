@@ -1,0 +1,45 @@
+{
+  "textures": {
+    "particle": "ir:block/ic2/planter_pot_north",
+    "up": "ir:block/ic2/planter_pot_up",
+    "down": "ir:block/ic2/planter_pot_down",
+    "north": "ir:block/ic2/planter_pot_north",
+    "south": "ir:block/ic2/planter_pot_south",
+    "east": "ir:block/ic2/planter_pot_east",
+    "west": "ir:block/ic2/planter_pot_west"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        15,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#north"
+        },
+        "south": {
+          "texture": "#south"
+        },
+        "east": {
+          "texture": "#east"
+        },
+        "west": {
+          "texture": "#west"
+        },
+        "up": {
+          "texture": "#up"
+        },
+        "down": {
+          "texture": "#down"
+        }
+      }
+    }
+  ]
+}

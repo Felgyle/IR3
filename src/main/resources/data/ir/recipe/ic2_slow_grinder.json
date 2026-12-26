@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "SMS",
+    "RCR"
+  ],
+  "key": {
+    "S": "minecraft:cobblestone",
+    "M": "ir:macerator",
+    "R": "minecraft:redstone",
+    "C": "ir:electronic_circuit"
+  },
+  "result": {
+    "id": "ir:slow_grinder",
+    "count": 1
+  }
+}

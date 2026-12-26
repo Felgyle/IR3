@@ -1,0 +1,5 @@
+{
+  "amount": 2,
+  "random_sequence": "ir:trade_set/crop_farmer/level_5",
+  "trades": "#ir:crop_farmer/level_5"
+}

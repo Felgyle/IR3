@@ -1,0 +1,13 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 32
+  },
+  "gives": {
+    "id": "ir:iridium_ore",
+    "count": 1
+  },
+  "max_uses": 12,
+  "reputation_discount": 0.05,
+  "xp": 25
+}

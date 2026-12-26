@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "IPI",
+    "CMC"
+  ],
+  "key": {
+    "I": "ir:isu",
+    "P": "ir:iridium_plate",
+    "C": "ir:advanced_circuit",
+    "M": "ir:battery_station_ev"
+  },
+  "result": {
+    "id": "ir:battery_station_iv",
+    "count": 1
+  }
+}

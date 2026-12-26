@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:electronic_circuit",
+    "minecraft:paper",
+    "minecraft:redstone"
+  ],
+  "result": {
+    "id": "ir:lag_card",
+    "count": 1
+  }
+}

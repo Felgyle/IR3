@@ -2,6 +2,7 @@ package com.felgyle.ir.ic2.armor;
 
 import com.felgyle.ir.ic2.Ic2Items;
 import com.felgyle.ir.ic2.Ic2Sounds;
+import com.felgyle.ir.ic2.effect.Ic2MobEffects;
 import com.felgyle.ir.ic2.energy.EuItemHelper;
 import com.felgyle.ir.ic2.energy.IElectricItem;
 import com.felgyle.ir.ic2.item.BatteryItem;
@@ -87,6 +88,24 @@ public final class Ic2ArmorHandler {
 			&& entity.getItemBySlot(EquipmentSlot.FEET).is(Ic2Items.RUBBER_BOOTS);
 	}
 
+	private static boolean isRadioactiveItem(final ItemStack stack) {
+		return !stack.isEmpty() && (
+			stack.is(Ic2Items.RAW_URANIUM)
+			|| stack.is(Ic2Items.URANIUM_INGOT)
+			|| stack.is(Ic2Items.URANIUM_CELL)
+			|| stack.is(Ic2Items.DUAL_URANIUM_CELL)
+			|| stack.is(Ic2Items.QUAD_URANIUM_CELL)
+			|| stack.is(Ic2Items.URANIUM_ROD_NETHER_STAR)
+			|| stack.is(Ic2Items.QUAD_URANIUM_ROD_NETHER_STAR)
+			|| stack.is(Ic2Items.URANIUM_ROD_ISOTOPIC)
+			|| stack.is(Ic2Items.URANIUM_ROD_RE_ENRICHED)
+			|| stack.is(Ic2Items.DUAL_URANIUM_ROD_REDSTONE)
+			|| stack.is(Ic2Items.URANIUM_DUST)
+			|| stack.is(Ic2Items.ENRICHED_URANIUM_INGOT)
+			|| stack.is(Ic2Items.NUCLEAR_WASTE)
+		);
+	}
+
 	public static boolean isCableInsulated(final LivingEntity entity) {
 		if (entity.getItemBySlot(EquipmentSlot.FEET).is(Ic2Items.RUBBER_BOOTS) || hasFullHazmat(entity)) {
 			return true;
@@ -112,6 +131,16 @@ public final class Ic2ArmorHandler {
 		ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
 		ItemStack legs = player.getItemBySlot(EquipmentSlot.LEGS);
 		ItemStack feet = player.getItemBySlot(EquipmentSlot.FEET);
+
+		// 0. Authentic IC2 Radiation exposure when carrying unshielded Uranium without full Hazmat Suit
+		if (!creative && level.getGameTime() % 80 == 0 && !hasFullHazmat(player)) {
+			ItemStack main = player.getMainHandItem();
+			ItemStack off = player.getOffhandItem();
+			boolean radioactive = isRadioactiveItem(main) || isRadioactiveItem(off);
+			if (radioactive) {
+				player.addEffect(new MobEffectInstance(Ic2MobEffects.RADIATION, 120, 0, false, true, true));
+			}
+		}
 
 		// 1. Solar Helmet / Advanced Solar Helmet sunlight EU charging
 		if (head.is(Ic2Items.SOLAR_HELMET) || head.is(Ic2Items.ADVANCED_SOLAR_HELMET)) {

@@ -31,14 +31,18 @@ import com.felgyle.ir.ic2.crop.Ic2BarrelBlock;
 import com.felgyle.ir.ic2.crop.Ic2CropBlock;
 import com.felgyle.ir.ic2.energy.EuTier;
 import com.felgyle.ir.ic2.energy2.Ic2BatteryStationBlock;
+import com.felgyle.ir.ic2.energy2.Ic2CartEnergyStationBlock;
 import com.felgyle.ir.ic2.energy2.Ic2ChargePadBlock;
 import com.felgyle.ir.ic2.energy2.Ic2ChargingBenchBlock;
 import com.felgyle.ir.ic2.energy2.Ic2EnergyOMatBlock;
 import com.felgyle.ir.ic2.energy2.Ic2FluidOMatBlock;
+import com.felgyle.ir.ic2.energy2.Ic2FluxGeneratorBlock;
 import com.felgyle.ir.ic2.energy2.Ic2FusionReactorBlock;
+import com.felgyle.ir.ic2.energy2.Ic2MultiblockTankBlock;
 import com.felgyle.ir.ic2.energy2.Ic2PersonalTankBlock;
 import com.felgyle.ir.ic2.energy2.Ic2PlasmafierBlock;
 import com.felgyle.ir.ic2.energy2.Ic2ReactorPlannerBlock;
+import com.felgyle.ir.ic2.energy2.Ic2RedirectorBlock;
 import com.felgyle.ir.ic2.energy2.Ic2SteamReactorBlock;
 import com.felgyle.ir.ic2.energy2.Ic2SteamTurbineBlock;
 import com.felgyle.ir.ic2.energy2.Ic2TeleporterHubBlock;
@@ -59,8 +63,10 @@ import com.felgyle.ir.ic2.transport.Ic2TransportTubeBlock;
 import com.felgyle.ir.ic2.transport.PipeType;
 import com.felgyle.ir.ic2.transport.TubeType;
 import com.felgyle.ir.ic2.util.Ic2IndustrialWorktableBlock;
+import com.felgyle.ir.ic2.util.Ic2MonitorBlock;
 import com.felgyle.ir.ic2.util.Ic2PixelFoamBlock;
 import com.felgyle.ir.ic2.util.Ic2PlayerDetectorBlock;
+import com.felgyle.ir.ic2.util.Ic2SpecialtyExtraBlocks;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.function.Function;
@@ -97,10 +103,23 @@ public final class Ic2Blocks {
 	public static final Block SPLITTER_CABLE = registerCable(CableType.SPLITTER);
 	public static final Block SUPER_CONDUCTOR_CABLE = registerCable(CableType.SUPER_CONDUCTOR);
 	public static final Block PLASMA_CABLE = registerCable(CableType.PLASMA_CABLE);
+	// Stage 11 Extra Cables (10)
+	public static final Block BRONZE_CABLE = registerCable(CableType.BRONZE_UNINSULATED);
+	public static final Block INSULATED_BRONZE_CABLE = registerCable(CableType.BRONZE_INSULATED_1X);
+	public static final Block DOUBLE_INSULATED_BRONZE_CABLE = registerCable(CableType.BRONZE_INSULATED_2X);
+	public static final Block IRON_CABLE = registerCable(CableType.IRON_UNINSULATED);
+	public static final Block INSULATED_IRON_CABLE = registerCable(CableType.IRON_INSULATED_1X);
+	public static final Block DOUBLE_INSULATED_IRON_CABLE = registerCable(CableType.IRON_INSULATED_2X);
+	public static final Block QUAD_INSULATED_IRON_CABLE = registerCable(CableType.IRON_INSULATED_4X);
+	public static final Block ALUMINIUM_CABLE = registerCable(CableType.ALUMINIUM_UNINSULATED);
+	public static final Block INSULATED_ALUMINIUM_CABLE = registerCable(CableType.ALUMINIUM_INSULATED_1X);
+	public static final Block COMPARING_CABLE = registerCable(CableType.COMPARING);
 
-	// ================= CASINGS (3) =================
+	// ================= CASINGS (5) =================
 	public static final Block MACHINE_BLOCK = register("machine_block", Block::new, machineProps());
+	public static final Block MACHINE_BLOCK_PLATED = register("machine_block_plated", Block::new, machineProps());
 	public static final Block ADVANCED_MACHINE_BLOCK = register("advanced_machine_block", Block::new, advancedMachineProps());
+	public static final Block STABILIZED_MACHINE_BLOCK = register("stabilized_machine_block", Block::new, advancedMachineProps());
 	public static final Block COLOSSAL_BASE = register("colossal_base", Block::new, advancedMachineProps());
 
 	// ================= GENERATORS (17) =================
@@ -122,6 +141,14 @@ public final class Ic2Blocks {
 	public static final Block SLAG_GENERATOR = registerGenerator(GeneratorType.SLAG_GENERATOR);
 	public static final Block LIQUID_FUEL_GENERATOR = registerGenerator(GeneratorType.LIQUID_FUEL_GENERATOR);
 	public static final Block WIND_TURBINE = registerGenerator(GeneratorType.WIND_TURBINE);
+	// Stage 11 Compressed Solar Panels, Solar Turbine & Multiblock Power
+	public static final Block SOLAR_PANEL_COMPRESSED = registerGenerator(GeneratorType.SOLAR_COMPRESSED);
+	public static final Block LV_SOLAR_PANEL_COMPRESSED = registerGenerator(GeneratorType.LV_SOLAR_COMPRESSED);
+	public static final Block MV_SOLAR_PANEL_COMPRESSED = registerGenerator(GeneratorType.MV_SOLAR_COMPRESSED);
+	public static final Block HV_SOLAR_PANEL_COMPRESSED = registerGenerator(GeneratorType.HV_SOLAR_COMPRESSED);
+	public static final Block SOLAR_TURBINE = registerGenerator(GeneratorType.SOLAR_TURBINE);
+	public static final Block FUEL_BOILER = registerGenerator(GeneratorType.FUEL_BOILER);
+	public static final Block STEAM_TUNNEL = registerGenerator(GeneratorType.STEAM_TUNNEL);
 
 	// ================= ENERGY STORAGES (9) =================
 	public static final Block BATBOX = registerStorage(StorageType.BATBOX);
@@ -170,6 +197,15 @@ public final class Ic2Blocks {
 	public static final Block COLOSSAL_COMPRESSOR = registerMachine(Ic2MachineType.COLOSSAL_COMPRESSOR);
 	public static final Block COLOSSAL_EXTRACTOR = registerMachine(Ic2MachineType.COLOSSAL_EXTRACTOR);
 	public static final Block COLOSSAL_RECYCLER = registerMachine(Ic2MachineType.COLOSSAL_RECYCLER);
+	// Stage 10-11 Stone, Induction & Pressure Machines
+	public static final Block STONE_MACERATOR = registerMachine(Ic2MachineType.STONE_MACERATOR);
+	public static final Block STONE_CANNER = registerMachine(Ic2MachineType.STONE_CANNER);
+	public static final Block STONE_WOOD_GASIFICATOR = registerMachine(Ic2MachineType.STONE_WOOD_GASIFICATOR);
+	public static final Block INDUCTION_BLAST_FURNACE = registerMachine(Ic2MachineType.INDUCTION_BLAST_FURNACE);
+	public static final Block INDUCTION_SMOKER = registerMachine(Ic2MachineType.INDUCTION_SMOKER);
+	public static final Block CENTRIFUGAL_RARE_EARTH_EXTRACTOR = registerMachine(Ic2MachineType.CENTRIFUGAL_RARE_EARTH_EXTRACTOR);
+	public static final Block SLOW_GRINDER = registerMachine(Ic2MachineType.SLOW_GRINDER);
+	public static final Block PRESSURE_ALLOY_FURNACE = registerMachine(Ic2MachineType.PRESSURE_ALLOY_FURNACE);
 
 	// ================= STAGE 3: URANIUM, REINFORCED, FOAM, EXPLOSIVES, REACTOR & ADVANCED MACHINES =================
 	public static final Block URANIUM_ORE = register("uranium_ore", Block::new,
@@ -312,6 +348,13 @@ public final class Ic2Blocks {
 	public static final Block LIMITER_TUBE = registerTube(TubeType.LIMITER);
 	public static final Block REDSTONE_TUBE = registerTube(TubeType.REDSTONE);
 	public static final Block SPEED_TUBE = registerTube(TubeType.SPEED);
+	public static final Block HOVER_TUBE = registerTube(TubeType.HOVER);
+	public static final Block SWITCH_TUBE = registerTube(TubeType.SWITCH);
+	public static final Block DROPPING_TUBE = registerTube(TubeType.DROPPING);
+	public static final Block DYEING_TUBE = registerTube(TubeType.DYEING);
+	public static final Block COLOR_FILTER_TUBE = registerTube(TubeType.COLOR_FILTER);
+	public static final Block FLUID_TUBE = registerTube(TubeType.FLUID);
+	public static final Block STICKY_TUBE = registerTube(TubeType.STICKY);
 
 	public static final Block SMALL_PIPE = registerPipe(PipeType.SMALL);
 	public static final Block CAPACITY_PIPE = registerPipe(PipeType.CAPACITY);
@@ -330,6 +373,87 @@ public final class Ic2Blocks {
 	public static final Block PIXEL_FOAM = register("pixel_foam", Ic2PixelFoamBlock::new,
 		BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).requiresCorrectToolForDrops().strength(3.0F, 12.0F).sound(SoundType.STONE));
 
+	// ================= STAGES 9-12: COMPLETE IC2 CLASSIC PARITY BLOCKS =================
+	public static final Block NETHER_ALUMINIUM_ORE = register("nether_aluminium_ore", Block::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.NETHER).requiresCorrectToolForDrops().strength(3.0F, 4.0F).sound(SoundType.NETHER_ORE));
+	public static final Block ALUMINIUM_BLOCK = register("aluminium_block", Block::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(4.0F, 6.0F).sound(SoundType.METAL));
+	public static final Block RAW_ALUMINIUM_BLOCK = register("raw_aluminium_block", Block::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(4.0F, 6.0F).sound(SoundType.STONE));
+	public static final Block REFINED_IRON_BLOCK = register("refined_iron_block", Block::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(5.0F, 10.0F).sound(SoundType.METAL));
+	public static final Block CHARCOAL_BLOCK = register("charcoal_block", Block::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).requiresCorrectToolForDrops().strength(4.0F, 6.0F).sound(SoundType.STONE));
+	public static final Block IRIDIUM_STONE = register("iridium_stone", Block::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).requiresCorrectToolForDrops().strength(50.0F, 600.0F).sound(SoundType.STONE));
+	public static final Block REINFORCED_BRICK = register("reinforced_brick", Block::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(40.0F, 150.0F).sound(SoundType.STONE));
+	public static final Block REINFORCED_CRACKED_STONE = register("reinforced_cracked_stone", Block::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(35.0F, 120.0F).sound(SoundType.STONE));
+	public static final Block REINFORCED_CLEAR_GLASS = register("reinforced_clear_glass", TransparentBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.NONE).requiresCorrectToolForDrops().strength(25.0F, 150.0F).sound(SoundType.GLASS).noOcclusion());
+	public static final Block STEAM_REACTOR_CHAMBER = register("steam_reactor_chamber", Ic2ReactorChamberBlock::new, advancedMachineProps());
+
+	// Cart Energy Loaders & Unloaders (8)
+	public static final Block LOADER_LV = register("loader_lv", p -> new Ic2CartEnergyStationBlock(EuTier.LV, false, p), machineProps());
+	public static final Block LOADER_MV = register("loader_mv", p -> new Ic2CartEnergyStationBlock(EuTier.MV, false, p), machineProps());
+	public static final Block LOADER_HV = register("loader_hv", p -> new Ic2CartEnergyStationBlock(EuTier.HV, false, p), advancedMachineProps());
+	public static final Block LOADER_EV = register("loader_ev", p -> new Ic2CartEnergyStationBlock(EuTier.EV, false, p), advancedMachineProps());
+	public static final Block UNLOADER_LV = register("unloader_lv", p -> new Ic2CartEnergyStationBlock(EuTier.LV, true, p), machineProps());
+	public static final Block UNLOADER_MV = register("unloader_mv", p -> new Ic2CartEnergyStationBlock(EuTier.MV, true, p), machineProps());
+	public static final Block UNLOADER_HV = register("unloader_hv", p -> new Ic2CartEnergyStationBlock(EuTier.HV, true, p), advancedMachineProps());
+	public static final Block UNLOADER_EV = register("unloader_ev", p -> new Ic2CartEnergyStationBlock(EuTier.EV, true, p), advancedMachineProps());
+
+	// Flux Generators, Redirectors, Monitor, IV Charging/Battery, Creative Source
+	public static final Block FLUX_GENERATOR_LV = register("flux_generator_lv", p -> new Ic2FluxGeneratorBlock(EuTier.LV, p), machineProps());
+	public static final Block FLUX_GENERATOR_MV = register("flux_generator_mv", p -> new Ic2FluxGeneratorBlock(EuTier.MV, p), machineProps());
+	public static final Block FLUX_GENERATOR_HV = register("flux_generator_hv", p -> new Ic2FluxGeneratorBlock(EuTier.HV, p), advancedMachineProps());
+	public static final Block REDIRECTOR_MASTER = register("redirector_master", p -> new Ic2RedirectorBlock(true, p), advancedMachineProps());
+	public static final Block REDIRECTOR_SLAVE = register("redirector_slave", p -> new Ic2RedirectorBlock(false, p), advancedMachineProps());
+	public static final Block MONITOR = register("monitor", Ic2MonitorBlock::new,
+		machineProps().lightLevel(st -> st.getValue(Ic2MonitorBlock.ACTIVE) ? 9 : 0));
+	public static final Block CHARGING_BENCH_IV = register("charging_bench_iv", p -> new Ic2ChargingBenchBlock(EuTier.IV, 200_000_000, p), advancedMachineProps());
+	public static final Block BATTERY_STATION_IV = register("battery_station_iv", p -> new Ic2BatteryStationBlock(EuTier.IV, 200_000_000, p), advancedMachineProps());
+	public static final Block CREATIVE_SOURCE = register("creative_source", Ic2SpecialtyExtraBlocks.CreativeSourceBlock::new,
+		advancedMachineProps().strength(-1.0F, 3600000.0F).lightLevel(st -> 12));
+
+	// Multiblock Industrial Tank & Valves (4)
+	public static final Block TANK_WALL = register("tank_wall", TransparentBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(4.0F, 10.0F).sound(SoundType.GLASS).noOcclusion());
+	public static final Block TANK_VALVE = register("tank_valve", p -> new Ic2MultiblockTankBlock(Ic2MultiblockTankBlock.ValveKind.NORMAL, p), machineProps());
+	public static final Block TANK_VALVE_PUSHING = register("tank_valve_pushing", p -> new Ic2MultiblockTankBlock(Ic2MultiblockTankBlock.ValveKind.PUSHING, p), machineProps());
+	public static final Block TANK_VALVE_TELEPORTING = register("tank_valve_teleporting", p -> new Ic2MultiblockTankBlock(Ic2MultiblockTankBlock.ValveKind.TELEPORTING, p), advancedMachineProps());
+
+	// Machine Expansion Blocks (5) + Utility / Specialty Blocks + 4 Placeable IC2 Cakes
+	public static final Block STORAGE_EXPANSION = register("storage_expansion", Block::new, machineProps());
+	public static final Block BUFFER_STORAGE_EXPANSION = register("buffer_storage_expansion", Block::new, machineProps());
+	public static final Block FLUID_EXPANSION = register("fluid_expansion", Block::new, machineProps());
+	public static final Block UU_EXPANSION = register("uu_expansion", Block::new, advancedMachineProps());
+	public static final Block MEMORY_EXPANSION = register("memory_expansion", Block::new, machineProps());
+	public static final Block SOUND_BEACON = register("sound_beacon", Ic2SpecialtyExtraBlocks.SoundBeaconBlock::new, machineProps());
+	public static final Block ADVANCED_COMPARATOR = register("advanced_comparator", Ic2SpecialtyExtraBlocks.AdvancedComparatorBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.0F).noOcclusion().sound(SoundType.METAL));
+	public static final Block RESIN_SHEET = register("resin_sheet", Ic2SpecialtyExtraBlocks.ResinSheetBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(0.3F).noOcclusion().sound(SoundType.SLIME_BLOCK));
+	public static final Block TREETAP_AND_BUCKET = register("treetap_and_bucket", Ic2SpecialtyExtraBlocks.TreetapAndBucketBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.8F).randomTicks().noOcclusion().sound(SoundType.WOOD));
+	public static final Block PLANTER_POT = register("planter_pot", Ic2SpecialtyExtraBlocks.PlanterPotBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_BROWN).strength(1.2F).noOcclusion().sound(SoundType.STONE));
+	public static final Block CONSTRUCTION_LIGHT = register("construction_light", Ic2LuminatorBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(0.8F).noOcclusion().sound(SoundType.GLASS)
+			.lightLevel(st -> st.getValue(Ic2LuminatorBlock.ACTIVE) ? 15 : 8));
+	public static final Block ADJUSTABLE_LUMINATOR = register("adjustable_luminator", Ic2LuminatorBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(0.8F).noOcclusion().sound(SoundType.GLASS)
+			.lightLevel(st -> st.getValue(Ic2LuminatorBlock.ACTIVE) ? 15 : 0));
+	public static final Block CHOCOLATE_CAKE_BLOCK = register("chocolate_cake_block", p -> new Ic2SpecialtyExtraBlocks.Ic2CakeBlock(Ic2SpecialtyExtraBlocks.Ic2CakeBlock.Flavor.CHOCOLATE, p),
+		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN).strength(0.5F).sound(SoundType.WOOL).noOcclusion());
+	public static final Block COFFEE_CAKE_BLOCK = register("coffee_cake_block", p -> new Ic2SpecialtyExtraBlocks.Ic2CakeBlock(Ic2SpecialtyExtraBlocks.Ic2CakeBlock.Flavor.COFFEE, p),
+		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN).strength(0.5F).sound(SoundType.WOOL).noOcclusion());
+	public static final Block HONEY_CAKE_BLOCK = register("honey_cake_block", p -> new Ic2SpecialtyExtraBlocks.Ic2CakeBlock(Ic2SpecialtyExtraBlocks.Ic2CakeBlock.Flavor.HONEY, p),
+		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(0.5F).sound(SoundType.WOOL).noOcclusion());
+	public static final Block LEMON_CAKE_BLOCK = register("lemon_cake_block", p -> new Ic2SpecialtyExtraBlocks.Ic2CakeBlock(Ic2SpecialtyExtraBlocks.Ic2CakeBlock.Flavor.LEMON, p),
+		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(0.5F).sound(SoundType.WOOL).noOcclusion());
+
 	public static final Map<DyeColor, Block> COLORED_CF_WALLS = registerColoredCfWalls();
 
 	public static Block coloredCfWall(final DyeColor color) {
@@ -346,7 +470,10 @@ public final class Ic2Blocks {
 		GOLD_CABLE, INSULATED_GOLD_CABLE, DOUBLE_INSULATED_GOLD_CABLE,
 		HV_CABLE, INSULATED_HV_CABLE, TRIPLE_INSULATED_HV_CABLE,
 		GLASS_FIBRE_CABLE, DETECTOR_CABLE, SPLITTER_CABLE,
-		SUPER_CONDUCTOR_CABLE, PLASMA_CABLE
+		SUPER_CONDUCTOR_CABLE, PLASMA_CABLE,
+		BRONZE_CABLE, INSULATED_BRONZE_CABLE, DOUBLE_INSULATED_BRONZE_CABLE,
+		IRON_CABLE, INSULATED_IRON_CABLE, DOUBLE_INSULATED_IRON_CABLE, QUAD_INSULATED_IRON_CABLE,
+		ALUMINIUM_CABLE, INSULATED_ALUMINIUM_CABLE, COMPARING_CABLE
 	};
 
 	public static final Block[] ALL_GENERATORS = {
@@ -355,7 +482,9 @@ public final class Ic2Blocks {
 		WATER_MILL, WIND_MILL,
 		LV_WATER_MILL, MV_WATER_MILL, HV_WATER_MILL,
 		OCEAN_GENERATOR, WAVE_GENERATOR, THERMAL_GENERATOR,
-		SLAG_GENERATOR, LIQUID_FUEL_GENERATOR, WIND_TURBINE
+		SLAG_GENERATOR, LIQUID_FUEL_GENERATOR, WIND_TURBINE,
+		SOLAR_PANEL_COMPRESSED, LV_SOLAR_PANEL_COMPRESSED, MV_SOLAR_PANEL_COMPRESSED, HV_SOLAR_PANEL_COMPRESSED,
+		SOLAR_TURBINE, FUEL_BOILER, STEAM_TUNNEL
 	};
 
 	public static final Block[] ALL_STORAGES = {
@@ -373,7 +502,10 @@ public final class Ic2Blocks {
 		ROTARY_MACERATOR, SINGULARITY_COMPRESSOR, CENTRIFUGAL_EXTRACTOR, COMPACTING_RECYCLER,
 		SAWMILL, ALLOY_SMELTER, CANNER, VACUUM_CANNER, ELECTRIC_BLAST_FURNACE, ELECTRIC_SMOKER,
 		RARE_EARTH_EXTRACTOR, ORE_WASHER, REFINERY, WOOD_GASIFICATOR,
-		COLOSSAL_FURNACE, COLOSSAL_MACERATOR, COLOSSAL_COMPRESSOR, COLOSSAL_EXTRACTOR, COLOSSAL_RECYCLER
+		COLOSSAL_FURNACE, COLOSSAL_MACERATOR, COLOSSAL_COMPRESSOR, COLOSSAL_EXTRACTOR, COLOSSAL_RECYCLER,
+		STONE_MACERATOR, STONE_CANNER, STONE_WOOD_GASIFICATOR,
+		INDUCTION_BLAST_FURNACE, INDUCTION_SMOKER, CENTRIFUGAL_RARE_EARTH_EXTRACTOR,
+		SLOW_GRINDER, PRESSURE_ALLOY_FURNACE
 	};
 
 	public static final Block[] ALL_CHARGE_PADS = {
@@ -381,18 +513,37 @@ public final class Ic2Blocks {
 	};
 
 	public static final Block[] ALL_CHARGING_BENCHES = {
-		CHARGING_BENCH_LV, CHARGING_BENCH_MV, CHARGING_BENCH_HV, CHARGING_BENCH_EV
+		CHARGING_BENCH_LV, CHARGING_BENCH_MV, CHARGING_BENCH_HV, CHARGING_BENCH_EV, CHARGING_BENCH_IV
 	};
 
 	public static final Block[] ALL_BATTERY_STATIONS = {
-		BATTERY_STATION_LV, BATTERY_STATION_MV, BATTERY_STATION_HV, BATTERY_STATION_EV
+		BATTERY_STATION_LV, BATTERY_STATION_MV, BATTERY_STATION_HV, BATTERY_STATION_EV, BATTERY_STATION_IV
 	};
 
 	public static final Block[] ALL_TRANSPORT_TUBES = {
 		TRANSPORT_TUBE, EXTRACTION_TUBE, FILTERED_EXTRACTION_TUBE, INSERTION_TUBE,
 		FILTER_TUBE, ROUND_ROBIN_TUBE, REQUEST_TUBE, PROVIDER_TUBE,
 		STACKING_TUBE, TELEPORT_TUBE, VOID_TUBE, PICKUP_TUBE,
-		DIRECTIONAL_TUBE, LIMITER_TUBE, REDSTONE_TUBE, SPEED_TUBE
+		DIRECTIONAL_TUBE, LIMITER_TUBE, REDSTONE_TUBE, SPEED_TUBE,
+		HOVER_TUBE, SWITCH_TUBE, DROPPING_TUBE, DYEING_TUBE,
+		COLOR_FILTER_TUBE, FLUID_TUBE, STICKY_TUBE
+	};
+
+	public static final Block[] ALL_CART_STATIONS = {
+		LOADER_LV, LOADER_MV, LOADER_HV, LOADER_EV,
+		UNLOADER_LV, UNLOADER_MV, UNLOADER_HV, UNLOADER_EV
+	};
+
+	public static final Block[] ALL_FLUX_GENERATORS = {
+		FLUX_GENERATOR_LV, FLUX_GENERATOR_MV, FLUX_GENERATOR_HV
+	};
+
+	public static final Block[] ALL_REDIRECTORS = {
+		REDIRECTOR_MASTER, REDIRECTOR_SLAVE
+	};
+
+	public static final Block[] ALL_TANK_VALVES = {
+		TANK_VALVE, TANK_VALVE_PUSHING, TANK_VALVE_TELEPORTING
 	};
 
 	public static final Block[] ALL_FLUID_PIPES = {

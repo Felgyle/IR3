@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "B",
+    "M"
+  ],
+  "key": {
+    "B": "ir:mfe",
+    "M": "minecraft:minecart"
+  },
+  "result": {
+    "id": "ir:mfe_minecart",
+    "count": 1
+  }
+}

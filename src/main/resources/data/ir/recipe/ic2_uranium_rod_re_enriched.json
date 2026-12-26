@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:uranium_rod_near_depleted",
+    "ir:enriched_uranium_ingot"
+  ],
+  "result": {
+    "id": "ir:uranium_rod_re_enriched",
+    "count": 1
+  }
+}

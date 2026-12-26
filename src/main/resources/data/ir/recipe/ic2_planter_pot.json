@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "B B",
+    "BGB",
+    " B "
+  ],
+  "key": {
+    "B": "minecraft:brick",
+    "G": "minecraft:dirt"
+  },
+  "result": {
+    "id": "ir:planter_pot",
+    "count": 1
+  }
+}

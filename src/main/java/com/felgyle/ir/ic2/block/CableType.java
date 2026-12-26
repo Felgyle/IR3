@@ -23,7 +23,18 @@ public enum CableType {
 	DETECTOR("detector_cable", EuTier.HV.maxPacket(), 0.5D, 8, true, Special.DETECTOR),
 	SPLITTER("splitter_cable", EuTier.HV.maxPacket(), 0.5D, 8, true, Special.SPLITTER),
 	SUPER_CONDUCTOR("super_conductor_cable", EuTier.LUV.maxPacket(), 0.0D, 8, true, Special.NONE),
-	PLASMA_CABLE("plasma_cable", EuTier.LUV.maxPacket(), 0.0D, 10, true, Special.NONE);
+	PLASMA_CABLE("plasma_cable", EuTier.LUV.maxPacket(), 0.0D, 10, true, Special.NONE),
+	// Stage 11: Bronze, Iron, Aluminium & Comparing Cables
+	BRONZE_UNINSULATED("bronze_cable", EuTier.MV.maxPacket(), 0.35D, 4, false, Special.NONE),
+	BRONZE_INSULATED_1X("insulated_bronze_cable", EuTier.MV.maxPacket(), 0.3D, 6, false, Special.NONE),
+	BRONZE_INSULATED_2X("double_insulated_bronze_cable", EuTier.MV.maxPacket(), 0.25D, 8, true, Special.NONE),
+	IRON_UNINSULATED("iron_cable", EuTier.HV.maxPacket(), 0.8D, 6, false, Special.NONE),
+	IRON_INSULATED_1X("insulated_iron_cable", EuTier.HV.maxPacket(), 0.7D, 8, false, Special.NONE),
+	IRON_INSULATED_2X("double_insulated_iron_cable", EuTier.HV.maxPacket(), 0.65D, 9, false, Special.NONE),
+	IRON_INSULATED_4X("quad_insulated_iron_cable", EuTier.HV.maxPacket(), 0.6D, 10, true, Special.NONE),
+	ALUMINIUM_UNINSULATED("aluminium_cable", EuTier.EV.maxPacket(), 0.4D, 6, false, Special.NONE),
+	ALUMINIUM_INSULATED_1X("insulated_aluminium_cable", EuTier.EV.maxPacket(), 0.35D, 8, true, Special.NONE),
+	COMPARING("comparing_cable", EuTier.HV.maxPacket(), 0.5D, 8, true, Special.DETECTOR);
 
 	public enum Special {
 		NONE,

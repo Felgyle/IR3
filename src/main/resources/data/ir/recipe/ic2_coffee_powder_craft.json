@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:coffee_beans"
+  ],
+  "result": {
+    "id": "ir:coffee_powder",
+    "count": 1
+  }
+}

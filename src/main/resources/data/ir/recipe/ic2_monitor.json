@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "RCR",
+    "IMI"
+  ],
+  "key": {
+    "G": "minecraft:glass_pane",
+    "R": "minecraft:redstone",
+    "C": "ir:electronic_circuit",
+    "I": "ir:refined_iron_ingot",
+    "M": "ir:machine_block"
+  },
+  "result": {
+    "id": "ir:monitor",
+    "count": 1
+  }
+}

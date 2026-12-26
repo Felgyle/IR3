@@ -13,7 +13,7 @@ public class Ic2ElectrolyzerScreen extends AbstractContainerScreen<Ic2Electrolyz
 	private static final Identifier TEXTURE = IndustrialReNew.id("textures/gui/ic2/gui_electrolyzer.png");
 
 	public Ic2ElectrolyzerScreen(final Ic2ElectrolyzerMenu menu, final Inventory playerInventory, final Component title) {
-		super(menu, playerInventory, title, 190, 166);
+		super(menu, playerInventory, title, 176, 166);
 	}
 
 	@Override
@@ -21,12 +21,14 @@ public class Ic2ElectrolyzerScreen extends AbstractContainerScreen<Ic2Electrolyz
 		super.extractBackground(graphics, mouseX, mouseY, a);
 		int xo = this.leftPos;
 		int yo = this.topPos;
-		graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, xo, yo, 0.0F, 0.0F, 190, 166, 256, 256);
+		graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, xo, yo, 0.0F, 0.0F, 176, 166, 256, 256);
 
 		int stored = this.menu.getStoredEu();
 		int max = this.menu.getMaxEu();
+		graphics.fill(xo + 73, yo + 39, xo + 109, yo + 47, 0xFF373737);
+		graphics.fill(xo + 74, yo + 40, xo + 108, yo + 46, 0xFF1F1F1F);
 		if (stored > 0) {
-			int w = Math.max(1, Math.min(34, (stored * 34) / max));
+			int w = Math.max(1, Math.min(34, (int) ((long) stored * 34L / max)));
 			int color = this.menu.isDischarging() ? 0xFFFF9800 : 0xFF29B6F6;
 			graphics.fill(xo + 74, yo + 40, xo + 74 + w, yo + 46, color);
 		}

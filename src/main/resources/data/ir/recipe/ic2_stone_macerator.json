@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FFF",
+    "SRS",
+    "SSS"
+  ],
+  "key": {
+    "F": "minecraft:flint",
+    "S": "minecraft:cobblestone",
+    "R": "minecraft:furnace"
+  },
+  "result": {
+    "id": "ir:stone_macerator",
+    "count": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "GLG",
+    "III"
+  ],
+  "key": {
+    "G": "minecraft:glowstone_dust",
+    "L": "ir:luminator",
+    "I": "ir:refined_iron_ingot"
+  },
+  "result": {
+    "id": "ir:construction_light",
+    "count": 1
+  }
+}

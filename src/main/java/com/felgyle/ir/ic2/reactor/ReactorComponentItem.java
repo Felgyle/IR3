@@ -50,7 +50,37 @@ public class ReactorComponentItem extends Item {
 
 		// Neutron reflectors (value = remaining pulses out of maxValue)
 		NEUTRON_REFLECTOR(Category.REFLECTOR, 10_000, 0, 0, 0, 0, 0, 1, 1.0F),
-		THICK_NEUTRON_REFLECTOR(Category.REFLECTOR, 40_000, 0, 0, 0, 0, 0, 1, 1.0F);
+		THICK_NEUTRON_REFLECTOR(Category.REFLECTOR, 40_000, 0, 0, 0, 0, 0, 1, 1.0F),
+		IRIDIUM_NEUTRON_REFLECTOR(Category.REFLECTOR, 1_000_000, 0, 0, 0, 0, 0, 2, 1.0F),
+
+		// Stage 11: Full IC2 Classic Reactor Component Suite (Steam/Electric Vents, Balancers, Condensators, Isotopic & Enriched Rods)
+		ADVANCED_HEAT_VENT(Category.VENT, 1_000, 0, 12, 0, 0, 0, 0, 1.0F),
+		STEAM_VENT(Category.VENT, 1_000, 0, 8, 0, 0, 0, 0, 1.0F),
+		STEAM_CORE_VENT(Category.VENT, 1_000, 0, 6, 6, 0, 0, 0, 1.0F),
+		STEAM_OVERCLOCKED_VENT(Category.VENT, 1_000, 0, 24, 40, 0, 0, 0, 1.0F),
+		STEAM_ADVANCED_VENT(Category.VENT, 1_000, 0, 16, 0, 0, 0, 0, 1.0F),
+		ELECTRIC_VENT(Category.VENT, 1_000, 0, 10, 0, 0, 0, 0, 1.0F),
+		ELECTRIC_CORE_VENT(Category.VENT, 1_000, 0, 8, 8, 0, 0, 0, 1.0F),
+		ELECTRIC_OVERCLOCKED_VENT(Category.VENT, 1_000, 0, 28, 44, 0, 0, 0, 1.0F),
+		ELECTRIC_ADVANCED_VENT(Category.VENT, 1_000, 0, 20, 0, 0, 0, 0, 1.0F),
+		HEAT_EXCHANGER_CORE(Category.EXCHANGER, 5_000, 0, 0, 72, 0, 0, 0, 1.0F),
+		HEAT_EXCHANGER_SPREAD(Category.EXCHANGER, 5_000, 0, 0, 0, 36, 0, 0, 1.0F),
+		HEAT_EXCHANGER_BIG(Category.EXCHANGER, 20_000, 0, 0, 16, 48, 0, 0, 1.0F),
+		HEAT_BALANCER(Category.EXCHANGER, 4_000, 0, 0, 6, 18, 0, 0, 1.0F),
+		HEAT_BALANCER_CORE(Category.EXCHANGER, 6_000, 0, 0, 64, 0, 0, 0, 1.0F),
+		HEAT_BALANCER_SPREAD(Category.EXCHANGER, 6_000, 0, 0, 0, 32, 0, 0, 1.0F),
+		HEAT_BALANCER_ADVANCED(Category.EXCHANGER, 12_000, 0, 0, 12, 36, 0, 0, 1.0F),
+		HEAT_PUMP(Category.VENT, 2_000, 0, 18, 12, 0, 0, 0, 1.0F),
+		RSH_CONDENSATOR(Category.COOLANT, 20_000, 0, 0, 0, 0, 0, 0, 1.0F),
+		LZH_CONDENSATOR(Category.COOLANT, 100_000, 0, 0, 0, 0, 0, 0, 1.0F),
+		HEAT_PACK(Category.PLATING, 0, 0, 0, 0, 0, 250, 0, 1.0F),
+		HEAT_CAPACITY_PLATING(Category.PLATING, 0, 0, 0, 0, 0, 2_000, 0, 0.99F),
+		HEAT_SPREADER(Category.COMPONENT_VENT, 0, 0, 0, 0, 8, 0, 0, 1.0F),
+		URANIUM_ROD_ISOTOPIC(Category.FUEL, 25_000, 1, 0, 0, 0, 0, 0, 1.0F),
+		URANIUM_ROD_NEAR_DEPLETED(Category.FUEL, 2_000, 1, 0, 0, 0, 0, 0, 1.0F),
+		URANIUM_ROD_RE_ENRICHED(Category.FUEL, 12_000, 2, 0, 0, 0, 0, 0, 1.0F),
+		DUAL_URANIUM_ROD_REDSTONE(Category.FUEL, 15_000, 4, 0, 0, 0, 0, 0, 1.0F),
+		QUAD_URANIUM_ROD_NETHER_STAR(Category.FUEL, 40_000, 12, 0, 0, 0, 0, 0, 1.0F);
 
 		public enum Category {
 			FUEL,

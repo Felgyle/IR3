@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RCR",
+    "RVR",
+    "RCR"
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "C": "ir:coolant_cell_10k",
+    "V": "ir:heat_vent"
+  },
+  "result": {
+    "id": "ir:rsh_condensator",
+    "count": 1
+  }
+}

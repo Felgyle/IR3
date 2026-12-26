@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ir:block/ic2/steam_reactor_chamber_south",
+    "up": "ir:block/ic2/steam_reactor_chamber_up",
+    "down": "ir:block/ic2/steam_reactor_chamber_down",
+    "north": "ir:block/ic2/steam_reactor_chamber_south",
+    "south": "ir:block/ic2/steam_reactor_chamber_north",
+    "east": "ir:block/ic2/steam_reactor_chamber_west",
+    "west": "ir:block/ic2/steam_reactor_chamber_east"
+  }
+}

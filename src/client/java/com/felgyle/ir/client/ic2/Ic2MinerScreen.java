@@ -16,7 +16,7 @@ public class Ic2MinerScreen extends AbstractContainerScreen<Ic2MinerMenu> {
 	private static final Identifier TEXTURE = IndustrialReNew.id("textures/gui/ic2/gui_miner.png");
 
 	public Ic2MinerScreen(final Ic2MinerMenu menu, final Inventory playerInventory, final Component title) {
-		super(menu, playerInventory, title, 190, 166);
+		super(menu, playerInventory, title, 176, 166);
 	}
 
 	@Override
@@ -24,13 +24,13 @@ public class Ic2MinerScreen extends AbstractContainerScreen<Ic2MinerMenu> {
 		super.extractBackground(graphics, mouseX, mouseY, a);
 		int xo = this.leftPos;
 		int yo = this.topPos;
-		graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, xo, yo, 0.0F, 0.0F, 190, 166, 256, 256);
+		graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, xo, yo, 0.0F, 0.0F, 176, 166, 256, 256);
 
 		int stored = this.menu.getStoredEu();
 		int max = this.menu.getMaxEu();
 		if (stored > 0) {
-			int h = Math.max(1, Math.min(14, (stored * 14) / max));
-			graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, xo + 82, yo + 42 + (14 - h), 190.0F, (float) (14 - h), 14, h, 256, 256);
+			int h = Math.max(1, Math.min(14, (int) ((long) stored * 14L / max)));
+			graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, xo + 82, yo + 42 + (14 - h), 176.0F, (float) (14 - h), 14, h, 256, 256);
 		}
 	}
 

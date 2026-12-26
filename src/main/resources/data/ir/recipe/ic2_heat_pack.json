@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "ILI",
+    "III"
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot",
+    "L": "ir:lava_cell"
+  },
+  "result": {
+    "id": "ir:heat_pack",
+    "count": 1
+  }
+}

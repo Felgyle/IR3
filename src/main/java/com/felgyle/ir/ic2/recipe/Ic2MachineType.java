@@ -41,7 +41,17 @@ public enum Ic2MachineType {
 	COLOSSAL_MACERATOR("colossal_macerator", EuTier.HV, 64, 140, 120000, true, false, true, "textures/gui/ic2/gui_induction.png", Ic2Sounds.MACERATOR),
 	COLOSSAL_COMPRESSOR("colossal_compressor", EuTier.HV, 64, 140, 120000, true, false, true, "textures/gui/ic2/gui_induction.png", Ic2Sounds.COMPRESSOR),
 	COLOSSAL_EXTRACTOR("colossal_extractor", EuTier.HV, 64, 140, 120000, true, false, true, "textures/gui/ic2/gui_induction.png", Ic2Sounds.EXTRACTOR),
-	COLOSSAL_RECYCLER("colossal_recycler", EuTier.HV, 48, 30, 120000, true, false, true, "textures/gui/ic2/gui_induction.png", Ic2Sounds.RECYCLER);
+	COLOSSAL_RECYCLER("colossal_recycler", EuTier.HV, 48, 30, 120000, true, false, true, "textures/gui/ic2/gui_induction.png", Ic2Sounds.RECYCLER),
+
+	// ================= STAGE 10-11: STONE, INDUCTION, PRESSURE & SPECIALTY MACHINES =================
+	STONE_MACERATOR("stone_macerator", EuTier.LV, 1, 450, 1200, false, false, false, "textures/gui/ic2/gui_macerator.png", Ic2Sounds.MACERATOR),
+	STONE_CANNER("stone_canner", EuTier.LV, 1, 300, 1200, true, false, false, "textures/gui/ic2/gui_induction.png", Ic2Sounds.COMPRESSOR),
+	STONE_WOOD_GASIFICATOR("stone_wood_gasificator", EuTier.LV, 1, 320, 1200, true, false, false, "textures/gui/ic2/gui_induction.png", Ic2Sounds.GENERATOR),
+	INDUCTION_BLAST_FURNACE("induction_blast_furnace", EuTier.MV, 24, 90, 16000, true, true, false, "textures/gui/ic2/gui_induction.png", Ic2Sounds.ELECTRIC_FURNACE),
+	INDUCTION_SMOKER("induction_smoker", EuTier.MV, 24, 90, 16000, true, true, false, "textures/gui/ic2/gui_induction.png", Ic2Sounds.ELECTRIC_FURNACE),
+	CENTRIFUGAL_RARE_EARTH_EXTRACTOR("centrifugal_rare_earth_extractor", EuTier.MV, 24, 120, 16000, true, true, false, "textures/gui/ic2/gui_induction.png", Ic2Sounds.EXTRACTOR),
+	SLOW_GRINDER("slow_grinder", EuTier.MV, 8, 500, 8000, false, false, false, "textures/gui/ic2/gui_macerator.png", Ic2Sounds.MACERATOR),
+	PRESSURE_ALLOY_FURNACE("pressure_alloy_furnace", EuTier.HV, 48, 80, 64000, true, true, false, "textures/gui/ic2/gui_induction.png", Ic2Sounds.ELECTRIC_FURNACE);
 
 	private final String id;
 	private final EuTier baseTier;
@@ -116,18 +126,23 @@ public enum Ic2MachineType {
 
 	public boolean isDualRecipeCombiner() {
 		return this == ALLOY_SMELTER
+			|| this == PRESSURE_ALLOY_FURNACE
 			|| this == CANNER
+			|| this == STONE_CANNER
 			|| this == VACUUM_CANNER
 			|| this == ORE_WASHER
 			|| this == REFINERY
-			|| this == WOOD_GASIFICATOR;
+			|| this == WOOD_GASIFICATOR
+			|| this == STONE_WOOD_GASIFICATOR;
 	}
 
 	public boolean isFurnaceLike() {
 		return this == ELECTRIC_FURNACE
 			|| this == INDUCTION_FURNACE
 			|| this == ELECTRIC_BLAST_FURNACE
+			|| this == INDUCTION_BLAST_FURNACE
 			|| this == ELECTRIC_SMOKER
+			|| this == INDUCTION_SMOKER
 			|| this == COLOSSAL_FURNACE;
 	}
 
@@ -139,10 +154,13 @@ public enum Ic2MachineType {
 
 	public Ic2MachineType baseRecipeCategory() {
 		return switch (this) {
-			case ROTARY_MACERATOR, COLOSSAL_MACERATOR -> MACERATOR;
+			case ROTARY_MACERATOR, COLOSSAL_MACERATOR, STONE_MACERATOR, SLOW_GRINDER -> MACERATOR;
 			case SINGULARITY_COMPRESSOR, COLOSSAL_COMPRESSOR -> COMPRESSOR;
 			case CENTRIFUGAL_EXTRACTOR, COLOSSAL_EXTRACTOR -> EXTRACTOR;
-			case VACUUM_CANNER -> CANNER;
+			case VACUUM_CANNER, STONE_CANNER -> CANNER;
+			case STONE_WOOD_GASIFICATOR -> WOOD_GASIFICATOR;
+			case CENTRIFUGAL_RARE_EARTH_EXTRACTOR -> RARE_EARTH_EXTRACTOR;
+			case PRESSURE_ALLOY_FURNACE -> ALLOY_SMELTER;
 			default -> this;
 		};
 	}

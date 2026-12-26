@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PMP",
+    "PRP",
+    "PMP"
+  ],
+  "key": {
+    "P": "ir:reactor_plating",
+    "M": "ir:steam_cell",
+    "R": "ir:reactor_chamber"
+  },
+  "result": {
+    "id": "ir:steam_reactor_chamber",
+    "count": 1
+  }
+}

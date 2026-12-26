@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "AAA",
+    "AAA"
+  ],
+  "key": {
+    "A": "ir:raw_aluminium"
+  },
+  "result": {
+    "id": "ir:raw_aluminium_block",
+    "count": 1
+  }
+}

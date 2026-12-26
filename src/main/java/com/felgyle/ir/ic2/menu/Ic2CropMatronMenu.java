@@ -31,10 +31,10 @@ public class Ic2CropMatronMenu extends AbstractContainerMenu {
 		this.container = container;
 		this.data = data;
 
-		// 3x3 supply grid (Fertilizer, Hydration Cell, Weed-EX)
+		// 3x3 supply columns matching gui_crop_matron.png (x = 62, 98, 134; y = 20, 38, 56)
 		for (int row = 0; row < 3; row++) {
 			for (int col = 0; col < 3; col++) {
-				this.addSlot(new Slot(container, row * 3 + col, 62 + col * 18, 20 + row * 18) {
+				this.addSlot(new Slot(container, row * 3 + col, 62 + col * 36, 20 + row * 18) {
 					@Override
 					public boolean mayPlace(final ItemStack stack) {
 						return stack.is(Ic2Items.FERTILIZER) || stack.is(Ic2Items.HYDRATION_CELL) || stack.is(Ic2Items.WEED_EX);

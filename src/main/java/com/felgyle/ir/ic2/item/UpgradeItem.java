@@ -16,7 +16,14 @@ public class UpgradeItem extends Item {
 		OVERCLOCKER("tooltip.ir.ic2.upgrade.overclocker"),
 		TRANSFORMER("tooltip.ir.ic2.upgrade.transformer"),
 		ENERGY_STORAGE("tooltip.ir.ic2.upgrade.energy_storage"),
-		EJECTOR("tooltip.ir.ic2.upgrade.ejector");
+		EJECTOR("tooltip.ir.ic2.upgrade.ejector"),
+		REDSTONE_INVERTER("tooltip.ir.ic2.upgrade.redstone_inverter"),
+		FLUID_EJECTOR("tooltip.ir.ic2.upgrade.fluid_ejector"),
+		FLUID_PULLING("tooltip.ir.ic2.upgrade.fluid_pulling"),
+		ITEM_PULLING("tooltip.ir.ic2.upgrade.item_pulling"),
+		MV_BATTERY("tooltip.ir.ic2.upgrade.mv_battery"),
+		HV_BATTERY("tooltip.ir.ic2.upgrade.hv_battery"),
+		EV_BATTERY("tooltip.ir.ic2.upgrade.ev_battery");
 
 		private final String tooltipKey;
 

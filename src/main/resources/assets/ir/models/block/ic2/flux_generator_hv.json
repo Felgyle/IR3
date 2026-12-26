@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ir:block/ic2/flux_generator_hv_south",
+    "up": "ir:block/ic2/flux_generator_hv_up",
+    "down": "ir:block/ic2/flux_generator_hv_down",
+    "north": "ir:block/ic2/flux_generator_hv_south",
+    "south": "ir:block/ic2/flux_generator_hv_north",
+    "east": "ir:block/ic2/flux_generator_hv_west",
+    "west": "ir:block/ic2/flux_generator_hv_east"
+  }
+}

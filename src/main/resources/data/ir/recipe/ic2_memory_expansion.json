@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RCR",
+    "CMC",
+    "RCR"
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "C": "ir:electronic_circuit",
+    "M": "ir:machine_block"
+  },
+  "result": {
+    "id": "ir:memory_expansion",
+    "count": 1
+  }
+}

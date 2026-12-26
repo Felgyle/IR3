@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " E ",
+    "CTC",
+    " B "
+  ],
+  "key": {
+    "E": "minecraft:ender_pearl",
+    "C": "ir:advanced_circuit",
+    "T": "ir:frequency_transmitter",
+    "B": "ir:energy_crystal"
+  },
+  "result": {
+    "id": "ir:portable_teleporter",
+    "count": 1
+  }
+}

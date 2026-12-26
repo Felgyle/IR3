@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:transport_tube",
+    "minecraft:cyan_dye"
+  ],
+  "result": {
+    "id": "ir:color_filter_tube",
+    "count": 1
+  }
+}

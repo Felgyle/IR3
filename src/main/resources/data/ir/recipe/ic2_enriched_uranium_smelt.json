@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": "ir:uranium_rod_re_enriched",
+  "result": {
+    "id": "ir:enriched_uranium_ingot"
+  },
+  "experience": 1.5,
+  "cookingtime": 200
+}

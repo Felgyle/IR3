@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RIR",
+    "CBC",
+    "RCR"
+  ],
+  "key": {
+    "R": "minecraft:rail",
+    "C": "ir:insulated_copper_cable",
+    "B": "ir:batbox",
+    "I": "ir:machine_block"
+  },
+  "result": {
+    "id": "ir:unloader_lv",
+    "count": 1
+  }
+}

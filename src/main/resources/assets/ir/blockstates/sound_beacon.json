@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "ir:block/ic2/sound_beacon"
+    },
+    "active=true": {
+      "model": "ir:block/ic2/sound_beacon_active"
+    }
+  }
+}

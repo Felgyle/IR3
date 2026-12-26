@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RIR",
+    "IMI",
+    "RIR"
+  ],
+  "key": {
+    "R": "ir:refined_iron_ingot",
+    "I": "ir:iron_dust",
+    "M": "ir:machine_block"
+  },
+  "result": {
+    "id": "ir:machine_block_plated",
+    "count": 1
+  }
+}

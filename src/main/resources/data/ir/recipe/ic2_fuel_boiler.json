@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "BFB",
+    "IMI"
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot",
+    "B": "ir:empty_cell",
+    "F": "minecraft:furnace",
+    "M": "ir:machine_block"
+  },
+  "result": {
+    "id": "ir:fuel_boiler",
+    "count": 1
+  }
+}

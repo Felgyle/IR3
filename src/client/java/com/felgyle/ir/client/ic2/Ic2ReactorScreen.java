@@ -11,14 +11,14 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * Authentic IC2 Classic 9x6 Nuclear Reactor screen ({@code gui_reactor.png}, 176x248).
+ * Authentic IC2 Classic 9x6 Nuclear Reactor screen ({@code gui_reactor.png}, 176x238).
  */
 public class Ic2ReactorScreen extends AbstractContainerScreen<Ic2ReactorMenu> {
 	private static final Identifier TEXTURE = IndustrialReNew.id("textures/gui/ic2/gui_reactor.png");
 
 	public Ic2ReactorScreen(final Ic2ReactorMenu menu, final Inventory playerInventory, final Component title) {
-		super(menu, playerInventory, title, 176, 248);
-		this.inventoryLabelY = 155;
+		super(menu, playerInventory, title, 176, 238);
+		this.inventoryLabelY = 145;
 	}
 
 	@Override
@@ -26,7 +26,8 @@ public class Ic2ReactorScreen extends AbstractContainerScreen<Ic2ReactorMenu> {
 		super.extractBackground(graphics, mouseX, mouseY, a);
 		int xo = this.leftPos;
 		int yo = this.topPos;
-		graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, xo, yo, 0.0F, 0.0F, 176, 248, 256, 256);
+		// Real panel ends at y=238; rows 238..247 store the heat gradient sprite!
+		graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, xo, yo, 0.0F, 0.0F, 176, 238, 256, 256);
 
 		// Shade locked columns when fewer than 6 Reactor Chambers are attached
 		int activeCols = this.menu.getActiveCols();
@@ -36,18 +37,17 @@ public class Ic2ReactorScreen extends AbstractContainerScreen<Ic2ReactorMenu> {
 			graphics.fill(lockX, yo + 17, lockX + lockW, yo + 17 + 6 * 18, 0xAA3A3A3A);
 		}
 
-		// Hull heat progress bar
+		// Authentic hull heat gradient bar inside recessed slot (8, 130, 160x8)
 		int heat = this.menu.getHullHeat();
 		int maxHeat = this.menu.getMaxHeat();
 		float frac = Math.min(1.0F, (float) heat / (float) maxHeat);
 		int barX = xo + 8;
-		int barY = yo + 132;
+		int barY = yo + 130;
 		int barW = 160;
 		graphics.fill(barX, barY, barX + barW, barY + 8, 0xFF2B2B2B);
 		int fillW = Math.round(barW * frac);
 		if (fillW > 0) {
-			int color = frac >= 0.70F ? 0xFFE52525 : (frac >= 0.40F ? 0xFFF29C11 : 0xFF39C94A);
-			graphics.fill(barX, barY, barX + fillW, barY + 8, color);
+			graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, barX, barY, 0.0F, 238.0F, Math.min(160, fillW), 8, 256, 256);
 		}
 	}
 
@@ -58,7 +58,8 @@ public class Ic2ReactorScreen extends AbstractContainerScreen<Ic2ReactorMenu> {
 		int maxHeat = this.menu.getMaxHeat();
 		int pct = Math.round((heat * 100.0F) / maxHeat);
 		String euLine = String.format("+%d EU/t  |  %d%% (%d/%d)", this.menu.getOutputEu(), pct, heat, maxHeat);
-		graphics.text(this.font, Component.literal(euLine), 8, 143, 0xFF303030, false);
+		int tw = this.font.width(euLine);
+		graphics.text(this.font, Component.literal(euLine), Math.max(8, this.imageWidth - 8 - tw), 145, 0xFF303030, false);
 	}
 
 	@Override

@@ -1606,6 +1606,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 		private double ceilingBottomY = Double.NaN;
 		private Vec3 ceilingEntryPos = Vec3.ZERO;
 		private boolean ceilingReturning;
+		private int ceilingEdgePauseTicks;
 		private int ceilingDuration;
 		private Phase phase = Phase.APPROACH;
 		private int phaseTicks;
@@ -1668,7 +1669,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			return switch (this.phase) {
 				case APPROACH -> !this.mob.isOnGroundOuting() && this.phaseTicks < approachBudget && this.stuckTicks < 20;
 				case CLIMB_UP -> this.phaseTicks < 260 && this.stuckTicks < 16;
-				case CEILING_CRAWL -> this.phaseTicks < this.ceilingDuration + 40 && this.stuckTicks < 14 && this.mob.isTouchingCeiling();
+				case CEILING_CRAWL -> this.phaseTicks < this.ceilingDuration + 64 && this.stuckTicks < 14 && this.mob.isTouchingCeiling();
 				case PERCH -> !this.mob.onGround() && this.mob.hasAdjacentClimbableSurface(this.climbDir);
 				case CLIMB_DOWN -> this.phaseTicks < 260 && this.stuckTicks < 16 && !this.mob.onGround() && this.mob.hasAdjacentClimbableSurface(this.climbDir);
 			};
@@ -1681,6 +1682,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			this.stuckTicks = 0;
 			this.activeSurfacePos = this.trunkBase;
 			this.ceilingReturning = false;
+			this.ceilingEdgePauseTicks = 0;
 			this.ceilingBottomY = Double.NaN;
 			this.lastProgressPos = this.mob.position();
 			this.mob.setGoalClimbingActive(false);
@@ -2013,6 +2015,15 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 					if (!openAhead && this.tryTransitionCeilingToAnyWall()) {
 						return;
 					}
+					// Pause briefly at the overhang edge before turning back so critters never whip-flip 180° immediately
+					if (this.ceilingEdgePauseTicks < 18) {
+						this.ceilingEdgePauseTicks++;
+						this.stuckTicks = 0;
+						this.lastProgressPos = this.mob.position();
+						this.mob.setDeltaMovement(0.0D, vy, 0.0D);
+						return;
+					}
+					this.ceilingEdgePauseTicks = 0;
 					this.ceilingReturning = true;
 					this.phaseTicks = Math.max(this.phaseTicks, (this.ceilingDuration * 2) / 3 + 1);
 					this.stuckTicks = 0;
@@ -2020,6 +2031,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 					this.mob.setDeltaMovement(0.0D, vy, 0.0D);
 					return;
 				}
+				this.ceilingEdgePauseTicks = 0;
 
 				double vx = this.ceilingDirX * 0.095D;
 				double vz = this.ceilingDirZ * 0.095D;
@@ -2029,9 +2041,10 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 					vx += Mth.clamp((this.ceilingLaneCoord - this.mob.getX()) * 0.20D, -0.04D, 0.04D);
 				}
 				float yaw = (float) (Mth.atan2(vz, vx) * Mth.RAD_TO_DEG) - 90.0F;
-				this.mob.setYRot(yaw);
-				this.mob.yBodyRot = yaw;
-				this.mob.yHeadRot = yaw;
+				float smoothYaw = Mth.approachDegrees(this.mob.getYRot(), yaw, 20.0F);
+				this.mob.setYRot(smoothYaw);
+				this.mob.yBodyRot = smoothYaw;
+				this.mob.yHeadRot = smoothYaw;
 				this.mob.setDeltaMovement(vx, vy, vz);
 
 				if (this.phaseTicks % 8 == 0) {
@@ -2063,9 +2076,10 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			}
 
 			float yaw = (float) (Mth.atan2(dirZ, dirX) * Mth.RAD_TO_DEG) - 90.0F;
-			this.mob.setYRot(yaw);
-			this.mob.yBodyRot = yaw;
-			this.mob.yHeadRot = yaw;
+			float smoothYaw = Mth.approachDegrees(this.mob.getYRot(), yaw, 20.0F);
+			this.mob.setYRot(smoothYaw);
+			this.mob.yBodyRot = smoothYaw;
+			this.mob.yHeadRot = smoothYaw;
 			this.mob.setDeltaMovement(dirX * 0.095D, vy, dirZ * 0.095D);
 
 			if (this.phaseTicks % 8 == 0) {
@@ -2253,6 +2267,7 @@ public abstract class AbstractClimbingCritterEntity extends AbstractCritterEntit
 			this.standBase = null;
 			this.climbDir = null;
 			this.ceilingReturning = false;
+			this.ceilingEdgePauseTicks = 0;
 			this.ceilingBottomY = Double.NaN;
 			this.stuckTicks = 0;
 			this.cooldown = (this.mob.usesHomeTreeSchedule() && this.mob.isBadWeather())

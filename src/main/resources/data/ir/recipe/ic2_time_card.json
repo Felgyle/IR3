@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:electronic_circuit",
+    "minecraft:paper",
+    "minecraft:clock"
+  ],
+  "result": {
+    "id": "ir:time_card",
+    "count": 1
+  }
+}

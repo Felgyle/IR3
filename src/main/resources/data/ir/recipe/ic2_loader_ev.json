@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RCR",
+    "CBC",
+    "RIR"
+  ],
+  "key": {
+    "R": "minecraft:rail",
+    "C": "ir:insulated_copper_cable",
+    "B": "ir:esu",
+    "I": "ir:machine_block"
+  },
+  "result": {
+    "id": "ir:loader_ev",
+    "count": 1
+  }
+}
