@@ -25,7 +25,7 @@ abstract class EnchantmentHelperMixin {
 		final CallbackInfoReturnable<Integer> cir
 	) {
 		DamageSource source = LootSource.current();
-		if (source != null && enchantment.is(Enchantments.LOOTING)) {
+		if (source != null && source.getEntity() == entity && enchantment.is(Enchantments.LOOTING)) {
 			int level = Throwing.lootingLevel(source);
 			if (level >= 0) {
 				cir.setReturnValue(level);

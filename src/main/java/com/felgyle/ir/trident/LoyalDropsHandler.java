@@ -24,25 +24,34 @@ import org.jspecify.annotations.Nullable;
  * Handles Loyalty capturing killed mob item drops and experience orbs back to the killer.
  */
 public final class LoyalDropsHandler {
-	private static final ThreadLocal<Deque<Capture>> ACTIVE_CAPTURES = ThreadLocal.withInitial(ArrayDeque::new);
+	private static final Capture NONE = new Capture(null, null, 0);
+	private static final ThreadLocal<Deque<Capture>> ACTIVE_CAPTURES = new ThreadLocal<>();
 
-	public record Capture(ServerLevel level, Player owner, int loyaltyLevel) {
+	public record Capture(@Nullable ServerLevel level, @Nullable Player owner, int loyaltyLevel) {
 	}
 
 	private LoyalDropsHandler() {
 	}
 
-	public static void pushCapture(final ServerLevel level, final DamageSource source) {
+	public static void pushCapture(final @Nullable ServerLevel level, final @Nullable DamageSource source) {
+		Deque<Capture> stack = ACTIVE_CAPTURES.get();
+		if (stack == null) {
+			stack = new ArrayDeque<>();
+			ACTIVE_CAPTURES.set(stack);
+		}
 		int loyaltyLevel = getLoyaltyLevel(source);
-		if (loyaltyLevel > 0 && source.getEntity() instanceof Player player) {
-			ACTIVE_CAPTURES.get().push(new Capture(level, player, loyaltyLevel));
+		if (level != null && loyaltyLevel > 0 && source != null && source.getEntity() instanceof Player player) {
+			stack.push(new Capture(level, player, loyaltyLevel));
 		} else {
-			ACTIVE_CAPTURES.get().push(null);
+			stack.push(NONE);
 		}
 	}
 
 	public static void popCapture() {
 		Deque<Capture> stack = ACTIVE_CAPTURES.get();
+		if (stack == null) {
+			return;
+		}
 		if (!stack.isEmpty()) {
 			stack.pop();
 		}
@@ -53,23 +62,31 @@ public final class LoyalDropsHandler {
 
 	public static @Nullable Capture activeCapture() {
 		Deque<Capture> stack = ACTIVE_CAPTURES.get();
-		return stack.isEmpty() ? null : stack.peek();
+		if (stack == null || stack.isEmpty()) {
+			return null;
+		}
+		Capture top = stack.peek();
+		return top == NONE ? null : top;
 	}
 
-	public static int getLoyaltyLevel(final DamageSource source) {
+	public static int getLoyaltyLevel(final @Nullable DamageSource source) {
 		if (source != null && source.getEntity() instanceof Player player) {
 			if (source.getDirectEntity() instanceof ThrownTrident trident) {
 				return trident.getEntityData().get(ThrownTridentAccessor.ir$getIdLoyalty());
 			}
-			if (source.getDirectEntity() instanceof ThrownWeapon weapon && Throwing.rules().enchantEffects) {
-				return Throwing.enchant(weapon.level(), Enchantments.LOYALTY, weapon.getItem());
+			if (source.getDirectEntity() instanceof ThrownWeapon weapon) {
+				return Throwing.rules().enchantEffects
+					? Throwing.enchant(weapon.level(), Enchantments.LOYALTY, weapon.getItem())
+					: 0;
 			}
-			Holder<Enchantment> loyalty = player.level()
-				.registryAccess()
-				.lookup(Registries.ENCHANTMENT)
-				.flatMap(reg -> reg.get(Enchantments.LOYALTY))
-				.orElse(null);
-			return loyalty != null ? EnchantmentHelper.getEnchantmentLevel(loyalty, player) : 0;
+			if (source.getDirectEntity() == player) {
+				Holder<Enchantment> loyalty = player.level()
+					.registryAccess()
+					.lookup(Registries.ENCHANTMENT)
+					.flatMap(reg -> reg.get(Enchantments.LOYALTY))
+					.orElse(null);
+				return loyalty != null ? EnchantmentHelper.getEnchantmentLevel(loyalty, player) : 0;
+			}
 		}
 		return 0;
 	}

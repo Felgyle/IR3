@@ -29,6 +29,7 @@ import org.jspecify.annotations.Nullable;
  */
 public class LoyalExperienceOrb extends ExperienceOrb {
 	public static final String TAG_OWNER = "Owner";
+	private static final String TAG_LOYALTY = "Loyalty";
 	private static final EntityDataAccessor<Optional<EntityReference<LivingEntity>>> DATA_OWNER = SynchedEntityData.defineId(
 		LoyalExperienceOrb.class,
 		EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE
@@ -78,16 +79,20 @@ public class LoyalExperienceOrb extends ExperienceOrb {
 	@Override
 	public void tick() {
 		Player player = this.getOwningPlayer();
-		if (player != null) {
-			LoyalDropsHandler.tickLoyalEntity(this, player, this.getEntityData().get(DATA_LOYALTY));
+		byte loyalty = this.getEntityData().get(DATA_LOYALTY);
+		if (player != null && loyalty > 0 && player.isAlive() && player.level() == this.level()) {
+			LoyalDropsHandler.tickLoyalEntity(this, player, loyalty);
 			ExperienceOrbAccessor accessor = (ExperienceOrbAccessor) this;
 			int nextAge = accessor.ir$getAge() + 1;
 			accessor.ir$setAge(nextAge);
 			if (nextAge >= LIFETIME) {
 				this.discard();
 			}
-		} else if (!this.level().isClientSide()) {
-			super.tick();
+		} else {
+			this.noPhysics = false;
+			if (!this.level().isClientSide()) {
+				super.tick();
+			}
 		}
 	}
 
@@ -106,12 +111,17 @@ public class LoyalExperienceOrb extends ExperienceOrb {
 	protected void addAdditionalSaveData(final ValueOutput compound) {
 		super.addAdditionalSaveData(compound);
 		this.getOwnerReference().ifPresent(entityReference -> entityReference.store(compound, TAG_OWNER));
+		compound.putByte(TAG_LOYALTY, this.getEntityData().get(DATA_LOYALTY));
 	}
 
 	@Override
 	protected void readAdditionalSaveData(final ValueInput compound) {
 		super.readAdditionalSaveData(compound);
 		this.getEntityData().set(DATA_OWNER, Optional.ofNullable(EntityReference.read(compound, TAG_OWNER)));
+		byte loyalty = compound.getByteOr(TAG_LOYALTY, (byte) 0);
+		if (loyalty > 0) {
+			this.getEntityData().set(DATA_LOYALTY, loyalty);
+		}
 	}
 
 	@Override

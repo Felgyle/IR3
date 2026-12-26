@@ -11,11 +11,14 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * Item drop that flies straight back to the player who killed the mob with Loyalty.
  */
 public class LoyalItemEntity extends ItemEntity {
+	private static final String TAG_LOYALTY = "Loyalty";
 	private static final EntityDataAccessor<Byte> DATA_LOYALTY = SynchedEntityData.defineId(LoyalItemEntity.class, EntityDataSerializers.BYTE);
 	private static final int LIFETIME = 6000;
 	private static final int INFINITE_LIFETIME = -32768;
@@ -54,8 +57,10 @@ public class LoyalItemEntity extends ItemEntity {
 	@Override
 	public void tick() {
 		if (!this.getItem().isEmpty()) {
-			if (this.getOwner() instanceof Player player && EntitySelector.NO_SPECTATORS.test(player)) {
-				LoyalDropsHandler.tickLoyalEntity(this, player, this.getEntityData().get(DATA_LOYALTY));
+			byte loyalty = this.getEntityData().get(DATA_LOYALTY);
+			if (loyalty > 0 && this.getOwner() instanceof Player player && player.isAlive()
+				&& player.level() == this.level() && EntitySelector.NO_SPECTATORS.test(player)) {
+				LoyalDropsHandler.tickLoyalEntity(this, player, loyalty);
 				int currentAge = this.getAge();
 				if (currentAge != INFINITE_LIFETIME) {
 					((ItemEntityAccessor) this).ir$setAge(currentAge + 1);
@@ -63,11 +68,30 @@ public class LoyalItemEntity extends ItemEntity {
 				if (!this.level().isClientSide() && this.getAge() >= LIFETIME) {
 					this.discard();
 				}
-			} else if (!this.level().isClientSide()) {
-				super.tick();
+			} else {
+				this.noPhysics = false;
+				if (!this.level().isClientSide()) {
+					super.tick();
+				}
 			}
 		} else {
+			this.noPhysics = false;
 			super.tick();
+		}
+	}
+
+	@Override
+	public void addAdditionalSaveData(final ValueOutput compound) {
+		super.addAdditionalSaveData(compound);
+		compound.putByte(TAG_LOYALTY, this.getEntityData().get(DATA_LOYALTY));
+	}
+
+	@Override
+	public void readAdditionalSaveData(final ValueInput compound) {
+		super.readAdditionalSaveData(compound);
+		byte loyalty = compound.getByteOr(TAG_LOYALTY, (byte) 0);
+		if (loyalty > 0) {
+			this.getEntityData().set(DATA_LOYALTY, loyalty);
 		}
 	}
 }

@@ -1,11 +1,15 @@
 package com.felgyle.ir.gametest;
 
 import com.felgyle.ir.IndustrialReNew;
+import com.felgyle.ir.holddrop.mc.LootSource;
+import com.felgyle.ir.holddrop.mc.ThrownWeapon;
 import com.felgyle.ir.registry.ModEntities;
 import com.felgyle.ir.registry.ModItems;
+import com.felgyle.ir.trident.LoyalDropsHandler;
 import com.felgyle.ir.trident.LoyalExperienceOrb;
 import com.felgyle.ir.trident.LoyalItemEntity;
 import com.felgyle.ir.trident.WetEntityPredicate;
+import com.felgyle.ir.world.entity.PigeonEntity;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -14,10 +18,12 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SwingAnimationType;
@@ -27,7 +33,9 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.Repairable;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -110,6 +118,103 @@ public final class BetterTridentsGameTest {
 		LoyalExperienceOrb loyalOrb = new LoyalExperienceOrb(level, spawnPos, 5, null, 3);
 		if (loyalOrb.getType() != ModEntities.LOYAL_EXPERIENCE_ORB || loyalOrb.getValue() != 5) {
 			helper.fail("Expected LoyalExperienceOrb with value 5");
+			return;
+		}
+
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 40)
+	public void mobDeathLootWithoutAndWithLoyalty(final GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		Vec3 center = Vec3.atCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)));
+
+		// 1. Null-safety of LootSource and LoyalDropsHandler stacks
+		LootSource.push(null);
+		if (LootSource.current() != null) {
+			helper.fail("Expected LootSource.current() == null after push(null)");
+			return;
+		}
+		LootSource.pop();
+
+		LoyalDropsHandler.pushCapture(level, null);
+		if (LoyalDropsHandler.activeCapture() != null) {
+			helper.fail("Expected LoyalDropsHandler.activeCapture() == null after pushCapture(level, null)");
+			return;
+		}
+		LoyalDropsHandler.popCapture();
+
+		// 2. Killing a mob with non-Loyalty damage must NOT NPE in dropAllDeathLoot
+		Pig plainPig = EntityTypes.PIG.create(level, EntitySpawnReason.EVENT);
+		if (plainPig == null) {
+			helper.fail("Failed to create Pig");
+			return;
+		}
+		plainPig.setPos(center.x, center.y, center.z);
+		level.addFreshEntity(plainPig);
+		plainPig.hurtServer(level, level.damageSources().genericKill(), 100.0F);
+		if (plainPig.isAlive()) {
+			helper.fail("Expected plainPig to die from genericKill");
+			return;
+		}
+		if (LoyalDropsHandler.activeCapture() != null || LootSource.current() != null) {
+			helper.fail("Expected clean ThreadLocal stacks after non-Loyalty death");
+			return;
+		}
+
+		// 3. Exact crash reproducer: killing a Pigeon with a plain (non-Loyalty) ThrownWeapon
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setPos(center.x, center.y, center.z);
+		PigeonEntity pigeon = ModEntities.PIGEON.create(level, EntitySpawnReason.EVENT);
+		if (pigeon == null) {
+			helper.fail("Failed to create PigeonEntity");
+			return;
+		}
+		pigeon.setPos(center.x + 1.0, center.y, center.z);
+		level.addFreshEntity(pigeon);
+		ThrownWeapon plainSword = new ThrownWeapon(level, player, new ItemStack(Items.DIAMOND_SWORD), 0, 1.0F, false);
+		DamageSource plainThrow = level.damageSources().thrown(plainSword, player);
+		pigeon.hurtServer(level, plainThrow, 100.0F);
+		plainSword.discard();
+		if (pigeon.isAlive()) {
+			helper.fail("Expected PigeonEntity to die from plain ThrownWeapon");
+			return;
+		}
+		if (LoyalDropsHandler.activeCapture() != null || LootSource.current() != null) {
+			helper.fail("Expected clean ThreadLocal stacks after plain ThrownWeapon kill");
+			return;
+		}
+
+		// 4. Killing a mob with a Loyalty III ThrownWeapon captures drops as LoyalItemEntity
+		ItemStack loyalSwordStack = new ItemStack(Items.DIAMOND_SWORD);
+		var loyaltyHolder = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.LOYALTY);
+		loyalSwordStack.enchant(loyaltyHolder, 3);
+		ThrownWeapon loyalSword = new ThrownWeapon(level, player, loyalSwordStack, 0, 1.0F, false);
+		DamageSource loyalThrow = level.damageSources().thrown(loyalSword, player);
+		if (LoyalDropsHandler.getLoyaltyLevel(loyalThrow) != 3) {
+			helper.fail("Expected getLoyaltyLevel == 3 for Loyalty III ThrownWeapon");
+			return;
+		}
+		Pig loyalPig = EntityTypes.PIG.create(level, EntitySpawnReason.EVENT);
+		if (loyalPig == null) {
+			helper.fail("Failed to create loyalPig");
+			return;
+		}
+		loyalPig.setPos(center.x, center.y, center.z + 1.0);
+		level.addFreshEntity(loyalPig);
+		loyalPig.hurtServer(level, loyalThrow, 100.0F);
+		loyalSword.discard();
+		if (loyalPig.isAlive()) {
+			helper.fail("Expected loyalPig to die from Loyalty ThrownWeapon");
+			return;
+		}
+		var loyalItems = level.getEntitiesOfClass(LoyalItemEntity.class, new AABB(center, center).inflate(6.0));
+		if (loyalItems.isEmpty()) {
+			helper.fail("Expected at least one LoyalItemEntity drop from Loyalty kill");
+			return;
+		}
+		if (LoyalDropsHandler.activeCapture() != null || LootSource.current() != null) {
+			helper.fail("Expected clean ThreadLocal stacks after Loyalty kill");
 			return;
 		}
 
