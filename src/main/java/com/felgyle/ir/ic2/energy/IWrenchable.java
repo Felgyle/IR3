@@ -10,9 +10,13 @@ import net.minecraft.world.level.block.state.BlockState;
  * Implemented by IC2 Classic blocks that can be rotated or safely dismantled with the Wrench.
  */
 public interface IWrenchable {
-	boolean wrenchCanSetFacing(Level level, BlockPos pos, BlockState state, Direction newFacing, Player player);
+	default boolean wrenchCanSetFacing(final Level level, final BlockPos pos, final BlockState state, final Direction newFacing, final Player player) {
+		return false;
+	}
 
-	boolean wrenchSetFacing(Level level, BlockPos pos, BlockState state, Direction newFacing, Player player);
+	default boolean wrenchSetFacing(final Level level, final BlockPos pos, final BlockState state, final Direction newFacing, final Player player) {
+		return false;
+	}
 
 	boolean wrenchDismantle(Level level, BlockPos pos, BlockState state, Player player);
 }

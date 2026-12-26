@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "GVG",
+    " G "
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "V": "ir:reactor_heat_vent"
+  },
+  "result": {
+    "id": "ir:overclocked_heat_vent",
+    "count": 1
+  }
+}

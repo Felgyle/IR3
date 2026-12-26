@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "UUU",
+    " U ",
+    "UUU"
+  ],
+  "key": {
+    "U": "ir:uu_matter"
+  },
+  "result": {
+    "id": "ir:iridium_ore",
+    "count": 1
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "UIU",
+    "III",
+    "UIU"
+  ],
+  "key": {
+    "U": "ir:uranium_cell",
+    "I": "ir:refined_iron_ingot"
+  },
+  "result": {
+    "id": "ir:quad_uranium_cell",
+    "count": 1
+  }
+}

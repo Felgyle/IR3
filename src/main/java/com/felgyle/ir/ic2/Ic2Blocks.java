@@ -4,13 +4,21 @@ import com.felgyle.ir.IndustrialReNew;
 import com.felgyle.ir.ic2.block.CableType;
 import com.felgyle.ir.ic2.block.GeneratorType;
 import com.felgyle.ir.ic2.block.Ic2CableBlock;
+import com.felgyle.ir.ic2.block.Ic2ConstructionFoamBlock;
+import com.felgyle.ir.ic2.block.Ic2ExplosiveBlock;
 import com.felgyle.ir.ic2.block.Ic2GeneratorBlock;
 import com.felgyle.ir.ic2.block.Ic2IronFurnaceBlock;
 import com.felgyle.ir.ic2.block.Ic2MachineBlock;
+import com.felgyle.ir.ic2.block.Ic2MassFabricatorBlock;
+import com.felgyle.ir.ic2.block.Ic2MinerBlock;
+import com.felgyle.ir.ic2.block.Ic2PumpBlock;
 import com.felgyle.ir.ic2.block.Ic2StorageBlock;
+import com.felgyle.ir.ic2.block.Ic2TeleporterBlock;
 import com.felgyle.ir.ic2.block.Ic2TransformerBlock;
 import com.felgyle.ir.ic2.block.StorageType;
 import com.felgyle.ir.ic2.block.TransformerType;
+import com.felgyle.ir.ic2.reactor.Ic2ReactorBlock;
+import com.felgyle.ir.ic2.reactor.Ic2ReactorChamberBlock;
 import com.felgyle.ir.ic2.recipe.Ic2MachineType;
 import java.util.function.Function;
 import net.minecraft.core.Registry;
@@ -18,8 +26,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.material.MapColor;
 
 /**
@@ -72,6 +83,46 @@ public final class Ic2Blocks {
 	public static final Block COMPRESSOR = registerMachine(Ic2MachineType.COMPRESSOR);
 	public static final Block RECYCLER = registerMachine(Ic2MachineType.RECYCLER);
 	public static final Block INDUCTION_FURNACE = registerMachine(Ic2MachineType.INDUCTION_FURNACE);
+
+	// ================= STAGE 3: URANIUM, REINFORCED, FOAM, EXPLOSIVES, REACTOR & ADVANCED MACHINES =================
+	public static final Block URANIUM_ORE = register("uranium_ore", Block::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(4.0F, 6.0F).sound(SoundType.STONE));
+	public static final Block DEEPSLATE_URANIUM_ORE = register("deepslate_uranium_ore", Block::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).requiresCorrectToolForDrops().strength(5.5F, 6.0F).sound(SoundType.DEEPSLATE));
+	public static final Block URANIUM_BLOCK = register("uranium_block", Block::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).requiresCorrectToolForDrops().strength(5.0F, 8.0F).sound(SoundType.METAL));
+
+	public static final Block REINFORCED_STONE = register("reinforced_stone", Block::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(40.0F, 150.0F).sound(SoundType.STONE));
+	public static final Block REINFORCED_GLASS = register("reinforced_glass", TransparentBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.NONE).requiresCorrectToolForDrops().strength(25.0F, 150.0F).sound(SoundType.GLASS).noOcclusion());
+	public static final Block REINFORCED_DOOR = register("reinforced_door", props -> new DoorBlock(BlockSetType.IRON, props),
+		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(30.0F, 150.0F).sound(SoundType.METAL).noOcclusion());
+
+	public static final Block CONSTRUCTION_FOAM = register("construction_foam", Ic2ConstructionFoamBlock::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(0.2F, 0.2F).noCollision().randomTicks().sound(SoundType.SLIME_BLOCK));
+	public static final Block CF_WALL = register("cf_wall", Block::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).requiresCorrectToolForDrops().strength(3.0F, 12.0F).sound(SoundType.STONE));
+
+	public static final Block INDUSTRIAL_TNT = register("industrial_tnt", props -> new Ic2ExplosiveBlock(props, false),
+		BlockBehaviour.Properties.of().mapColor(MapColor.FIRE).instabreak().sound(SoundType.GRASS));
+	public static final Block NUKE = register("nuke", props -> new Ic2ExplosiveBlock(props, true),
+		BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(1.5F, 2.0F).sound(SoundType.METAL));
+
+	public static final Block NUCLEAR_REACTOR = register("nuclear_reactor", Ic2ReactorBlock::new,
+		advancedMachineProps().lightLevel(st -> st.getValue(Ic2ReactorBlock.ACTIVE) ? 12 : 0));
+	public static final Block REACTOR_CHAMBER = register("reactor_chamber", Ic2ReactorChamberBlock::new, advancedMachineProps());
+
+	public static final Block MASS_FABRICATOR = register("mass_fabricator", Ic2MassFabricatorBlock::new,
+		advancedMachineProps().lightLevel(st -> st.getValue(Ic2MassFabricatorBlock.ACTIVE) ? 12 : 0));
+	public static final Block MINER = register("miner", Ic2MinerBlock::new,
+		machineProps().lightLevel(st -> st.getValue(Ic2MinerBlock.ACTIVE) ? 8 : 0));
+	public static final Block MINING_PIPE = register("mining_pipe", Block::new,
+		BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0F, 4.0F).sound(SoundType.METAL).noOcclusion());
+	public static final Block PUMP = register("pump", Ic2PumpBlock::new,
+		machineProps().lightLevel(st -> st.getValue(Ic2PumpBlock.ACTIVE) ? 8 : 0));
+	public static final Block TELEPORTER = register("teleporter", Ic2TeleporterBlock::new,
+		advancedMachineProps().lightLevel(st -> st.getValue(Ic2TeleporterBlock.ACTIVE) ? 13 : 0));
 
 	public static final Block[] ALL_CABLES = {
 		TIN_CABLE, COPPER_CABLE, INSULATED_COPPER_CABLE,

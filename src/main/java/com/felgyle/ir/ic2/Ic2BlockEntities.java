@@ -5,8 +5,14 @@ import com.felgyle.ir.ic2.block.Ic2CableBlockEntity;
 import com.felgyle.ir.ic2.block.Ic2GeneratorBlockEntity;
 import com.felgyle.ir.ic2.block.Ic2IronFurnaceBlockEntity;
 import com.felgyle.ir.ic2.block.Ic2MachineBlockEntity;
+import com.felgyle.ir.ic2.block.Ic2MassFabricatorBlockEntity;
+import com.felgyle.ir.ic2.block.Ic2MinerBlockEntity;
+import com.felgyle.ir.ic2.block.Ic2PumpBlockEntity;
 import com.felgyle.ir.ic2.block.Ic2StorageBlockEntity;
+import com.felgyle.ir.ic2.block.Ic2TeleporterBlockEntity;
 import com.felgyle.ir.ic2.block.Ic2TransformerBlockEntity;
+import com.felgyle.ir.ic2.reactor.Ic2ReactorBlockEntity;
+import com.felgyle.ir.ic2.reactor.Ic2ReactorChamberBlockEntity;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -45,6 +51,38 @@ public final class Ic2BlockEntities {
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
 		IndustrialReNew.id("ic2_machine"),
 		FabricBlockEntityTypeBuilder.create(Ic2MachineBlockEntity::new, Ic2Blocks.ALL_MACHINES).build()
+	);
+
+	// Stage 3 Block Entities
+	public static final BlockEntityType<Ic2ReactorBlockEntity> NUCLEAR_REACTOR = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		IndustrialReNew.id("ic2_nuclear_reactor"),
+		FabricBlockEntityTypeBuilder.create(Ic2ReactorBlockEntity::new, Ic2Blocks.NUCLEAR_REACTOR).build()
+	);
+	public static final BlockEntityType<Ic2ReactorChamberBlockEntity> REACTOR_CHAMBER = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		IndustrialReNew.id("ic2_reactor_chamber"),
+		FabricBlockEntityTypeBuilder.create(Ic2ReactorChamberBlockEntity::new, Ic2Blocks.REACTOR_CHAMBER).build()
+	);
+	public static final BlockEntityType<Ic2MassFabricatorBlockEntity> MASS_FABRICATOR = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		IndustrialReNew.id("ic2_mass_fabricator"),
+		FabricBlockEntityTypeBuilder.create(Ic2MassFabricatorBlockEntity::new, Ic2Blocks.MASS_FABRICATOR).build()
+	);
+	public static final BlockEntityType<Ic2MinerBlockEntity> MINER = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		IndustrialReNew.id("ic2_miner"),
+		FabricBlockEntityTypeBuilder.create(Ic2MinerBlockEntity::new, Ic2Blocks.MINER).build()
+	);
+	public static final BlockEntityType<Ic2PumpBlockEntity> PUMP = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		IndustrialReNew.id("ic2_pump"),
+		FabricBlockEntityTypeBuilder.create(Ic2PumpBlockEntity::new, Ic2Blocks.PUMP).build()
+	);
+	public static final BlockEntityType<Ic2TeleporterBlockEntity> TELEPORTER = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		IndustrialReNew.id("ic2_teleporter"),
+		FabricBlockEntityTypeBuilder.create(Ic2TeleporterBlockEntity::new, Ic2Blocks.TELEPORTER).build()
 	);
 
 	private Ic2BlockEntities() {

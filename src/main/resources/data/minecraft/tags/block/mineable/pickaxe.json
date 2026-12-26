@@ -74,6 +74,20 @@
     "ir:extractor",
     "ir:compressor",
     "ir:recycler",
-    "ir:induction_furnace"
+    "ir:induction_furnace",
+    "ir:uranium_ore",
+    "ir:deepslate_uranium_ore",
+    "ir:uranium_block",
+    "ir:reinforced_stone",
+    "ir:reinforced_glass",
+    "ir:reinforced_door",
+    "ir:cf_wall",
+    "ir:nuclear_reactor",
+    "ir:reactor_chamber",
+    "ir:mass_fabricator",
+    "ir:miner",
+    "ir:mining_pipe",
+    "ir:pump",
+    "ir:teleporter"
   ]
 }

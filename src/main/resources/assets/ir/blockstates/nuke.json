@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "primed=false": {
+      "model": "ir:block/nuke"
+    },
+    "primed=true": {
+      "model": "ir:block/nuke"
+    }
+  }
+}

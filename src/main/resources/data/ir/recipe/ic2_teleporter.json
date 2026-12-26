@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CFC",
+    "GMG",
+    "ADA"
+  ],
+  "key": {
+    "C": "ir:advanced_circuit",
+    "F": "ir:frequency_transmitter",
+    "G": "ir:glass_fibre_cable",
+    "M": "ir:advanced_machine_block",
+    "A": "ir:advanced_alloy",
+    "D": "minecraft:diamond"
+  },
+  "result": {
+    "id": "ir:teleporter",
+    "count": 1
+  }
+}

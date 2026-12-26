@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TTT",
+    "CCC",
+    "TTT"
+  ],
+  "key": {
+    "T": "ir:tin_ingot",
+    "C": "ir:coolant_cell_10k"
+  },
+  "result": {
+    "id": "ir:coolant_cell_30k",
+    "count": 1
+  }
+}

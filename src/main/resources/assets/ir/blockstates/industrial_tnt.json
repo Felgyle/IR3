@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "primed=false": {
+      "model": "ir:block/industrial_tnt"
+    },
+    "primed=true": {
+      "model": "ir:block/industrial_tnt"
+    }
+  }
+}

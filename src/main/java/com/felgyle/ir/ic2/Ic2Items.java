@@ -7,12 +7,15 @@ import com.felgyle.ir.ic2.armor.Ic2ElectricArmorItem;
 import com.felgyle.ir.ic2.energy.EuItemHelper;
 import com.felgyle.ir.ic2.energy.EuTier;
 import com.felgyle.ir.ic2.item.BatteryItem;
+import com.felgyle.ir.ic2.item.CfSprayerItem;
 import com.felgyle.ir.ic2.item.ChainsawItem;
+import com.felgyle.ir.ic2.item.DynamiteItem;
 import com.felgyle.ir.ic2.item.ElectricHoeItem;
 import com.felgyle.ir.ic2.item.ElectricTreetapItem;
 import com.felgyle.ir.ic2.item.ElectricWrenchItem;
 import com.felgyle.ir.ic2.item.EuReaderItem;
 import com.felgyle.ir.ic2.item.FluidCellItem;
+import com.felgyle.ir.ic2.item.FrequencyTransmitterItem;
 import com.felgyle.ir.ic2.item.InsulationCutterItem;
 import com.felgyle.ir.ic2.item.MiningDrillItem;
 import com.felgyle.ir.ic2.item.MiningLaserItem;
@@ -22,6 +25,7 @@ import com.felgyle.ir.ic2.item.ScrapBoxItem;
 import com.felgyle.ir.ic2.item.TreetapItem;
 import com.felgyle.ir.ic2.item.UpgradeItem;
 import com.felgyle.ir.ic2.item.WrenchItem;
+import com.felgyle.ir.ic2.reactor.ReactorComponentItem;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
@@ -237,6 +241,52 @@ public final class Ic2Items {
 		props -> new Ic2ElectricArmorItem(props, Ic2ElectricArmorItem.Kind.QUANTUM_BOOTS),
 		Ic2ArmorAssets.electricArmorProperties(EquipmentSlot.FEET, Ic2ArmorAssets.QUANTUM, SoundEvents.ARMOR_EQUIP_NETHERITE, 4, 3.0F, 0.1F, "quantum_boots"));
 
+	// ================= STAGE 3: BLOCK ITEMS =================
+	public static final Item URANIUM_ORE = registerBlock("uranium_ore", Ic2Blocks.URANIUM_ORE);
+	public static final Item DEEPSLATE_URANIUM_ORE = registerBlock("deepslate_uranium_ore", Ic2Blocks.DEEPSLATE_URANIUM_ORE);
+	public static final Item URANIUM_BLOCK = registerBlock("uranium_block", Ic2Blocks.URANIUM_BLOCK);
+	public static final Item REINFORCED_STONE = registerBlock("reinforced_stone", Ic2Blocks.REINFORCED_STONE);
+	public static final Item REINFORCED_GLASS = registerBlock("reinforced_glass", Ic2Blocks.REINFORCED_GLASS);
+	public static final Item REINFORCED_DOOR = registerBlock("reinforced_door", Ic2Blocks.REINFORCED_DOOR);
+	public static final Item CONSTRUCTION_FOAM = registerBlock("construction_foam", Ic2Blocks.CONSTRUCTION_FOAM);
+	public static final Item CF_WALL = registerBlock("cf_wall", Ic2Blocks.CF_WALL);
+	public static final Item INDUSTRIAL_TNT = registerBlock("industrial_tnt", Ic2Blocks.INDUSTRIAL_TNT);
+	public static final Item NUKE = registerBlock("nuke", Ic2Blocks.NUKE);
+	public static final Item NUCLEAR_REACTOR = registerBlock("nuclear_reactor", Ic2Blocks.NUCLEAR_REACTOR);
+	public static final Item REACTOR_CHAMBER = registerBlock("reactor_chamber", Ic2Blocks.REACTOR_CHAMBER);
+	public static final Item MASS_FABRICATOR = registerBlock("mass_fabricator", Ic2Blocks.MASS_FABRICATOR);
+	public static final Item MINER = registerBlock("miner", Ic2Blocks.MINER);
+	public static final Item MINING_PIPE = registerBlock("mining_pipe", Ic2Blocks.MINING_PIPE);
+	public static final Item PUMP = registerBlock("pump", Ic2Blocks.PUMP);
+	public static final Item TELEPORTER = registerBlock("teleporter", Ic2Blocks.TELEPORTER);
+
+	// ================= STAGE 3: MATERIALS, EXPLOSIVES, TOOLS & REACTOR COMPONENTS =================
+	public static final Item RAW_URANIUM = register("raw_uranium", Item::new, new Item.Properties());
+	public static final Item URANIUM_INGOT = register("uranium_ingot", Item::new, new Item.Properties());
+	public static final Item UU_MATTER = register("uu_matter", Item::new, new Item.Properties());
+	public static final Item CF_PELLET = register("cf_pellet", Item::new, new Item.Properties());
+	public static final Item CF_SPRAYER = register("cf_sprayer", CfSprayerItem::new, new Item.Properties().stacksTo(1));
+	public static final Item DYNAMITE = register("dynamite", props -> new DynamiteItem(props, false), new Item.Properties().stacksTo(16));
+	public static final Item STICKY_DYNAMITE = register("sticky_dynamite", props -> new DynamiteItem(props, true), new Item.Properties().stacksTo(16));
+	public static final Item FREQUENCY_TRANSMITTER = register("frequency_transmitter", FrequencyTransmitterItem::new, new Item.Properties().stacksTo(1));
+
+	public static final Item URANIUM_CELL = registerReactor("uranium_cell", ReactorComponentItem.ComponentType.URANIUM_CELL);
+	public static final Item DUAL_URANIUM_CELL = registerReactor("dual_uranium_cell", ReactorComponentItem.ComponentType.DUAL_URANIUM_CELL);
+	public static final Item QUAD_URANIUM_CELL = registerReactor("quad_uranium_cell", ReactorComponentItem.ComponentType.QUAD_URANIUM_CELL);
+	public static final Item COOLANT_CELL_10K = registerReactor("coolant_cell_10k", ReactorComponentItem.ComponentType.COOLANT_10K);
+	public static final Item COOLANT_CELL_30K = registerReactor("coolant_cell_30k", ReactorComponentItem.ComponentType.COOLANT_30K);
+	public static final Item COOLANT_CELL_60K = registerReactor("coolant_cell_60k", ReactorComponentItem.ComponentType.COOLANT_60K);
+	public static final Item HEAT_VENT = registerReactor("heat_vent", ReactorComponentItem.ComponentType.HEAT_VENT);
+	public static final Item REACTOR_HEAT_VENT = registerReactor("reactor_heat_vent", ReactorComponentItem.ComponentType.REACTOR_HEAT_VENT);
+	public static final Item OVERCLOCKED_HEAT_VENT = registerReactor("overclocked_heat_vent", ReactorComponentItem.ComponentType.OVERCLOCKED_HEAT_VENT);
+	public static final Item COMPONENT_HEAT_VENT = registerReactor("component_heat_vent", ReactorComponentItem.ComponentType.COMPONENT_HEAT_VENT);
+	public static final Item HEAT_EXCHANGER = registerReactor("heat_exchanger", ReactorComponentItem.ComponentType.HEAT_EXCHANGER);
+	public static final Item ADVANCED_HEAT_EXCHANGER = registerReactor("advanced_heat_exchanger", ReactorComponentItem.ComponentType.ADVANCED_HEAT_EXCHANGER);
+	public static final Item REACTOR_PLATING = registerReactor("reactor_plating", ReactorComponentItem.ComponentType.REACTOR_PLATING);
+	public static final Item CONTAINMENT_PLATING = registerReactor("containment_plating", ReactorComponentItem.ComponentType.CONTAINMENT_PLATING);
+	public static final Item NEUTRON_REFLECTOR = registerReactor("neutron_reflector", ReactorComponentItem.ComponentType.NEUTRON_REFLECTOR);
+	public static final Item THICK_NEUTRON_REFLECTOR = registerReactor("thick_neutron_reflector", ReactorComponentItem.ComponentType.THICK_NEUTRON_REFLECTOR);
+
 	public static final ResourceKey<CreativeModeTab> IC2_TAB_KEY = ResourceKey.create(
 		Registries.CREATIVE_MODE_TAB,
 		IndustrialReNew.id("ic2_classic")
@@ -373,6 +423,48 @@ public final class Ic2Items {
 				output.accept(EuItemHelper.createCharged(QUANTUM_JETPLATE));
 				output.accept(EuItemHelper.createCharged(QUANTUM_LEGGINGS));
 				output.accept(EuItemHelper.createCharged(QUANTUM_BOOTS));
+				// Stage 3: Nuclear Reactor, Advanced Machines, Uranium, Reinforced, Explosives & CF Foam
+				output.accept(NUCLEAR_REACTOR);
+				output.accept(REACTOR_CHAMBER);
+				output.accept(MASS_FABRICATOR);
+				output.accept(MINER);
+				output.accept(MINING_PIPE);
+				output.accept(PUMP);
+				output.accept(TELEPORTER);
+				output.accept(FREQUENCY_TRANSMITTER);
+				output.accept(UU_MATTER);
+				output.accept(URANIUM_ORE);
+				output.accept(DEEPSLATE_URANIUM_ORE);
+				output.accept(RAW_URANIUM);
+				output.accept(URANIUM_INGOT);
+				output.accept(URANIUM_BLOCK);
+				output.accept(URANIUM_CELL);
+				output.accept(DUAL_URANIUM_CELL);
+				output.accept(QUAD_URANIUM_CELL);
+				output.accept(COOLANT_CELL_10K);
+				output.accept(COOLANT_CELL_30K);
+				output.accept(COOLANT_CELL_60K);
+				output.accept(HEAT_VENT);
+				output.accept(REACTOR_HEAT_VENT);
+				output.accept(OVERCLOCKED_HEAT_VENT);
+				output.accept(COMPONENT_HEAT_VENT);
+				output.accept(HEAT_EXCHANGER);
+				output.accept(ADVANCED_HEAT_EXCHANGER);
+				output.accept(REACTOR_PLATING);
+				output.accept(CONTAINMENT_PLATING);
+				output.accept(NEUTRON_REFLECTOR);
+				output.accept(THICK_NEUTRON_REFLECTOR);
+				output.accept(REINFORCED_STONE);
+				output.accept(REINFORCED_GLASS);
+				output.accept(REINFORCED_DOOR);
+				output.accept(CF_SPRAYER);
+				output.accept(CF_PELLET);
+				output.accept(CONSTRUCTION_FOAM);
+				output.accept(CF_WALL);
+				output.accept(INDUSTRIAL_TNT);
+				output.accept(NUKE);
+				output.accept(DYNAMITE);
+				output.accept(STICKY_DYNAMITE);
 			})
 			.build()
 	);
@@ -382,6 +474,10 @@ public final class Ic2Items {
 
 	private static Item registerBlock(final String name, final Block block) {
 		return register(name, props -> new BlockItem(block, props), new Item.Properties().useBlockDescriptionPrefix());
+	}
+
+	private static Item registerReactor(final String name, final ReactorComponentItem.ComponentType type) {
+		return register(name, props -> new ReactorComponentItem(props, type), new Item.Properties().stacksTo(1));
 	}
 
 	private static <T extends Item> T register(final String name, final Function<Item.Properties, T> factory, final Item.Properties properties) {

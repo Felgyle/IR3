@@ -61,6 +61,8 @@ public final class Ic2Recipes {
 		add(MACERATOR, ModItems.DEEPSLATE_SILVER_ORE, 1, ModItems.SILVER_DUST, 2);
 		add(MACERATOR, ModItems.NETHER_SILVER_ORE, 1, ModItems.SILVER_DUST, 2);
 		add(MACERATOR, ModItems.RAW_SILVER, 1, ModItems.SILVER_DUST, 2);
+		add(MACERATOR, Ic2Items.URANIUM_ORE, 1, Ic2Items.RAW_URANIUM, 2);
+		add(MACERATOR, Ic2Items.DEEPSLATE_URANIUM_ORE, 1, Ic2Items.RAW_URANIUM, 2);
 
 		// Ingots -> 1x dust
 		add(MACERATOR, Items.IRON_INGOT, 1, Ic2Items.IRON_DUST, 1);
@@ -117,6 +119,7 @@ public final class Ic2Recipes {
 		add(COMPRESSOR, Ic2Items.CARBON_MESH, 1, Ic2Items.CARBON_PLATE, 1);
 		add(COMPRESSOR, Ic2Items.COAL_BALL, 1, Ic2Items.COMPRESSED_COAL_BALL, 1);
 		add(COMPRESSOR, Ic2Items.COAL_CHUNK, 1, Ic2Items.INDUSTRIAL_DIAMOND, 1);
+		add(COMPRESSOR, Ic2Items.RAW_URANIUM, 1, Ic2Items.URANIUM_INGOT, 1);
 		add(COMPRESSOR, Items.SNOWBALL, 4, Items.ICE, 1);
 		add(COMPRESSOR, Items.SAND, 4, Items.SANDSTONE, 1);
 		add(COMPRESSOR, Items.RED_SAND, 4, Items.RED_SANDSTONE, 1);

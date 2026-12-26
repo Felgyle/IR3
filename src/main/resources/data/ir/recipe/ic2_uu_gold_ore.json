@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " U ",
+    "UUU",
+    " U "
+  ],
+  "key": {
+    "U": "ir:uu_matter"
+  },
+  "result": {
+    "id": "minecraft:gold_ore",
+    "count": 2
+  }
+}

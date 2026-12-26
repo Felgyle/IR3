@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GCG",
+    "EPE",
+    "GCG"
+  ],
+  "key": {
+    "G": "ir:insulated_copper_cable",
+    "C": "ir:electronic_circuit",
+    "E": "ir:heat_exchanger",
+    "P": "minecraft:copper_ingot"
+  },
+  "result": {
+    "id": "ir:advanced_heat_exchanger",
+    "count": 1
+  }
+}

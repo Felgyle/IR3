@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "CUC",
+    " C "
+  ],
+  "key": {
+    "C": "ir:empty_cell",
+    "U": "ir:uranium_ingot"
+  },
+  "result": {
+    "id": "ir:uranium_cell",
+    "count": 1
+  }
+}

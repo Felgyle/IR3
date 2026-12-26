@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ECE",
+    "EME",
+    "PTP"
+  ],
+  "key": {
+    "E": "ir:empty_cell",
+    "C": "ir:electronic_circuit",
+    "M": "ir:machine_block",
+    "P": "ir:mining_pipe",
+    "T": "ir:treetap"
+  },
+  "result": {
+    "id": "ir:pump",
+    "count": 1
+  }
+}

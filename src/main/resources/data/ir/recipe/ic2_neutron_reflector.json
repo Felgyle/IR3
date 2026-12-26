@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CTC",
+    "TPT",
+    "CTC"
+  ],
+  "key": {
+    "C": "ir:coal_dust",
+    "T": "ir:tin_ingot",
+    "P": "minecraft:copper_ingot"
+  },
+  "result": {
+    "id": "ir:neutron_reflector",
+    "count": 1
+  }
+}

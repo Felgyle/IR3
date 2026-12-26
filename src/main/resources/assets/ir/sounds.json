@@ -990,5 +990,68 @@
         "name": "ir:ic2/trampoline"
       }
     ]
+  },
+  "ic2.reactor_operating": {
+    "sounds": [
+      {
+        "name": "ir:ic2/reactor_operating"
+      }
+    ]
+  },
+  "ic2.geiger_low": {
+    "sounds": [
+      {
+        "name": "ir:ic2/geiger_low"
+      }
+    ]
+  },
+  "ic2.geiger_med": {
+    "sounds": [
+      {
+        "name": "ir:ic2/geiger_med"
+      }
+    ]
+  },
+  "ic2.geiger_high": {
+    "sounds": [
+      {
+        "name": "ir:ic2/geiger_high"
+      }
+    ]
+  },
+  "ic2.massfab": {
+    "sounds": [
+      {
+        "name": "ir:ic2/massfab"
+      }
+    ]
+  },
+  "ic2.miner": {
+    "sounds": [
+      {
+        "name": "ir:ic2/miner"
+      }
+    ]
+  },
+  "ic2.pump": {
+    "sounds": [
+      {
+        "name": "ir:ic2/pump"
+      }
+    ]
+  },
+  "ic2.teleport": {
+    "sounds": [
+      {
+        "name": "ir:ic2/teleport"
+      }
+    ]
+  },
+  "ic2.nuke": {
+    "sounds": [
+      {
+        "name": "ir:ic2/nuke"
+      }
+    ]
   }
 }

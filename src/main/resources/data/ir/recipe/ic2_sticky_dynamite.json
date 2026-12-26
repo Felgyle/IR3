@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:dynamite",
+    "ir:rubber_resin"
+  ],
+  "result": {
+    "id": "ir:sticky_dynamite",
+    "count": 1
+  }
+}

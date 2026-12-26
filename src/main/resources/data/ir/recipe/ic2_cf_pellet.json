@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SCS",
+    "CLC",
+    "SCS"
+  ],
+  "key": {
+    "S": "minecraft:sand",
+    "C": "minecraft:clay_ball",
+    "L": "ir:coal_dust"
+  },
+  "result": {
+    "id": "ir:cf_pellet",
+    "count": 4
+  }
+}

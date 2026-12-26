@@ -101,6 +101,11 @@ public final class ModWorldgen {
 		IndustrialReNew.id("pebbles")
 	);
 
+	public static final ResourceKey<PlacedFeature> URANIUM_ORE_PLACED = ResourceKey.create(
+		Registries.PLACED_FEATURE,
+		IndustrialReNew.id("uranium_ore")
+	);
+
 	public static final ResourceKey<PlacedFeature> HOLLOW_OAK_LOG_PLACED = ResourceKey.create(
 		Registries.PLACED_FEATURE,
 		IndustrialReNew.id("hollow_oak_log")
@@ -236,6 +241,11 @@ public final class ModWorldgen {
 			BiomeSelectors.includeByKey(Biomes.DAPPLED_FOREST, Biomes.FOREST),
 			GenerationStep.Decoration.VEGETAL_DECORATION,
 			HOLLOW_POPLAR_LOG_PLACED
+		);
+		BiomeModifications.addFeature(
+			BiomeSelectors.foundInOverworld(),
+			GenerationStep.Decoration.UNDERGROUND_ORES,
+			URANIUM_ORE_PLACED
 		);
 		BiomeModifications.addFeature(
 			BiomeSelectors.includeByKey(Biomes.SWAMP, Biomes.MANGROVE_SWAMP, Biomes.JUNGLE, Biomes.SPARSE_JUNGLE),

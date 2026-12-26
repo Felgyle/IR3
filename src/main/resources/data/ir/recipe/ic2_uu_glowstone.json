@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " U ",
+    "U U",
+    "UUU"
+  ],
+  "key": {
+    "U": "ir:uu_matter"
+  },
+  "result": {
+    "id": "minecraft:glowstone",
+    "count": 9
+  }
+}

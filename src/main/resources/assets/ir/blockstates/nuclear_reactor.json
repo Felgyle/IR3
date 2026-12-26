@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "ir:block/nuclear_reactor"
+    },
+    "active=true": {
+      "model": "ir:block/nuclear_reactor_active"
+    }
+  }
+}

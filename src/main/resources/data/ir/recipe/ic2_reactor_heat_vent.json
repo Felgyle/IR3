@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "CVC",
+    "CCC"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "V": "ir:heat_vent"
+  },
+  "result": {
+    "id": "ir:reactor_heat_vent",
+    "count": 1
+  }
+}

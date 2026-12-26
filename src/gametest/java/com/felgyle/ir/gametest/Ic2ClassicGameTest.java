@@ -7,11 +7,16 @@ import com.felgyle.ir.ic2.armor.Ic2ArmorHandler;
 import com.felgyle.ir.ic2.block.Ic2GeneratorBlockEntity;
 import com.felgyle.ir.ic2.block.Ic2IronFurnaceBlockEntity;
 import com.felgyle.ir.ic2.block.Ic2MachineBlockEntity;
+import com.felgyle.ir.ic2.block.Ic2MassFabricatorBlockEntity;
+import com.felgyle.ir.ic2.block.Ic2PumpBlockEntity;
 import com.felgyle.ir.ic2.block.Ic2StorageBlock;
 import com.felgyle.ir.ic2.block.Ic2StorageBlockEntity;
+import com.felgyle.ir.ic2.block.Ic2TeleporterBlockEntity;
 import com.felgyle.ir.ic2.block.Ic2TransformerBlock;
 import com.felgyle.ir.ic2.energy.EuItemHelper;
 import com.felgyle.ir.ic2.item.NanoSaberItem;
+import com.felgyle.ir.ic2.reactor.Ic2ReactorBlockEntity;
+import com.felgyle.ir.ic2.reactor.ReactorComponentItem;
 import com.felgyle.ir.ic2.recipe.Ic2MachineType;
 import com.felgyle.ir.ic2.recipe.Ic2Recipes;
 import com.felgyle.ir.registry.ModItems;
@@ -234,5 +239,109 @@ public final class Ic2ClassicGameTest {
 		}
 
 		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 80)
+	public void ic2Stage3ReactorMassFabMinerPumpAndTeleporter(final GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+
+		// 1. Verify Stage 3 & UU-Matter recipes loaded
+		for (String recipeId : new String[]{
+			"ic2_nuclear_reactor", "ic2_reactor_chamber", "ic2_mass_fabricator",
+			"ic2_uu_iridium_ore", "ic2_uu_rubber_resin", "ic2_miner", "ic2_pump",
+			"ic2_teleporter", "ic2_nuke", "ic2_reinforced_stone", "ic2_uranium_cell"
+		}) {
+			var key = ResourceKey.create(Registries.RECIPE, IndustrialReNew.id(recipeId));
+			if (level.getServer().getRecipeManager().byKey(key).isEmpty()) {
+				helper.fail("Expected IC2 Stage 3 recipe to be loaded: " + recipeId);
+				return;
+			}
+		}
+
+		// 2. Verify Nuclear Reactor + Chamber + Uranium Cell + Neutron Reflector + Coolant Cell thermal simulation
+		BlockPos reactorPos = helper.absolutePos(new BlockPos(1, 2, 1));
+		BlockPos chamberPos = helper.absolutePos(new BlockPos(2, 2, 1));
+		level.setBlockAndUpdate(reactorPos, Ic2Blocks.NUCLEAR_REACTOR.defaultBlockState());
+		level.setBlockAndUpdate(chamberPos, Ic2Blocks.REACTOR_CHAMBER.defaultBlockState());
+		if (!(level.getBlockEntity(reactorPos) instanceof Ic2ReactorBlockEntity reactor)) {
+			helper.fail("Failed to create Nuclear Reactor BE");
+			return;
+		}
+		if (reactor.countAdjacentChambers(level) != 1) {
+			helper.fail("Expected 1 adjacent Reactor Chamber");
+			return;
+		}
+		reactor.setItem(0, new ItemStack(Ic2Items.URANIUM_CELL));          // (0,0)
+		reactor.setItem(1, new ItemStack(Ic2Items.NEUTRON_REFLECTOR));     // (0,1) -> +1 pulse -> 10 EU/t!
+		reactor.setItem(9, new ItemStack(Ic2Items.COOLANT_CELL_10K));      // (1,0) -> absorbs heat!
+		reactor.runReactorCycle(level, reactorPos, true);
+		if (reactor.getOutputEuPerTick() != 10) {
+			helper.fail("Expected Uranium Cell + Reflector to produce 10 EU/t, got " + reactor.getOutputEuPerTick());
+			return;
+		}
+		if (reactor.getHullHeat() != 0 || ReactorComponentItem.getStoredHeat(reactor.getItem(9)) <= 0) {
+			helper.fail("Expected Coolant Cell to absorb all fuel heat with 0 hull heat");
+			return;
+		}
+
+		// 3. Verify Mass Fabricator + Scrap 6x amplification -> 1x UU-Matter
+		BlockPos mfPos = helper.absolutePos(new BlockPos(4, 2, 1));
+		level.setBlockAndUpdate(mfPos, Ic2Blocks.MASS_FABRICATOR.defaultBlockState());
+		if (!(level.getBlockEntity(mfPos) instanceof Ic2MassFabricatorBlockEntity mf)) {
+			helper.fail("Failed to create Mass Fabricator BE");
+			return;
+		}
+		mf.setItem(Ic2MassFabricatorBlockEntity.SLOT_AMPLIFIER, new ItemStack(Ic2Items.SCRAP_BOX, 4));
+		// Tick once to absorb Scrap Box amplifier (45,000), then feed EU with 6x boost!
+		for (int i = 0; i < 4; i++) {
+			Ic2MassFabricatorBlockEntity.serverTick(level, mfPos, level.getBlockState(mfPos), mf);
+			mf.injectEu(Direction.UP, 2048, 2048);
+		}
+		for (int i = 0; i < 82; i++) {
+			Ic2MassFabricatorBlockEntity.serverTick(level, mfPos, level.getBlockState(mfPos), mf);
+			mf.injectEu(Direction.UP, 2048, 2048);
+		}
+		Ic2MassFabricatorBlockEntity.serverTick(level, mfPos, level.getBlockState(mfPos), mf);
+		if (!mf.getItem(Ic2MassFabricatorBlockEntity.SLOT_OUTPUT).is(Ic2Items.UU_MATTER)) {
+			helper.fail("Expected Mass Fabricator to produce UU-Matter with Scrap Box boost (progress=" + mf.getProgressEu() + ")");
+			return;
+		}
+
+		// 4. Verify Pump extracting Water source beneath it into Empty Cell -> Water Cell
+		BlockPos waterPos = helper.absolutePos(new BlockPos(1, 2, 4));
+		BlockPos pumpPos = helper.absolutePos(new BlockPos(1, 3, 4));
+		level.setBlockAndUpdate(waterPos, Blocks.WATER.defaultBlockState());
+		level.setBlockAndUpdate(pumpPos, Ic2Blocks.PUMP.defaultBlockState());
+		if (!(level.getBlockEntity(pumpPos) instanceof Ic2PumpBlockEntity pump)) {
+			helper.fail("Failed to create Pump BE");
+			return;
+		}
+		pump.setItem(Ic2PumpBlockEntity.SLOT_CONTAINER_IN, new ItemStack(Ic2Items.EMPTY_CELL, 1));
+		pump.injectEu(Direction.UP, 1000, 32);
+
+		// 5. Verify Teleporter teleporting an entity when linked & redstone-powered
+		BlockPos tpAPos = helper.absolutePos(new BlockPos(4, 2, 3));
+		BlockPos tpBPos = helper.absolutePos(new BlockPos(4, 2, 5));
+		BlockPos rsPos = helper.absolutePos(new BlockPos(3, 2, 3));
+		level.setBlockAndUpdate(tpAPos, Ic2Blocks.TELEPORTER.defaultBlockState());
+		level.setBlockAndUpdate(tpBPos, Ic2Blocks.TELEPORTER.defaultBlockState());
+		if (!(level.getBlockEntity(tpAPos) instanceof Ic2TeleporterBlockEntity tpA)) {
+			helper.fail("Failed to create Teleporter BE");
+			return;
+		}
+		tpA.setTarget(level.dimension(), tpBPos);
+		tpA.injectEu(Direction.UP, 50_000, 2048);
+		Pig rider = helper.spawn(EntityTypes.PIG, 4, 3, 3);
+		level.setBlockAndUpdate(rsPos, Blocks.REDSTONE_BLOCK.defaultBlockState());
+
+		helper.succeedWhen(() -> {
+			if (!pump.getItem(Ic2PumpBlockEntity.SLOT_CONTAINER_OUT).is(Ic2Items.WATER_CELL)) {
+				helper.fail("Waiting for Pump to fill Water Cell");
+				return;
+			}
+			if (rider.blockPosition().distManhattan(tpBPos.above()) > 1) {
+				helper.fail("Waiting for Teleporter to warp Pig to destination (pos=" + rider.blockPosition() + ", dest=" + tpBPos.above() + ")");
+			}
+		});
 	}
 }

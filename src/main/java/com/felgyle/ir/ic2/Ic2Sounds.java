@@ -47,6 +47,17 @@ public final class Ic2Sounds {
 	public static final SoundEvent SCANNER = register("ic2.scanner");
 	public static final SoundEvent TRAMPOLINE = register("ic2.trampoline");
 
+	// Stage 3: Nuclear Reactor, Mass Fabricator, Miner, Pump, Teleporter, Nuke, Geiger
+	public static final SoundEvent REACTOR_OPERATING = register("ic2.reactor_operating");
+	public static final SoundEvent GEIGER_LOW = register("ic2.geiger_low");
+	public static final SoundEvent GEIGER_MED = register("ic2.geiger_med");
+	public static final SoundEvent GEIGER_HIGH = register("ic2.geiger_high");
+	public static final SoundEvent MASSFAB = register("ic2.massfab");
+	public static final SoundEvent MINER = register("ic2.miner");
+	public static final SoundEvent PUMP = register("ic2.pump");
+	public static final SoundEvent TELEPORT = register("ic2.teleport");
+	public static final SoundEvent NUKE = register("ic2.nuke");
+
 	private Ic2Sounds() {
 	}
 

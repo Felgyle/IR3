@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GCG",
+    "ALA",
+    "GCG"
+  ],
+  "key": {
+    "G": "minecraft:glowstone_dust",
+    "C": "ir:advanced_circuit",
+    "A": "ir:advanced_machine_block",
+    "L": "ir:lapotron_crystal"
+  },
+  "result": {
+    "id": "ir:mass_fabricator",
+    "count": 1
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "UUU",
+    "UUU",
+    "UUU"
+  ],
+  "key": {
+    "U": "ir:uu_matter"
+  },
+  "result": {
+    "id": "minecraft:diamond",
+    "count": 1
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "SS",
+    "SG",
+    "SS"
+  ],
+  "key": {
+    "S": "ir:reinforced_stone",
+    "G": "ir:reinforced_glass"
+  },
+  "result": {
+    "id": "ir:reinforced_door",
+    "count": 1
+  }
+}

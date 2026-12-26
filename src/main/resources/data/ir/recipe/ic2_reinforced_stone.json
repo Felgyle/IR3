@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SSS",
+    "SAS",
+    "SSS"
+  ],
+  "key": {
+    "S": "minecraft:stone",
+    "A": "ir:advanced_alloy"
+  },
+  "result": {
+    "id": "ir:reinforced_stone",
+    "count": 8
+  }
+}

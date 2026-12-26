@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "ir:block/ic2/reactor_chamber_top",
+    "bottom": "ir:block/ic2/reactor_chamber_bottom",
+    "side": "ir:block/ic2/reactor_chamber_side"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " I ",
+    "IMI",
+    " I "
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot",
+    "M": "ir:machine_block"
+  },
+  "result": {
+    "id": "ir:reactor_chamber",
+    "count": 1
+  }
+}

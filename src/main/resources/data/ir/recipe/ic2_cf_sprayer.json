@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " I ",
+    "I I",
+    "ICI"
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot",
+    "C": "ir:empty_cell"
+  },
+  "result": {
+    "id": "ir:cf_sprayer",
+    "count": 1
+  }
+}

@@ -19,6 +19,10 @@ public final class Ic2ClientIntegration {
 		MenuScreens.register(Ic2Menus.IRON_FURNACE, Ic2IronFurnaceScreen::new);
 		MenuScreens.register(Ic2Menus.MACHINE, Ic2MachineScreen::new);
 		MenuScreens.register(Ic2Menus.INDUCTION_FURNACE, Ic2MachineScreen::new);
+		MenuScreens.register(Ic2Menus.NUCLEAR_REACTOR, Ic2ReactorScreen::new);
+		MenuScreens.register(Ic2Menus.MASS_FABRICATOR, Ic2MassFabricatorScreen::new);
+		MenuScreens.register(Ic2Menus.MINER, Ic2MinerScreen::new);
+		MenuScreens.register(Ic2Menus.PUMP, Ic2PumpScreen::new);
 		Ic2ClientInputHandler.initialize();
 	}
 }

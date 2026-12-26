@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " R ",
+    "RPR",
+    " R "
+  ],
+  "key": {
+    "R": "ir:neutron_reflector",
+    "P": "minecraft:copper_ingot"
+  },
+  "result": {
+    "id": "ir:thick_neutron_reflector",
+    "count": 1
+  }
+}

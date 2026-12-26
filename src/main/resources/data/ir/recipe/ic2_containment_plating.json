@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "APA",
+    "AAA"
+  ],
+  "key": {
+    "A": "ir:advanced_alloy",
+    "P": "ir:reactor_plating"
+  },
+  "result": {
+    "id": "ir:containment_plating",
+    "count": 1
+  }
+}

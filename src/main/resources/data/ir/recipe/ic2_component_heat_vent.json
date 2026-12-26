@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BTB",
+    "TVT",
+    "BTB"
+  ],
+  "key": {
+    "B": "minecraft:iron_bars",
+    "T": "ir:tin_ingot",
+    "V": "ir:heat_vent"
+  },
+  "result": {
+    "id": "ir:component_heat_vent",
+    "count": 1
+  }
+}

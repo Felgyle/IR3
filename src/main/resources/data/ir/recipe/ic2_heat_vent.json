@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BIB",
+    "ICI",
+    "BIB"
+  ],
+  "key": {
+    "B": "minecraft:iron_bars",
+    "I": "ir:refined_iron_ingot",
+    "C": "ir:electronic_circuit"
+  },
+  "result": {
+    "id": "ir:heat_vent",
+    "count": 1
+  }
+}

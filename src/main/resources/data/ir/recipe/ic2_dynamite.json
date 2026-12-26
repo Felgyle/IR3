@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "TTT",
+    "TTT"
+  ],
+  "key": {
+    "S": "minecraft:string",
+    "T": "ir:industrial_tnt"
+  },
+  "result": {
+    "id": "ir:dynamite",
+    "count": 8
+  }
+}

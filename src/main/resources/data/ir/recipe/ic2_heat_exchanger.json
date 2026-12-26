@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ECE",
+    "IPI",
+    "ECE"
+  ],
+  "key": {
+    "E": "minecraft:copper_ingot",
+    "C": "ir:electronic_circuit",
+    "I": "ir:tin_ingot",
+    "P": "minecraft:copper_ingot"
+  },
+  "result": {
+    "id": "ir:heat_exchanger",
+    "count": 1
+  }
+}

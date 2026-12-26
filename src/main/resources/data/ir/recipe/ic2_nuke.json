@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "GUG",
+    "UGU",
+    "GUG"
+  ],
+  "key": {
+    "G": "minecraft:gunpowder",
+    "U": "ir:uranium_ingot"
+  },
+  "result": {
+    "id": "ir:nuke",
+    "count": 1
+  }
+}

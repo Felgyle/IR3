@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AI"
+  ],
+  "key": {
+    "A": "ir:advanced_alloy",
+    "I": "ir:refined_iron_ingot"
+  },
+  "result": {
+    "id": "ir:reactor_plating",
+    "count": 1
+  }
+}

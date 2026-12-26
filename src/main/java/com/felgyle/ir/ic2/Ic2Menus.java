@@ -4,6 +4,10 @@ import com.felgyle.ir.IndustrialReNew;
 import com.felgyle.ir.ic2.menu.Ic2GeneratorMenu;
 import com.felgyle.ir.ic2.menu.Ic2IronFurnaceMenu;
 import com.felgyle.ir.ic2.menu.Ic2MachineMenu;
+import com.felgyle.ir.ic2.menu.Ic2MassFabricatorMenu;
+import com.felgyle.ir.ic2.menu.Ic2MinerMenu;
+import com.felgyle.ir.ic2.menu.Ic2PumpMenu;
+import com.felgyle.ir.ic2.menu.Ic2ReactorMenu;
 import com.felgyle.ir.ic2.menu.Ic2StorageMenu;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -53,6 +57,27 @@ public final class Ic2Menus {
 		BuiltInRegistries.MENU,
 		IndustrialReNew.id("ic2_induction_furnace"),
 		new MenuType<>(Ic2MachineMenu::clientInduction, FeatureFlags.VANILLA_SET)
+	);
+	// Stage 3 Menus
+	public static final MenuType<Ic2ReactorMenu> NUCLEAR_REACTOR = Registry.register(
+		BuiltInRegistries.MENU,
+		IndustrialReNew.id("ic2_nuclear_reactor"),
+		new MenuType<>(Ic2ReactorMenu::new, FeatureFlags.VANILLA_SET)
+	);
+	public static final MenuType<Ic2MassFabricatorMenu> MASS_FABRICATOR = Registry.register(
+		BuiltInRegistries.MENU,
+		IndustrialReNew.id("ic2_mass_fabricator"),
+		new MenuType<>(Ic2MassFabricatorMenu::new, FeatureFlags.VANILLA_SET)
+	);
+	public static final MenuType<Ic2MinerMenu> MINER = Registry.register(
+		BuiltInRegistries.MENU,
+		IndustrialReNew.id("ic2_miner"),
+		new MenuType<>(Ic2MinerMenu::new, FeatureFlags.VANILLA_SET)
+	);
+	public static final MenuType<Ic2PumpMenu> PUMP = Registry.register(
+		BuiltInRegistries.MENU,
+		IndustrialReNew.id("ic2_pump"),
+		new MenuType<>(Ic2PumpMenu::new, FeatureFlags.VANILLA_SET)
 	);
 
 	private Ic2Menus() {
