@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FTF",
+    "IMI",
+    "SLS"
+  ],
+  "key": {
+    "F": "ir:frequency_transmitter",
+    "T": "ir:teleporter",
+    "I": "ir:iridium_plate",
+    "M": "ir:advanced_machine_block",
+    "S": "ir:super_conductor_cable",
+    "L": "ir:lapotron_crystal"
+  },
+  "result": {
+    "id": "ir:teleporter_hub",
+    "count": 1
+  }
+}

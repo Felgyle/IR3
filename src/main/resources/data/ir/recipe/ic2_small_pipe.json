@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "T T",
+    "T T",
+    "T T"
+  ],
+  "key": {
+    "T": "ir:tin_ingot"
+  },
+  "result": {
+    "id": "ir:small_pipe",
+    "count": 8
+  }
+}

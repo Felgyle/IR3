@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:module_base",
+    "ir:advanced_circuit",
+    "ir:terra_wart"
+  ],
+  "result": {
+    "id": "ir:module_potion_protection",
+    "count": 1
+  }
+}

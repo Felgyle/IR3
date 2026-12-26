@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "ir:block/ic2/pixel_foam_ic2"
+  }
+}

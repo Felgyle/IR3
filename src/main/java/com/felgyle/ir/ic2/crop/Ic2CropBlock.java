@@ -116,6 +116,24 @@ public class Ic2CropBlock extends Block implements EntityBlock {
 			}
 			return InteractionResult.SUCCESS;
 		}
+		if (stack.is(Ic2Items.OVERGROWTH_FERTILIZER) && be.getSpecies() != null && state.getValue(STAGE) < 3) {
+			if (!level.isClientSide()) {
+				level.setBlock(pos, state.setValue(STAGE, 3), Block.UPDATE_ALL);
+				if (!player.getAbilities().instabuild) stack.shrink(1);
+				((ServerLevel) level).sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 10, 0.3, 0.3, 0.3, 0.04);
+			}
+			return InteractionResult.SUCCESS;
+		}
+		if (stack.is(Ic2Items.RESTORING_FERTILIZER)) {
+			if (!level.isClientSide()) {
+				be.applyFertilizer();
+				be.applyHydration();
+				be.applyWeedEx();
+				if (!player.getAbilities().instabuild) stack.shrink(1);
+				((ServerLevel) level).sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 8, 0.3, 0.3, 0.3, 0.03);
+			}
+			return InteractionResult.SUCCESS;
+		}
 		if (be.getSpecies() == null && !state.getValue(CROSSED)) {
 			if (stack.getItem() instanceof CropSeedBagItem) {
 				if (!level.isClientSide()) {

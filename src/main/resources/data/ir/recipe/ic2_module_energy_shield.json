@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:module_base",
+    "ir:advanced_circuit",
+    "ir:advanced_alloy"
+  ],
+  "result": {
+    "id": "ir:module_energy_shield",
+    "count": 1
+  }
+}

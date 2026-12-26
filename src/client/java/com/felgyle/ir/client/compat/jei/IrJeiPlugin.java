@@ -41,7 +41,9 @@ public final class IrJeiPlugin implements IModPlugin {
 			new SewingTableRecipeCategory(guiHelper),
 			new Ic2MachineRecipeCategory(Ic2MachineRecipeCategory.MACERATOR_TYPE, Ic2MachineType.MACERATOR, Ic2Items.MACERATOR, guiHelper),
 			new Ic2MachineRecipeCategory(Ic2MachineRecipeCategory.EXTRACTOR_TYPE, Ic2MachineType.EXTRACTOR, Ic2Items.EXTRACTOR, guiHelper),
-			new Ic2MachineRecipeCategory(Ic2MachineRecipeCategory.COMPRESSOR_TYPE, Ic2MachineType.COMPRESSOR, Ic2Items.COMPRESSOR, guiHelper)
+			new Ic2MachineRecipeCategory(Ic2MachineRecipeCategory.COMPRESSOR_TYPE, Ic2MachineType.COMPRESSOR, Ic2Items.COMPRESSOR, guiHelper),
+			new Ic2MachineRecipeCategory(Ic2MachineRecipeCategory.SAWMILL_TYPE, Ic2MachineType.SAWMILL, Ic2Items.SAWMILL, guiHelper),
+			new Ic2MachineRecipeCategory(Ic2MachineRecipeCategory.RARE_EARTH_TYPE, Ic2MachineType.RARE_EARTH_EXTRACTOR, Ic2Items.RARE_EARTH_EXTRACTOR, guiHelper)
 		);
 	}
 
@@ -51,14 +53,24 @@ public final class IrJeiPlugin implements IModPlugin {
 		registration.addRecipes(Ic2MachineRecipeCategory.MACERATOR_TYPE, Ic2Recipes.allFor(Ic2MachineType.MACERATOR));
 		registration.addRecipes(Ic2MachineRecipeCategory.EXTRACTOR_TYPE, Ic2Recipes.allFor(Ic2MachineType.EXTRACTOR));
 		registration.addRecipes(Ic2MachineRecipeCategory.COMPRESSOR_TYPE, Ic2Recipes.allFor(Ic2MachineType.COMPRESSOR));
+		registration.addRecipes(Ic2MachineRecipeCategory.SAWMILL_TYPE, Ic2Recipes.allFor(Ic2MachineType.SAWMILL));
+		registration.addRecipes(Ic2MachineRecipeCategory.RARE_EARTH_TYPE, Ic2Recipes.allFor(Ic2MachineType.RARE_EARTH_EXTRACTOR));
 	}
 
 	@Override
 	public void registerRecipeCatalysts(final IRecipeCatalystRegistration registration) {
 		registration.addCraftingStation(SewingTableRecipeCategory.RECIPE_TYPE, ModItems.SEWING_TABLE);
 		registration.addCraftingStation(Ic2MachineRecipeCategory.MACERATOR_TYPE, Ic2Items.MACERATOR);
+		registration.addCraftingStation(Ic2MachineRecipeCategory.MACERATOR_TYPE, Ic2Items.ROTARY_MACERATOR);
+		registration.addCraftingStation(Ic2MachineRecipeCategory.MACERATOR_TYPE, Ic2Items.COLOSSAL_MACERATOR);
 		registration.addCraftingStation(Ic2MachineRecipeCategory.EXTRACTOR_TYPE, Ic2Items.EXTRACTOR);
+		registration.addCraftingStation(Ic2MachineRecipeCategory.EXTRACTOR_TYPE, Ic2Items.CENTRIFUGAL_EXTRACTOR);
+		registration.addCraftingStation(Ic2MachineRecipeCategory.EXTRACTOR_TYPE, Ic2Items.COLOSSAL_EXTRACTOR);
 		registration.addCraftingStation(Ic2MachineRecipeCategory.COMPRESSOR_TYPE, Ic2Items.COMPRESSOR);
+		registration.addCraftingStation(Ic2MachineRecipeCategory.COMPRESSOR_TYPE, Ic2Items.SINGULARITY_COMPRESSOR);
+		registration.addCraftingStation(Ic2MachineRecipeCategory.COMPRESSOR_TYPE, Ic2Items.COLOSSAL_COMPRESSOR);
+		registration.addCraftingStation(Ic2MachineRecipeCategory.SAWMILL_TYPE, Ic2Items.SAWMILL);
+		registration.addCraftingStation(Ic2MachineRecipeCategory.RARE_EARTH_TYPE, Ic2Items.RARE_EARTH_EXTRACTOR);
 	}
 
 	@Override

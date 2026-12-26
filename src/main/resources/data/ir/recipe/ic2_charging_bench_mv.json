@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "KMK",
+    "BBB"
+  ],
+  "key": {
+    "C": "ir:advanced_circuit",
+    "K": "ir:charging_bench_lv",
+    "M": "ir:mfe",
+    "B": "ir:energy_crystal"
+  },
+  "result": {
+    "id": "ir:charging_bench_mv",
+    "count": 1
+  }
+}

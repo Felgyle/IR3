@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "ir:block/chunkloader"
+    },
+    "active=true": {
+      "model": "ir:block/chunkloader_active"
+    }
+  }
+}

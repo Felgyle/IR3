@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RCR",
+    "EME",
+    "RCR"
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "C": "ir:industrial_coin",
+    "E": "ir:empty_cell",
+    "M": "ir:trade_o_mat"
+  },
+  "result": {
+    "id": "ir:fluid_o_mat",
+    "count": 1
+  }
+}

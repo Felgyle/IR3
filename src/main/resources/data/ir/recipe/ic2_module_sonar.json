@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:module_base",
+    "ir:advanced_circuit",
+    "ir:od_scanner"
+  ],
+  "result": {
+    "id": "ir:module_sonar",
+    "count": 1
+  }
+}

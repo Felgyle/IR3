@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:fertilizer",
+    "ir:hydration_cell",
+    "ir:weed_ex"
+  ],
+  "result": {
+    "id": "ir:restoring_fertilizer",
+    "count": 2
+  }
+}

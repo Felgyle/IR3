@@ -26,6 +26,10 @@ public final class Ic2MachineRecipeCategory extends AbstractRecipeCategory<Ic2Re
 		IRecipeType.create(IndustrialReNew.id("ic2_extractor"), Ic2Recipes.MachineRecipe.class);
 	public static final IRecipeType<Ic2Recipes.MachineRecipe> COMPRESSOR_TYPE =
 		IRecipeType.create(IndustrialReNew.id("ic2_compressor"), Ic2Recipes.MachineRecipe.class);
+	public static final IRecipeType<Ic2Recipes.MachineRecipe> SAWMILL_TYPE =
+		IRecipeType.create(IndustrialReNew.id("ic2_sawmill"), Ic2Recipes.MachineRecipe.class);
+	public static final IRecipeType<Ic2Recipes.MachineRecipe> RARE_EARTH_TYPE =
+		IRecipeType.create(IndustrialReNew.id("ic2_rare_earth"), Ic2Recipes.MachineRecipe.class);
 
 	private final Ic2MachineType machineType;
 	private final IDrawable background;

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ITI",
+    "AEA",
+    "ICI"
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot",
+    "T": "ir:treetap",
+    "A": "ir:advanced_alloy",
+    "E": "ir:extractor",
+    "C": "ir:advanced_circuit"
+  },
+  "result": {
+    "id": "ir:centrifugal_extractor",
+    "count": 1
+  }
+}

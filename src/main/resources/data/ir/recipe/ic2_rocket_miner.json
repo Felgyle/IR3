@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IDI",
+    "AMA",
+    "LCL"
+  ],
+  "key": {
+    "I": "ir:iridium_plate",
+    "D": "ir:diamond_drill",
+    "A": "ir:advanced_alloy",
+    "M": "ir:miner",
+    "L": "ir:lapotron_crystal",
+    "C": "ir:advanced_circuit"
+  },
+  "result": {
+    "id": "ir:rocket_miner",
+    "count": 1
+  }
+}

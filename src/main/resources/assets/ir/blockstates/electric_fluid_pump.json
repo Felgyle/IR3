@@ -1,0 +1,9 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "ir:block/electric_fluid_pump"
+      }
+    }
+  ]
+}

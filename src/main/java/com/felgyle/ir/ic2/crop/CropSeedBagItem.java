@@ -27,6 +27,10 @@ public class CropSeedBagItem extends Item {
 		super(properties);
 	}
 
+	public static ItemStack create(final Ic2CropSpecies species, final int g, final int ga, final int r, final boolean scanned) {
+		return createBag(species, g, ga, r, scanned ? 4 : 0);
+	}
+
 	public static ItemStack createBag(final Ic2CropSpecies species, final int g, final int ga, final int r, final int scanLevel) {
 		ItemStack stack = new ItemStack(Ic2Items.SEED_BAG);
 		CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {

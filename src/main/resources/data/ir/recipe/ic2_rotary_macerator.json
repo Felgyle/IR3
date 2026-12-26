@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IDI",
+    "RMR",
+    "ICI"
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot",
+    "D": "minecraft:diamond",
+    "R": "ir:advanced_alloy",
+    "M": "ir:macerator",
+    "C": "ir:advanced_circuit"
+  },
+  "result": {
+    "id": "ir:rotary_macerator",
+    "count": 1
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CWC",
+    "AMA",
+    "CLC"
+  ],
+  "key": {
+    "C": "ir:advanced_circuit",
+    "W": "minecraft:crafting_table",
+    "A": "ir:advanced_alloy",
+    "M": "ir:advanced_machine_block",
+    "L": "ir:lapotron_crystal"
+  },
+  "result": {
+    "id": "ir:auto_crafter",
+    "count": 1
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:tea_mug",
+    "minecraft:apple",
+    "minecraft:sweet_berries"
+  ],
+  "result": {
+    "id": "ir:fruit_tea_mug",
+    "count": 1
+  }
+}

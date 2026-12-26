@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:transport_tube",
+    "minecraft:arrow"
+  ],
+  "result": {
+    "id": "ir:directional_tube",
+    "count": 1
+  }
+}

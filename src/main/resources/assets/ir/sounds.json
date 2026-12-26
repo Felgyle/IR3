@@ -1081,5 +1081,12 @@
         "name": "ir:ic2/terraformer"
       }
     ]
+  },
+  "ic2.painter": {
+    "sounds": [
+      {
+        "name": "ir:ic2/painter"
+      }
+    ]
   }
 }

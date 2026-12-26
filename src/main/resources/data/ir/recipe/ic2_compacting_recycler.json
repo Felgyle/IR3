@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IPI",
+    "ARA",
+    "ICI"
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot",
+    "P": "minecraft:piston",
+    "A": "ir:advanced_alloy",
+    "R": "ir:recycler",
+    "C": "ir:advanced_circuit"
+  },
+  "result": {
+    "id": "ir:compacting_recycler",
+    "count": 1
+  }
+}

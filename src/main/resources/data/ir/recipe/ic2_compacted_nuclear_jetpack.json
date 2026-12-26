@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:nuclear_jetpack",
+    "ir:iridium_plate",
+    "ir:lapotron_crystal"
+  ],
+  "result": {
+    "id": "ir:compacted_nuclear_jetpack",
+    "count": 1
+  }
+}

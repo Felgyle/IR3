@@ -39,6 +39,28 @@ public class FrequencyTransmitterItem extends Item {
 		super(properties);
 	}
 
+	public static boolean hasLink(final ItemStack stack) {
+		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+		return data != null && data.copyTag().getBooleanOr(TAG_LINKED, false);
+	}
+
+	public static @org.jspecify.annotations.Nullable BlockPos getLinkedPos(final ItemStack stack) {
+		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+		if (data == null || !data.copyTag().getBooleanOr(TAG_LINKED, false)) {
+			return null;
+		}
+		CompoundTag t = data.copyTag();
+		return new BlockPos(t.getIntOr(TAG_X, 0), t.getIntOr(TAG_Y, 0), t.getIntOr(TAG_Z, 0));
+	}
+
+	public static @org.jspecify.annotations.Nullable String getLinkedDim(final ItemStack stack) {
+		CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+		if (data == null || !data.copyTag().getBooleanOr(TAG_LINKED, false)) {
+			return null;
+		}
+		return data.copyTag().getStringOr(TAG_DIM, "minecraft:overworld");
+	}
+
 	@Override
 	public InteractionResult useOn(final UseOnContext context) {
 		Level level = context.getLevel();

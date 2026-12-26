@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "SMS",
+    " C "
+  ],
+  "key": {
+    "C": "ir:advanced_circuit",
+    "S": "ir:personal_safe",
+    "M": "ir:mfe"
+  },
+  "result": {
+    "id": "ir:personal_mfe",
+    "count": 1
+  }
+}

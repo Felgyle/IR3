@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "UAU",
+    "RMR",
+    "CLC"
+  ],
+  "key": {
+    "U": "ir:uranium_ingot",
+    "A": "ir:advanced_alloy",
+    "R": "ir:reactor_plating",
+    "M": "ir:advanced_machine_block",
+    "C": "ir:advanced_circuit",
+    "L": "ir:lapotron_crystal"
+  },
+  "result": {
+    "id": "ir:uranium_enricher",
+    "count": 1
+  }
+}

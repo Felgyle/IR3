@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:small_pipe",
+    "minecraft:lever"
+  ],
+  "result": {
+    "id": "ir:splitter_pipe",
+    "count": 1
+  }
+}

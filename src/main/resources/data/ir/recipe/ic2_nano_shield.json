@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CSC",
+    "CLC",
+    " C "
+  ],
+  "key": {
+    "C": "ir:carbon_plate",
+    "S": "ir:alloy_shield",
+    "L": "ir:energy_crystal"
+  },
+  "result": {
+    "id": "ir:nano_shield",
+    "count": 1
+  }
+}

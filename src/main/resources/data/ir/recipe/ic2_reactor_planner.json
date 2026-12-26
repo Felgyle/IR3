@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CGC",
+    "RMR",
+    "CGC"
+  ],
+  "key": {
+    "C": "ir:advanced_circuit",
+    "G": "minecraft:glass_pane",
+    "R": "ir:reactor_plating",
+    "M": "ir:machine_block"
+  },
+  "result": {
+    "id": "ir:reactor_planner",
+    "count": 1
+  }
+}

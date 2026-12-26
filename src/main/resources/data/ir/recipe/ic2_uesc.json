@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IPI",
+    "PCP",
+    "IPI"
+  ],
+  "key": {
+    "I": "ir:iridium_plate",
+    "P": "ir:pesd",
+    "C": "ir:plasma_core"
+  },
+  "result": {
+    "id": "ir:uesc",
+    "count": 1
+  }
+}

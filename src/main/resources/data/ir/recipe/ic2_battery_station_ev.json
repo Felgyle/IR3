@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "KMK",
+    "CCC"
+  ],
+  "key": {
+    "C": "ir:plasma_core",
+    "K": "ir:battery_station_hv",
+    "M": "ir:pesu",
+    "B": "ir:pesd"
+  },
+  "result": {
+    "id": "ir:battery_station_ev",
+    "count": 1
+  }
+}

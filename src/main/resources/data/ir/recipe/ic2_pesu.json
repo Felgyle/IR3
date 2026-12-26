@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LPL",
+    "LML",
+    "LCL"
+  ],
+  "key": {
+    "L": "ir:lapotron_crystal",
+    "P": "ir:iridium_plate",
+    "M": "ir:mfsu",
+    "C": "ir:advanced_circuit"
+  },
+  "result": {
+    "id": "ir:pesu",
+    "count": 1
+  }
+}

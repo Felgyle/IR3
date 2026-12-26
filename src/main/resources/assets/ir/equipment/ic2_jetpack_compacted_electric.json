@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "ir:ic2_jetpack_compacted_electric"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "ir:ic2_jetpack_compacted_electric"
+      }
+    ]
+  }
+}

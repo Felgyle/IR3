@@ -57,9 +57,9 @@ public class Ic2GeneratorMenu extends AbstractContainerMenu {
 		final ContainerData data
 	) {
 		return switch (type) {
-			case GEOTHERMAL -> new Ic2GeneratorMenu(Ic2Menus.GEOTHERMAL, Layout.GEOTHERMAL, id, inv, container, data);
-			case SOLAR, LV_SOLAR, MV_SOLAR, HV_SOLAR, WIND_MILL -> new Ic2GeneratorMenu(Ic2Menus.SOLAR, Layout.SOLAR, id, inv, container, data);
-			case WATER_MILL -> new Ic2GeneratorMenu(Ic2Menus.WATER_MILL, Layout.WATER_MILL, id, inv, container, data);
+			case GEOTHERMAL, THERMAL_GENERATOR, LIQUID_FUEL_GENERATOR -> new Ic2GeneratorMenu(Ic2Menus.GEOTHERMAL, Layout.GEOTHERMAL, id, inv, container, data);
+			case SOLAR, LV_SOLAR, MV_SOLAR, HV_SOLAR, WIND_MILL, WIND_TURBINE -> new Ic2GeneratorMenu(Ic2Menus.SOLAR, Layout.SOLAR, id, inv, container, data);
+			case WATER_MILL, LV_WATER_MILL, MV_WATER_MILL, HV_WATER_MILL, OCEAN_GENERATOR, WAVE_GENERATOR -> new Ic2GeneratorMenu(Ic2Menus.WATER_MILL, Layout.WATER_MILL, id, inv, container, data);
 			default -> new Ic2GeneratorMenu(Ic2Menus.GENERATOR, Layout.STANDARD, id, inv, container, data);
 		};
 	}

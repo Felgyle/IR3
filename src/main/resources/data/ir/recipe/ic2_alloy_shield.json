@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ASA",
+    "AAA",
+    " A "
+  ],
+  "key": {
+    "A": "ir:advanced_alloy",
+    "S": "ir:bronze_shield"
+  },
+  "result": {
+    "id": "ir:alloy_shield",
+    "count": 1
+  }
+}

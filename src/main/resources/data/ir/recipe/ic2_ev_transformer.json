@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GCG",
+    "LML",
+    "GCG"
+  ],
+  "key": {
+    "G": "ir:glass_fibre_cable",
+    "C": "ir:advanced_circuit",
+    "L": "ir:lapotron_crystal",
+    "M": "ir:hv_transformer"
+  },
+  "result": {
+    "id": "ir:ev_transformer",
+    "count": 1
+  }
+}

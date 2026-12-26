@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "RMR",
+    "III"
+  ],
+  "key": {
+    "P": "minecraft:heavy_weighted_pressure_plate",
+    "C": "ir:plasma_core",
+    "R": "ir:carbon_plate",
+    "M": "ir:pesu",
+    "I": "ir:iridium_plate"
+  },
+  "result": {
+    "id": "ir:charge_pad_fission",
+    "count": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "IPI",
+    "GGG"
+  ],
+  "key": {
+    "G": "ir:glass_fibre_cable",
+    "I": "ir:iridium_plate",
+    "P": "ir:gold_cable"
+  },
+  "result": {
+    "id": "ir:super_conductor_cable",
+    "count": 6
+  }
+}

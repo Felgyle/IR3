@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "T T",
+    "TTT"
+  ],
+  "key": {
+    "T": "ir:tin_ingot"
+  },
+  "result": {
+    "id": "ir:tin_can",
+    "count": 4
+  }
+}

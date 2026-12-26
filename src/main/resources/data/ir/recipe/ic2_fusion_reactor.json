@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IPI",
+    "LML",
+    "ISI"
+  ],
+  "key": {
+    "I": "ir:iridium_plate",
+    "P": "ir:plasma_core",
+    "L": "ir:lapotron_crystal",
+    "M": "ir:nuclear_reactor",
+    "S": "ir:super_conductor_cable"
+  },
+  "result": {
+    "id": "ir:fusion_reactor",
+    "count": 1
+  }
+}

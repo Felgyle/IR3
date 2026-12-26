@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    " W ",
+    " C "
+  ],
+  "key": {
+    "A": "ir:advanced_alloy",
+    "W": "ir:electric_wrench",
+    "C": "ir:advanced_circuit"
+  },
+  "result": {
+    "id": "ir:precision_wrench",
+    "count": 1
+  }
+}

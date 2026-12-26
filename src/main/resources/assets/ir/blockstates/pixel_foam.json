@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "pattern=0": {
+      "model": "ir:block/pixel_foam"
+    },
+    "pattern=1": {
+      "model": "ir:block/pixel_foam_1"
+    },
+    "pattern=2": {
+      "model": "ir:block/pixel_foam_2"
+    },
+    "pattern=3": {
+      "model": "ir:block/pixel_foam_3"
+    },
+    "pattern=4": {
+      "model": "ir:block/pixel_foam_4"
+    },
+    "pattern=5": {
+      "model": "ir:block/pixel_foam_5"
+    },
+    "pattern=6": {
+      "model": "ir:block/pixel_foam_6"
+    },
+    "pattern=7": {
+      "model": "ir:block/pixel_foam_7"
+    },
+    "pattern=8": {
+      "model": "ir:block/pixel_foam_8"
+    },
+    "pattern=9": {
+      "model": "ir:block/pixel_foam_9"
+    },
+    "pattern=10": {
+      "model": "ir:block/pixel_foam_10"
+    },
+    "pattern=11": {
+      "model": "ir:block/pixel_foam_11"
+    }
+  }
+}

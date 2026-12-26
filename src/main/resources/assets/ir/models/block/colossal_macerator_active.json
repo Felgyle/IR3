@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ir:block/ic2/colossal_macerator_active_north",
+    "up": "ir:block/ic2/colossal_macerator_active_up",
+    "down": "ir:block/ic2/colossal_macerator_active_down",
+    "north": "ir:block/ic2/colossal_macerator_active_north",
+    "south": "ir:block/ic2/colossal_macerator_active_south",
+    "east": "ir:block/ic2/colossal_macerator_active_east",
+    "west": "ir:block/ic2/colossal_macerator_active_west"
+  }
+}

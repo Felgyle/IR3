@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "ir:block/ic2/battery_station_mv_up",
+    "bottom": "ir:block/ic2/battery_station_mv_down",
+    "side": "ir:block/ic2/battery_station_mv_side"
+  }
+}

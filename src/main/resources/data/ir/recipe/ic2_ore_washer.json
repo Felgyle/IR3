@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "WMW",
+    "ECE"
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot",
+    "W": "ir:water_cell",
+    "M": "ir:machine_block",
+    "E": "ir:electronic_circuit",
+    "C": "ir:pump"
+  },
+  "result": {
+    "id": "ir:ore_washer",
+    "count": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ILI",
+    "LCL",
+    "ILI"
+  ],
+  "key": {
+    "I": "ir:iridium_plate",
+    "L": "ir:lapotron_crystal",
+    "C": "ir:advanced_circuit"
+  },
+  "result": {
+    "id": "ir:pesd",
+    "count": 1
+  }
+}

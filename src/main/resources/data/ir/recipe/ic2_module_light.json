@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:module_base",
+    "ir:advanced_circuit",
+    "minecraft:glowstone"
+  ],
+  "result": {
+    "id": "ir:module_light",
+    "count": 1
+  }
+}

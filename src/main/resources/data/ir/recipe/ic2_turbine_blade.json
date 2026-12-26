@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " I ",
+    "III",
+    " I "
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot"
+  },
+  "result": {
+    "id": "ir:turbine_blade",
+    "count": 2
+  }
+}

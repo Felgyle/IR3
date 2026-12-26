@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ACA",
+    "IMI",
+    "ABA"
+  ],
+  "key": {
+    "A": "ir:advanced_alloy",
+    "C": "ir:advanced_circuit",
+    "I": "minecraft:anvil",
+    "M": "ir:machine_block",
+    "B": "ir:module_base"
+  },
+  "result": {
+    "id": "ir:armor_configurator",
+    "count": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "IGI",
+    "ICI"
+  ],
+  "key": {
+    "S": "ir:scrap",
+    "I": "ir:refined_iron_ingot",
+    "G": "ir:generator",
+    "C": "ir:electronic_circuit"
+  },
+  "result": {
+    "id": "ir:slag_generator",
+    "count": 1
+  }
+}

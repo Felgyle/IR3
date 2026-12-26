@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " WW",
+    " IW",
+    "I  "
+  ],
+  "key": {
+    "W": "minecraft:white_wool",
+    "I": "ir:refined_iron_ingot"
+  },
+  "result": {
+    "id": "ir:painter",
+    "count": 1
+  }
+}

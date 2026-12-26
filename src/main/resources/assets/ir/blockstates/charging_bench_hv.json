@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "ir:block/charging_bench_hv"
+    }
+  }
+}

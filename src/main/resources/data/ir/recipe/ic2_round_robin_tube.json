@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:transport_tube",
+    "minecraft:repeater"
+  ],
+  "result": {
+    "id": "ir:round_robin_tube",
+    "count": 1
+  }
+}

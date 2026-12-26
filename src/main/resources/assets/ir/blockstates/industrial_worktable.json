@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "ir:block/industrial_worktable"
+    },
+    "facing=east": {
+      "model": "ir:block/industrial_worktable",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "ir:block/industrial_worktable",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "ir:block/industrial_worktable",
+      "y": 270
+    }
+  }
+}

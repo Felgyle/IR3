@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ir:block/ic2/reactor_planner_north",
+    "up": "ir:block/ic2/reactor_planner_up",
+    "down": "ir:block/ic2/reactor_planner_down",
+    "north": "ir:block/ic2/reactor_planner_north",
+    "south": "ir:block/ic2/reactor_planner_south",
+    "east": "ir:block/ic2/reactor_planner_east",
+    "west": "ir:block/ic2/reactor_planner_west"
+  }
+}

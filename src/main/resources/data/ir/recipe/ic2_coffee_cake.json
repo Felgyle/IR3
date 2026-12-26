@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "SMS",
+    "WWW"
+  ],
+  "key": {
+    "C": "ir:coffee_powder",
+    "S": "minecraft:sugar",
+    "M": "minecraft:milk_bucket",
+    "W": "minecraft:wheat"
+  },
+  "result": {
+    "id": "ir:coffee_cake",
+    "count": 1
+  }
+}

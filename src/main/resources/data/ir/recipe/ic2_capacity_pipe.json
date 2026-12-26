@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "B B",
+    "BPB",
+    "B B"
+  ],
+  "key": {
+    "B": "ir:bronze_ingot",
+    "P": "ir:small_pipe"
+  },
+  "result": {
+    "id": "ir:capacity_pipe",
+    "count": 4
+  }
+}

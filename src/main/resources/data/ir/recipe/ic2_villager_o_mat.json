@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "EEE",
+    "TMT",
+    "ACA"
+  ],
+  "key": {
+    "E": "minecraft:emerald",
+    "T": "ir:trade_o_mat",
+    "M": "ir:advanced_machine_block",
+    "A": "ir:advanced_alloy",
+    "C": "ir:advanced_circuit"
+  },
+  "result": {
+    "id": "ir:villager_o_mat",
+    "count": 1
+  }
+}

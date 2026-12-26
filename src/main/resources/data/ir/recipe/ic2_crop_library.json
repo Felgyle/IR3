@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BKB",
+    "AMA",
+    "CSC"
+  ],
+  "key": {
+    "B": "minecraft:bookshelf",
+    "K": "ir:cropnalyzer",
+    "A": "ir:advanced_alloy",
+    "M": "ir:advanced_machine_block",
+    "C": "ir:advanced_circuit",
+    "S": "ir:crop_sticks"
+  },
+  "result": {
+    "id": "ir:crop_library",
+    "count": 1
+  }
+}

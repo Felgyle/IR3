@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "CMC",
+    "ABA"
+  ],
+  "key": {
+    "G": "minecraft:glass",
+    "C": "ir:empty_cell",
+    "M": "ir:advanced_machine_block",
+    "A": "ir:advanced_circuit",
+    "B": "ir:pump"
+  },
+  "result": {
+    "id": "ir:refinery",
+    "count": 1
+  }
+}

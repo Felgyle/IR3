@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:module_base",
+    "ir:advanced_circuit",
+    "minecraft:heart_of_the_sea"
+  ],
+  "result": {
+    "id": "ir:module_water_walker",
+    "count": 1
+  }
+}

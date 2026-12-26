@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "URU",
+    "AJA",
+    "CLC"
+  ],
+  "key": {
+    "U": "ir:uranium_cell",
+    "R": "ir:reactor_plating",
+    "A": "ir:advanced_alloy",
+    "J": "ir:electric_jetpack",
+    "C": "ir:advanced_circuit",
+    "L": "ir:lapotron_crystal"
+  },
+  "result": {
+    "id": "ir:nuclear_jetpack",
+    "count": 1
+  }
+}

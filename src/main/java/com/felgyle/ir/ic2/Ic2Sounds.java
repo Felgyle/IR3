@@ -64,6 +64,9 @@ public final class Ic2Sounds {
 	public static final SoundEvent ELECTROLYZER = register("ic2.electrolyzer");
 	public static final SoundEvent TERRAFORMER = register("ic2.terraformer");
 
+	// Stage 8: Painter
+	public static final SoundEvent PAINTER = register("ic2.painter");
+
 	private Ic2Sounds() {
 	}
 

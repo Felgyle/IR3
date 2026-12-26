@@ -35,6 +35,10 @@ public final class Ic2ArmorAssets {
 	public static final ResourceKey<EquipmentAsset> QUANTUM_PACK = asset("ic2_quantum_pack");
 	public static final ResourceKey<EquipmentAsset> JETPACK_FUEL = asset("ic2_jetpack_fuel");
 	public static final ResourceKey<EquipmentAsset> JETPACK_ELECTRIC = asset("ic2_jetpack_electric");
+	public static final ResourceKey<EquipmentAsset> JETPACK_NUCLEAR = asset("ic2_jetpack_nuclear");
+	public static final ResourceKey<EquipmentAsset> JETPACK_COMPACTED = asset("ic2_jetpack_compacted");
+	public static final ResourceKey<EquipmentAsset> JETPACK_COMPACTED_ELECTRIC = asset("ic2_jetpack_compacted_electric");
+	public static final ResourceKey<EquipmentAsset> JETPACK_COMPACTED_NUCLEAR = asset("ic2_jetpack_compacted_nuclear");
 	public static final ResourceKey<EquipmentAsset> SOLAR = asset("ic2_solar");
 	public static final ResourceKey<EquipmentAsset> NIGHTVISION = asset("ic2_nightvision");
 	public static final ResourceKey<EquipmentAsset> NANO = asset("ic2_nano");

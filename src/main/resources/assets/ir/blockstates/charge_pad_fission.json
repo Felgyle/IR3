@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "ir:block/charge_pad_fission"
+    },
+    "active=true": {
+      "model": "ir:block/charge_pad_fission_active"
+    }
+  }
+}

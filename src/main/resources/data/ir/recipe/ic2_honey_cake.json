@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "HHH",
+    "SMS",
+    "WWW"
+  ],
+  "key": {
+    "H": "minecraft:honey_bottle",
+    "S": "minecraft:sugar",
+    "M": "minecraft:milk_bucket",
+    "W": "minecraft:wheat"
+  },
+  "result": {
+    "id": "ir:honey_cake",
+    "count": 1
+  }
+}

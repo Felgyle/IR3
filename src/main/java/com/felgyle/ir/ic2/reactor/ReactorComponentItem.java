@@ -23,6 +23,11 @@ public class ReactorComponentItem extends Item {
 		URANIUM_CELL(Category.FUEL, 10_000, 1, 0, 0, 0, 0, 0, 1.0F),
 		DUAL_URANIUM_CELL(Category.FUEL, 10_000, 2, 0, 0, 0, 0, 0, 1.0F),
 		QUAD_URANIUM_CELL(Category.FUEL, 10_000, 4, 0, 0, 0, 0, 0, 1.0F),
+		URANIUM_ROD_REDSTONE(Category.FUEL, 15_000, 2, 0, 0, 0, 0, 0, 1.0F),
+		URANIUM_ROD_BLAZE(Category.FUEL, 12_000, 3, 0, 0, 0, 0, 0, 1.0F),
+		URANIUM_ROD_CHARCOAL(Category.FUEL, 20_000, 1, 0, 0, 0, 0, 0, 1.0F),
+		URANIUM_ROD_ENDER(Category.FUEL, 18_000, 3, 0, 0, 0, 0, 0, 1.0F),
+		URANIUM_ROD_NETHER_STAR(Category.FUEL, 40_000, 6, 0, 0, 0, 0, 0, 1.0F),
 
 		// Coolant cells (value = stored heat out of maxValue)
 		COOLANT_10K(Category.COOLANT, 10_000, 0, 0, 0, 0, 0, 0, 1.0F),

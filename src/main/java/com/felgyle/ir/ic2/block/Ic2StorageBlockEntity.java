@@ -43,6 +43,8 @@ public class Ic2StorageBlockEntity extends BaseContainerBlockEntity implements I
 	private int storedEu = 0;
 	private int redstoneMode = 0;
 	private boolean emittingRedstone = false;
+	private java.util.@org.jspecify.annotations.Nullable UUID ownerUuid = null;
+	private String ownerName = "";
 
 	private final ContainerData data = new ContainerData() {
 		@Override
@@ -84,6 +86,23 @@ public class Ic2StorageBlockEntity extends BaseContainerBlockEntity implements I
 
 	public int getStoredEu() {
 		return this.storedEu;
+	}
+
+	public void setOwner(final java.util.UUID uuid, final String name) {
+		this.ownerUuid = uuid;
+		this.ownerName = name;
+		this.setChanged();
+	}
+
+	public String getOwnerName() {
+		return this.ownerName.isEmpty() ? "Owner" : this.ownerName;
+	}
+
+	public boolean canAccess(final net.minecraft.world.entity.player.Player player) {
+		if (this.ownerUuid == null || player.getAbilities().instabuild) {
+			return true;
+		}
+		return this.ownerUuid.equals(player.getUUID());
 	}
 
 	public int getRedstoneMode() {
@@ -278,6 +297,9 @@ public class Ic2StorageBlockEntity extends BaseContainerBlockEntity implements I
 		ContainerHelper.loadAllItems(input, this.items);
 		this.storedEu = input.getIntOr("StoredEu", 0);
 		this.redstoneMode = Math.floorMod(input.getIntOr("RedstoneMode", 0), REDSTONE_MODES);
+		String rawOwner = input.getStringOr("OwnerUuid", "");
+		this.ownerUuid = rawOwner.isEmpty() ? null : java.util.UUID.fromString(rawOwner);
+		this.ownerName = input.getStringOr("OwnerName", "");
 	}
 
 	@Override
@@ -286,5 +308,9 @@ public class Ic2StorageBlockEntity extends BaseContainerBlockEntity implements I
 		ContainerHelper.saveAllItems(output, this.items);
 		output.putInt("StoredEu", this.storedEu);
 		output.putInt("RedstoneMode", this.redstoneMode);
+		if (this.ownerUuid != null) {
+			output.putString("OwnerUuid", this.ownerUuid.toString());
+			output.putString("OwnerName", this.ownerName);
+		}
 	}
 }

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SHS",
+    "CMC",
+    "SRS"
+  ],
+  "key": {
+    "S": "minecraft:shears",
+    "H": "ir:electric_hoe",
+    "C": "ir:crop_sticks",
+    "M": "ir:machine_block",
+    "R": "ir:advanced_circuit"
+  },
+  "result": {
+    "id": "ir:crop_harvester",
+    "count": 1
+  }
+}

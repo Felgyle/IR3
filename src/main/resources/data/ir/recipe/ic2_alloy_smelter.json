@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "FMP",
+    "ICI"
+  ],
+  "key": {
+    "B": "minecraft:bricks",
+    "F": "ir:iron_furnace",
+    "M": "ir:machine_block",
+    "P": "ir:iron_furnace",
+    "I": "ir:refined_iron_ingot",
+    "C": "ir:electronic_circuit"
+  },
+  "result": {
+    "id": "ir:alloy_smelter",
+    "count": 1
+  }
+}

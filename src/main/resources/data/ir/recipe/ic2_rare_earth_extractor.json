@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "EME",
+    "GCG"
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "E": "ir:extractor",
+    "M": "ir:machine_block",
+    "C": "ir:electronic_circuit"
+  },
+  "result": {
+    "id": "ir:rare_earth_extractor",
+    "count": 1
+  }
+}

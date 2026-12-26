@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "KMK",
+    "BBB"
+  ],
+  "key": {
+    "C": "ir:plasma_core",
+    "K": "ir:charging_bench_hv",
+    "M": "ir:pesu",
+    "B": "ir:pesd"
+  },
+  "result": {
+    "id": "ir:charging_bench_ev",
+    "count": 1
+  }
+}

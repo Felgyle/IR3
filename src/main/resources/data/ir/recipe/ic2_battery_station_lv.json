@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "KMK",
+    "CCC"
+  ],
+  "key": {
+    "C": "ir:electronic_circuit",
+    "K": "minecraft:chest",
+    "M": "ir:batbox",
+    "B": "ir:re_battery"
+  },
+  "result": {
+    "id": "ir:battery_station_lv",
+    "count": 1
+  }
+}

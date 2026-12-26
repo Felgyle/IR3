@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "A A",
+    "APA",
+    "A A"
+  ],
+  "key": {
+    "A": "ir:advanced_alloy",
+    "P": "ir:capacity_pipe"
+  },
+  "result": {
+    "id": "ir:pressure_pipe",
+    "count": 4
+  }
+}

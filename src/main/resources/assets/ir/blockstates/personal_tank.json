@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "ir:block/personal_tank"
+    },
+    "facing=east": {
+      "model": "ir:block/personal_tank",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "ir:block/personal_tank",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "ir:block/personal_tank",
+      "y": 270
+    }
+  }
+}

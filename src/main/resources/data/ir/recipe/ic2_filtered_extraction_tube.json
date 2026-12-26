@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:extraction_tube",
+    "ir:electronic_circuit"
+  ],
+  "result": {
+    "id": "ir:filtered_extraction_tube",
+    "count": 1
+  }
+}

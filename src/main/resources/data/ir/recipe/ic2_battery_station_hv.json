@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "KMK",
+    "CCC"
+  ],
+  "key": {
+    "C": "ir:advanced_circuit",
+    "K": "ir:battery_station_mv",
+    "M": "ir:mfsu",
+    "B": "ir:lapotron_crystal"
+  },
+  "result": {
+    "id": "ir:battery_station_hv",
+    "count": 1
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:module_base",
+    "ir:advanced_circuit",
+    "minecraft:magma_cream"
+  ],
+  "result": {
+    "id": "ir:module_lava_protection",
+    "count": 1
+  }
+}

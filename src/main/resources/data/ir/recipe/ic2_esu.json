@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PQP",
+    "PMP",
+    "PCP"
+  ],
+  "key": {
+    "P": "ir:pesd",
+    "Q": "ir:iridium_plate",
+    "M": "ir:pesu",
+    "C": "ir:plasma_core"
+  },
+  "result": {
+    "id": "ir:esu",
+    "count": 1
+  }
+}

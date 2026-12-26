@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RCR",
+    "IMI",
+    "RCR"
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "C": "ir:electronic_circuit",
+    "I": "minecraft:observer",
+    "M": "ir:machine_block"
+  },
+  "result": {
+    "id": "ir:player_detector",
+    "count": 1
+  }
+}

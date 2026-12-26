@@ -21,7 +21,9 @@ public enum CableType {
 	HV_INSULATED_3X("triple_insulated_hv_cable", EuTier.HV.maxPacket(), 0.8D, 10, true, Special.NONE),
 	GLASS_FIBRE("glass_fibre_cable", EuTier.EV.maxPacket(), 0.025D, 6, true, Special.NONE),
 	DETECTOR("detector_cable", EuTier.HV.maxPacket(), 0.5D, 8, true, Special.DETECTOR),
-	SPLITTER("splitter_cable", EuTier.HV.maxPacket(), 0.5D, 8, true, Special.SPLITTER);
+	SPLITTER("splitter_cable", EuTier.HV.maxPacket(), 0.5D, 8, true, Special.SPLITTER),
+	SUPER_CONDUCTOR("super_conductor_cable", EuTier.LUV.maxPacket(), 0.0D, 8, true, Special.NONE),
+	PLASMA_CABLE("plasma_cable", EuTier.LUV.maxPacket(), 0.0D, 10, true, Special.NONE);
 
 	public enum Special {
 		NONE,

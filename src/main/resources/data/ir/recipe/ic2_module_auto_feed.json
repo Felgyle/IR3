@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:module_base",
+    "ir:advanced_circuit",
+    "minecraft:golden_apple"
+  ],
+  "result": {
+    "id": "ir:module_auto_feed",
+    "count": 1
+  }
+}

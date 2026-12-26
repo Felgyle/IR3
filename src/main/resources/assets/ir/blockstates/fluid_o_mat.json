@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "ir:block/fluid_o_mat"
+    },
+    "facing=east": {
+      "model": "ir:block/fluid_o_mat",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "ir:block/fluid_o_mat",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "ir:block/fluid_o_mat",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "AMA",
+    "CGC"
+  ],
+  "key": {
+    "G": "ir:geothermal_generator",
+    "A": "ir:advanced_alloy",
+    "M": "ir:advanced_machine_block",
+    "C": "ir:advanced_circuit"
+  },
+  "result": {
+    "id": "ir:thermal_generator",
+    "count": 1
+  }
+}

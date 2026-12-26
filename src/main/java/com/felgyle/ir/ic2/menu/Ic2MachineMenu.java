@@ -146,7 +146,7 @@ public class Ic2MachineMenu extends AbstractContainerMenu {
 	}
 
 	public Ic2MachineType getMachineType() {
-		return this.induction ? Ic2MachineType.INDUCTION_FURNACE : Ic2MachineType.byOrdinal(this.data.get(7));
+		return Ic2MachineType.byOrdinal(this.data.get(7));
 	}
 
 	@Override

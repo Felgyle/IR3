@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "SFS",
+    "PCP"
+  ],
+  "key": {
+    "P": "#minecraft:planks",
+    "S": "minecraft:smoker",
+    "F": "ir:electric_furnace",
+    "C": "ir:electronic_circuit"
+  },
+  "result": {
+    "id": "ir:electric_smoker",
+    "count": 1
+  }
+}

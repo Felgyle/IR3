@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GCG",
+    "ESE",
+    "GCG"
+  ],
+  "key": {
+    "G": "minecraft:glass",
+    "C": "ir:electronic_circuit",
+    "E": "ir:empty_cell",
+    "S": "ir:personal_safe"
+  },
+  "result": {
+    "id": "ir:personal_tank",
+    "count": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "ir:block/armor_configurator"
+    },
+    "facing=east": {
+      "model": "ir:block/armor_configurator",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "ir:block/armor_configurator",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "ir:block/armor_configurator",
+      "y": 270
+    }
+  }
+}

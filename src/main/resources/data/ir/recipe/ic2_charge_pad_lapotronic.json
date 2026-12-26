@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "RMR",
+    "AAA"
+  ],
+  "key": {
+    "P": "minecraft:heavy_weighted_pressure_plate",
+    "C": "ir:advanced_circuit",
+    "R": "ir:carbon_plate",
+    "M": "ir:mfsu",
+    "A": "ir:advanced_alloy"
+  },
+  "result": {
+    "id": "ir:charge_pad_lapotronic",
+    "count": 1
+  }
+}

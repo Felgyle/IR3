@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IWI",
+    "GMG",
+    "ICI"
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot",
+    "W": "ir:water_mill",
+    "G": "minecraft:glass",
+    "M": "ir:machine_block",
+    "C": "ir:electronic_circuit"
+  },
+  "result": {
+    "id": "ir:wave_generator",
+    "count": 1
+  }
+}

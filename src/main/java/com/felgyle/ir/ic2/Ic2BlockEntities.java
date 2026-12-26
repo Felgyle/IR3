@@ -1,6 +1,7 @@
 package com.felgyle.ir.ic2;
 
 import com.felgyle.ir.IndustrialReNew;
+import com.felgyle.ir.ic2.armor.Ic2ArmorConfiguratorBlock;
 import com.felgyle.ir.ic2.block.Ic2CableBlockEntity;
 import com.felgyle.ir.ic2.block.Ic2CropMatronBlock;
 import com.felgyle.ir.ic2.block.Ic2ElectrolyzerBlock;
@@ -21,15 +22,40 @@ import com.felgyle.ir.ic2.block.Ic2TradeOMatBlock;
 import com.felgyle.ir.ic2.block.Ic2TransformerBlockEntity;
 import com.felgyle.ir.ic2.crop.Ic2BarrelBlock;
 import com.felgyle.ir.ic2.crop.Ic2CropBlockEntity;
+import com.felgyle.ir.ic2.energy2.Ic2BatteryStationBlock;
+import com.felgyle.ir.ic2.energy2.Ic2ChargePadBlock;
+import com.felgyle.ir.ic2.energy2.Ic2ChargingBenchBlock;
+import com.felgyle.ir.ic2.energy2.Ic2EnergyOMatBlock;
+import com.felgyle.ir.ic2.energy2.Ic2FluidOMatBlock;
+import com.felgyle.ir.ic2.energy2.Ic2FusionReactorBlock;
+import com.felgyle.ir.ic2.energy2.Ic2PersonalTankBlock;
+import com.felgyle.ir.ic2.energy2.Ic2PlasmafierBlock;
+import com.felgyle.ir.ic2.energy2.Ic2ReactorPlannerBlock;
+import com.felgyle.ir.ic2.energy2.Ic2SteamReactorBlock;
+import com.felgyle.ir.ic2.energy2.Ic2SteamTurbineBlock;
+import com.felgyle.ir.ic2.energy2.Ic2TeleporterHubBlock;
+import com.felgyle.ir.ic2.machine.Ic2AutoCrafterBlock;
+import com.felgyle.ir.ic2.machine.Ic2ChunkloaderBlock;
+import com.felgyle.ir.ic2.machine.Ic2CropHarvesterBlock;
+import com.felgyle.ir.ic2.machine.Ic2CropLibraryBlock;
+import com.felgyle.ir.ic2.machine.Ic2ElectricEnchanterBlock;
+import com.felgyle.ir.ic2.machine.Ic2ElectricFisherBlock;
+import com.felgyle.ir.ic2.machine.Ic2RocketMinerBlock;
+import com.felgyle.ir.ic2.machine.Ic2UraniumEnricherBlock;
+import com.felgyle.ir.ic2.machine.Ic2VillagerOMatBlock;
 import com.felgyle.ir.ic2.reactor.Ic2ReactorBlockEntity;
 import com.felgyle.ir.ic2.reactor.Ic2ReactorChamberBlockEntity;
+import com.felgyle.ir.ic2.transport.Ic2FluidPipeBlock;
+import com.felgyle.ir.ic2.transport.Ic2TransportTubeBlockEntity;
+import com.felgyle.ir.ic2.util.Ic2IndustrialWorktableBlock;
+import com.felgyle.ir.ic2.util.Ic2PlayerDetectorBlock;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 /**
- * Registers all Stage 1 IC2 Classic block entity types.
+ * Registers ALL IC2 Classic block entity types (Stages 1–8).
  */
 public final class Ic2BlockEntities {
 	public static final BlockEntityType<Ic2CableBlockEntity> CABLE = Registry.register(
@@ -145,6 +171,118 @@ public final class Ic2BlockEntities {
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
 		IndustrialReNew.id("ic2_crop_matron"),
 		FabricBlockEntityTypeBuilder.create(Ic2CropMatronBlock.Ic2CropMatronBlockEntity::new, Ic2Blocks.CROP_MATRON).build()
+	);
+
+	// Stage 5 Block Entities
+	public static final BlockEntityType<Ic2AutoCrafterBlock.Be> AUTO_CRAFTER = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_auto_crafter"),
+		FabricBlockEntityTypeBuilder.create(Ic2AutoCrafterBlock.Be::new, Ic2Blocks.AUTO_CRAFTER).build()
+	);
+	public static final BlockEntityType<Ic2ElectricEnchanterBlock.Be> ELECTRIC_ENCHANTER = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_electric_enchanter"),
+		FabricBlockEntityTypeBuilder.create(Ic2ElectricEnchanterBlock.Be::new, Ic2Blocks.ELECTRIC_ENCHANTER).build()
+	);
+	public static final BlockEntityType<Ic2ElectricFisherBlock.Be> ELECTRIC_FISHER = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_electric_fisher"),
+		FabricBlockEntityTypeBuilder.create(Ic2ElectricFisherBlock.Be::new, Ic2Blocks.ELECTRIC_FISHER).build()
+	);
+	public static final BlockEntityType<Ic2VillagerOMatBlock.Be> VILLAGER_O_MAT = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_villager_o_mat"),
+		FabricBlockEntityTypeBuilder.create(Ic2VillagerOMatBlock.Be::new, Ic2Blocks.VILLAGER_O_MAT).build()
+	);
+	public static final BlockEntityType<Ic2UraniumEnricherBlock.Be> URANIUM_ENRICHER = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_uranium_enricher"),
+		FabricBlockEntityTypeBuilder.create(Ic2UraniumEnricherBlock.Be::new, Ic2Blocks.URANIUM_ENRICHER).build()
+	);
+	public static final BlockEntityType<Ic2ChunkloaderBlock.Be> CHUNKLOADER = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_chunkloader"),
+		FabricBlockEntityTypeBuilder.create(Ic2ChunkloaderBlock.Be::new, Ic2Blocks.CHUNKLOADER).build()
+	);
+	public static final BlockEntityType<Ic2RocketMinerBlock.Be> ROCKET_MINER = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_rocket_miner"),
+		FabricBlockEntityTypeBuilder.create(Ic2RocketMinerBlock.Be::new, Ic2Blocks.ROCKET_MINER).build()
+	);
+	public static final BlockEntityType<Ic2CropHarvesterBlock.Be> CROP_HARVESTER = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_crop_harvester"),
+		FabricBlockEntityTypeBuilder.create(Ic2CropHarvesterBlock.Be::new, Ic2Blocks.CROP_HARVESTER).build()
+	);
+	public static final BlockEntityType<Ic2CropLibraryBlock.Be> CROP_LIBRARY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_crop_library"),
+		FabricBlockEntityTypeBuilder.create(Ic2CropLibraryBlock.Be::new, Ic2Blocks.CROP_LIBRARY).build()
+	);
+
+	// Stage 6 Block Entities
+	public static final BlockEntityType<Ic2SteamReactorBlock.Be> STEAM_REACTOR = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_steam_reactor"),
+		FabricBlockEntityTypeBuilder.create(Ic2SteamReactorBlock.Be::new, Ic2Blocks.STEAM_REACTOR).build()
+	);
+	public static final BlockEntityType<Ic2SteamTurbineBlock.Be> STEAM_TURBINE = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_steam_turbine"),
+		FabricBlockEntityTypeBuilder.create(Ic2SteamTurbineBlock.Be::new, Ic2Blocks.STEAM_TURBINE).build()
+	);
+	public static final BlockEntityType<Ic2PlasmafierBlock.Be> PLASMAFIER = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_plasmafier"),
+		FabricBlockEntityTypeBuilder.create(Ic2PlasmafierBlock.Be::new, Ic2Blocks.PLASMAFIER).build()
+	);
+	public static final BlockEntityType<Ic2FusionReactorBlock.Be> FUSION_REACTOR = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_fusion_reactor"),
+		FabricBlockEntityTypeBuilder.create(Ic2FusionReactorBlock.Be::new, Ic2Blocks.FUSION_REACTOR).build()
+	);
+	public static final BlockEntityType<Ic2ChargePadBlock.Be> CHARGE_PAD = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_charge_pad"),
+		FabricBlockEntityTypeBuilder.create(Ic2ChargePadBlock.Be::new, Ic2Blocks.ALL_CHARGE_PADS).build()
+	);
+	public static final BlockEntityType<Ic2ChargingBenchBlock.Be> CHARGING_BENCH = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_charging_bench"),
+		FabricBlockEntityTypeBuilder.create(Ic2ChargingBenchBlock.Be::new, Ic2Blocks.ALL_CHARGING_BENCHES).build()
+	);
+	public static final BlockEntityType<Ic2BatteryStationBlock.Be> BATTERY_STATION = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_battery_station"),
+		FabricBlockEntityTypeBuilder.create(Ic2BatteryStationBlock.Be::new, Ic2Blocks.ALL_BATTERY_STATIONS).build()
+	);
+	public static final BlockEntityType<Ic2EnergyOMatBlock.Be> ENERGY_O_MAT = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_energy_o_mat"),
+		FabricBlockEntityTypeBuilder.create(Ic2EnergyOMatBlock.Be::new, Ic2Blocks.ENERGY_O_MAT).build()
+	);
+	public static final BlockEntityType<Ic2FluidOMatBlock.Be> FLUID_O_MAT = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_fluid_o_mat"),
+		FabricBlockEntityTypeBuilder.create(Ic2FluidOMatBlock.Be::new, Ic2Blocks.FLUID_O_MAT).build()
+	);
+	public static final BlockEntityType<Ic2PersonalTankBlock.Be> PERSONAL_TANK = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_personal_tank"),
+		FabricBlockEntityTypeBuilder.create(Ic2PersonalTankBlock.Be::new, Ic2Blocks.PERSONAL_TANK).build()
+	);
+	public static final BlockEntityType<Ic2ReactorPlannerBlock.Be> REACTOR_PLANNER = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_reactor_planner"),
+		FabricBlockEntityTypeBuilder.create(Ic2ReactorPlannerBlock.Be::new, Ic2Blocks.REACTOR_PLANNER).build()
+	);
+	public static final BlockEntityType<Ic2TeleporterHubBlock.Be> TELEPORTER_HUB = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_teleporter_hub"),
+		FabricBlockEntityTypeBuilder.create(Ic2TeleporterHubBlock.Be::new, Ic2Blocks.TELEPORTER_HUB).build()
+	);
+
+	// Stage 7 Block Entities
+	public static final BlockEntityType<Ic2TransportTubeBlockEntity> TRANSPORT_TUBE = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_transport_tube"),
+		FabricBlockEntityTypeBuilder.create(Ic2TransportTubeBlockEntity::new, Ic2Blocks.ALL_TRANSPORT_TUBES).build()
+	);
+	public static final BlockEntityType<Ic2FluidPipeBlock.Be> FLUID_PIPE = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_fluid_pipe"),
+		FabricBlockEntityTypeBuilder.create(Ic2FluidPipeBlock.Be::new, Ic2Blocks.ALL_FLUID_PIPES).build()
+	);
+
+	// Stage 8 Block Entities
+	public static final BlockEntityType<Ic2ArmorConfiguratorBlock.Be> ARMOR_CONFIGURATOR = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_armor_configurator"),
+		FabricBlockEntityTypeBuilder.create(Ic2ArmorConfiguratorBlock.Be::new, Ic2Blocks.ARMOR_CONFIGURATOR).build()
+	);
+	public static final BlockEntityType<Ic2IndustrialWorktableBlock.Be> INDUSTRIAL_WORKTABLE = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_industrial_worktable"),
+		FabricBlockEntityTypeBuilder.create(Ic2IndustrialWorktableBlock.Be::new, Ic2Blocks.INDUSTRIAL_WORKTABLE).build()
+	);
+	public static final BlockEntityType<Ic2PlayerDetectorBlock.Be> PLAYER_DETECTOR = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, IndustrialReNew.id("ic2_player_detector"),
+		FabricBlockEntityTypeBuilder.create(Ic2PlayerDetectorBlock.Be::new, Ic2Blocks.PLAYER_DETECTOR).build()
 	);
 
 	private Ic2BlockEntities() {

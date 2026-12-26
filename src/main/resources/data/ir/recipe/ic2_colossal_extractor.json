@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CBC",
+    "BMB",
+    "CBC"
+  ],
+  "key": {
+    "C": "ir:advanced_circuit",
+    "B": "ir:colossal_base",
+    "M": "ir:centrifugal_extractor"
+  },
+  "result": {
+    "id": "ir:colossal_extractor",
+    "count": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "SMS",
+    "WWW"
+  ],
+  "key": {
+    "G": "minecraft:glow_berries",
+    "S": "minecraft:sugar",
+    "M": "minecraft:milk_bucket",
+    "W": "minecraft:wheat"
+  },
+  "result": {
+    "id": "ir:lemon_cake",
+    "count": 1
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "ir:block/player_detector"
+    },
+    "active=true": {
+      "model": "ir:block/player_detector_active"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:electric_jetpack",
+    "ir:carbon_plate",
+    "ir:energy_crystal"
+  ],
+  "result": {
+    "id": "ir:compacted_electric_jetpack",
+    "count": 1
+  }
+}

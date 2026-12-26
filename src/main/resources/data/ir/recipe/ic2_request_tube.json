@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:transport_tube",
+    "minecraft:comparator"
+  ],
+  "result": {
+    "id": "ir:request_tube",
+    "count": 1
+  }
+}

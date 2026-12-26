@@ -230,6 +230,132 @@ public final class Ic2ArmorHandler {
 				player.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, 12, 3, true, false, false));
 			}
 		}
+
+		// 11. Nuclear Jetpack & Compacted Nuclear Jetpack passive nuclear EU recharge!
+		if (chest.getItem() instanceof Ic2ElectricArmorItem jArm) {
+			if (jArm.getKind() == Ic2ElectricArmorItem.Kind.NUCLEAR_JETPACK) {
+				EuItemHelper.charge(chest, 25, 4, true);
+			} else if (jArm.getKind() == Ic2ElectricArmorItem.Kind.COMPACTED_NUCLEAR_JETPACK) {
+				EuItemHelper.charge(chest, 40, 4, true);
+			}
+		}
+
+		// 12. Stage 8 Removable Armor Modules live execution across all 4 worn armor slots!
+		tickInstalledModules(player, level, new ItemStack[]{head, chest, legs, feet}, input, creative);
+	}
+
+	private static final net.minecraft.resources.Identifier STEP_ASSIST_MOD_ID = com.felgyle.ir.IndustrialReNew.id("ic2_step_assist");
+
+	private static void tickInstalledModules(
+		final ServerPlayer player,
+		final ServerLevel level,
+		final ItemStack[] worn,
+		final PlayerInput input,
+		final boolean creative
+	) {
+		boolean stepAssist = false;
+		for (ItemStack piece : worn) {
+			if (piece.isEmpty() || !(piece.getItem() instanceof Ic2ElectricArmorItem)) continue;
+			var mods = Ic2ArmorModuleItem.getInstalledModules(piece);
+			if (mods.isEmpty()) continue;
+			for (Ic2ArmorModuleItem.ModuleType mod : mods) {
+				switch (mod) {
+					case AIR_REFILL -> {
+						if (player.getAirSupply() < player.getMaxAirSupply() - 10 && (creative || EuItemHelper.useEu(piece, 50))) {
+							player.setAirSupply(player.getMaxAirSupply());
+						}
+					}
+					case AUTO_FEED, FOOD_STORAGE -> {
+						if (player.getFoodData().getFoodLevel() < 18 && (creative || EuItemHelper.useEu(piece, 400))) {
+							player.getFoodData().eat(2, 0.5F);
+						}
+					}
+					case CHARGER -> {
+						int avail = EuItemHelper.getEu(piece);
+						if (avail > 0) {
+							int spent = chargePlayerTools(player, Math.min(avail, 256), 4, piece);
+							if (spent > 0 && !creative) EuItemHelper.useEu(piece, spent);
+						}
+					}
+					case ENERGY_HUD -> {
+						if (level.getGameTime() % 40 == 0) {
+							player.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
+								String.format("Armor EU: %,d / %,d", EuItemHelper.getEu(piece), ((IElectricItem) piece.getItem()).getMaxEu(piece))
+							));
+						}
+					}
+					case EXTINGUISH, LAVA_PROTECTION -> {
+						if (player.isOnFire() && (creative || EuItemHelper.useEu(piece, 200))) {
+							player.clearFire();
+						}
+					}
+					case GOLDEN -> {
+						if (level.getGameTime() % 60 == 0) {
+							player.addEffect(new MobEffectInstance(MobEffects.LUCK, 80, 0, true, false, false));
+						}
+					}
+					case JUMP_BOOST -> {
+						if ((input.boostHeld() || player.isSprinting()) && (creative || EuItemHelper.useEu(piece, 40))) {
+							player.addEffect(new MobEffectInstance(MobEffects.JUMP_BOOST, 20, 1, true, false, false));
+						}
+					}
+					case LIGHT -> {
+						if (creative || EuItemHelper.useEu(piece, 1)) {
+							player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 240, 0, true, false, false));
+						}
+					}
+					case PARACHUTE -> {
+						if (!player.onGround() && player.fallDistance > 3.0F && player.getDeltaMovement().y < -0.2D
+							&& (creative || EuItemHelper.useEu(piece, 20))) {
+							player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 30, 0, true, false, false));
+						}
+					}
+					case POTION_PROTECTION -> {
+						if (player.hasEffect(MobEffects.POISON)) { player.removeEffect(MobEffects.POISON); EuItemHelper.useEu(piece, 500); }
+						if (player.hasEffect(MobEffects.WITHER)) { player.removeEffect(MobEffects.WITHER); EuItemHelper.useEu(piece, 500); }
+						if (player.hasEffect(MobEffects.BLINDNESS)) { player.removeEffect(MobEffects.BLINDNESS); EuItemHelper.useEu(piece, 200); }
+						if (player.hasEffect(MobEffects.MINING_FATIGUE)) { player.removeEffect(MobEffects.MINING_FATIGUE); EuItemHelper.useEu(piece, 200); }
+					}
+					case SONAR -> {
+						if (level.getGameTime() % 40 == 0 && (creative || EuItemHelper.useEu(piece, 200))) {
+							net.minecraft.world.phys.AABB box = player.getBoundingBox().inflate(16.0D);
+							for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, box, e -> e != player && e.isAlive())) {
+								mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 50, 0, true, false, false));
+							}
+						}
+					}
+					case SPEED -> {
+						if (player.isSprinting() && (creative || EuItemHelper.useEu(piece, 40))) {
+							player.addEffect(new MobEffectInstance(MobEffects.SPEED, 20, 1, true, false, false));
+						}
+					}
+					case STEP_ASSIST -> {
+						if (creative || EuItemHelper.getEu(piece) >= 10) {
+							stepAssist = true;
+						}
+					}
+					case WATER_WALKER -> {
+						if (player.isInWater() && (creative || EuItemHelper.useEu(piece, 20))) {
+							player.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 30, 0, true, false, false));
+						}
+					}
+					default -> {
+					}
+				}
+			}
+		}
+
+		var stepAttr = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT);
+		if (stepAttr != null) {
+			boolean has = stepAttr.hasModifier(STEP_ASSIST_MOD_ID);
+			if (stepAssist && !has) {
+				stepAttr.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+					STEP_ASSIST_MOD_ID, 0.5D, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE
+				));
+			} else if (!stepAssist && has) {
+				stepAttr.removeModifier(STEP_ASSIST_MOD_ID);
+			}
+		}
 	}
 
 	private static void tickJetpackFlight(
@@ -416,12 +542,22 @@ public final class Ic2ArmorHandler {
 			entity.getItemBySlot(EquipmentSlot.FEET)
 		};
 		for (ItemStack piece : worn) {
-			if (piece.getItem() instanceof Ic2ElectricArmorItem armor && armor.getKind().damageAbsorptionRatio() > 0.0F) {
+			if (piece.getItem() instanceof Ic2ElectricArmorItem armor) {
+				if (source.is(DamageTypeTags.IS_FIRE) && Ic2ArmorModuleItem.hasModule(piece, Ic2ArmorModuleItem.ModuleType.LAVA_PROTECTION)) {
+					if (EuItemHelper.useEu(piece, Math.max(100, Math.round(damage * 400.0F)))) {
+						return 0.0F;
+					}
+				}
 				float pieceShare = armor.getKind().damageAbsorptionRatio();
-				float absorbedDmg = damage * pieceShare;
-				int euNeeded = Math.max(1, Math.round(absorbedDmg * armor.getKind().euPerDamage()));
-				if (EuItemHelper.useEu(piece, euNeeded)) {
-					totalAbsorbRatio += pieceShare;
+				if (Ic2ArmorModuleItem.hasModule(piece, Ic2ArmorModuleItem.ModuleType.ENERGY_SHIELD)) {
+					pieceShare += 0.15F;
+				}
+				if (pieceShare > 0.0F) {
+					float absorbedDmg = damage * pieceShare;
+					int euNeeded = Math.max(1, Math.round(absorbedDmg * Math.max(400, armor.getKind().euPerDamage())));
+					if (EuItemHelper.useEu(piece, euNeeded)) {
+						totalAbsorbRatio += pieceShare;
+					}
 				}
 			}
 		}

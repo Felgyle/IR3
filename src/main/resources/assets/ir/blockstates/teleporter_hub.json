@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "ir:block/teleporter_hub"
+    },
+    "active=true": {
+      "model": "ir:block/teleporter_hub_active"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "RMR",
+    " P "
+  ],
+  "key": {
+    "P": "ir:small_pipe",
+    "R": "minecraft:redstone",
+    "M": "ir:machine_block"
+  },
+  "result": {
+    "id": "ir:simple_fluid_pump",
+    "count": 1
+  }
+}

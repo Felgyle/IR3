@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:jetpack",
+    "ir:carbon_plate",
+    "ir:advanced_alloy"
+  ],
+  "result": {
+    "id": "ir:compacted_jetpack",
+    "count": 1
+  }
+}

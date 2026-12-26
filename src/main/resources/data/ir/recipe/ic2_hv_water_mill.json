@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WWW",
+    "WTW",
+    "WWW"
+  ],
+  "key": {
+    "W": "ir:mv_water_mill",
+    "T": "ir:hv_transformer"
+  },
+  "result": {
+    "id": "ir:hv_water_mill",
+    "count": 1
+  }
+}

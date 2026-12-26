@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CCC",
+    "KMK",
+    "BBB"
+  ],
+  "key": {
+    "C": "ir:electronic_circuit",
+    "K": "minecraft:chest",
+    "M": "ir:batbox",
+    "B": "ir:re_battery"
+  },
+  "result": {
+    "id": "ir:charging_bench_lv",
+    "count": 1
+  }
+}

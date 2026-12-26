@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:module_base",
+    "ir:advanced_circuit",
+    "ir:scuba_helmet"
+  ],
+  "result": {
+    "id": "ir:module_air_refill",
+    "count": 1
+  }
+}

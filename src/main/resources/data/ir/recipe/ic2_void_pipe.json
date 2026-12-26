@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:small_pipe",
+    "minecraft:obsidian"
+  ],
+  "result": {
+    "id": "ir:void_pipe",
+    "count": 1
+  }
+}

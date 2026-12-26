@@ -80,6 +80,14 @@ public class Ic2StorageBlock extends Block implements EntityBlock, IWrenchable {
 	}
 
 	@Override
+	public void setPlacedBy(final Level level, final BlockPos pos, final BlockState state, final net.minecraft.world.entity.@Nullable LivingEntity placer, final ItemStack stack) {
+		if (!level.isClientSide() && this.storageType.isPersonal() && placer instanceof Player p
+			&& level.getBlockEntity(pos) instanceof Ic2StorageBlockEntity storage) {
+			storage.setOwner(p.getUUID(), p.getScoreboardName());
+		}
+	}
+
+	@Override
 	protected InteractionResult useWithoutItem(
 		final BlockState state,
 		final Level level,
@@ -88,6 +96,10 @@ public class Ic2StorageBlock extends Block implements EntityBlock, IWrenchable {
 		final BlockHitResult hitResult
 	) {
 		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof Ic2StorageBlockEntity storage) {
+			if (this.storageType.isPersonal() && !storage.canAccess(player)) {
+				player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.ir.ic2.personal_locked", storage.getOwnerName()));
+				return InteractionResult.CONSUME;
+			}
 			player.openMenu(storage);
 		}
 		return InteractionResult.SUCCESS;

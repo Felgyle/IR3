@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "CPC",
+    "SSS"
+  ],
+  "key": {
+    "S": "ir:super_conductor_cable",
+    "C": "ir:plasma_core",
+    "P": "ir:lapotron_crystal"
+  },
+  "result": {
+    "id": "ir:plasma_cable",
+    "count": 6
+  }
+}

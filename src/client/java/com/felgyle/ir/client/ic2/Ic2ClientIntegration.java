@@ -4,7 +4,7 @@ import com.felgyle.ir.ic2.Ic2Menus;
 import net.minecraft.client.gui.screens.MenuScreens;
 
 /**
- * Registers client GUI screens for IC2 Classic Stage 1 containers.
+ * Registers ALL client GUI screens for IC2 Classic Stages 1–8 containers.
  */
 public final class Ic2ClientIntegration {
 	private Ic2ClientIntegration() {
@@ -27,6 +27,10 @@ public final class Ic2ClientIntegration {
 		MenuScreens.register(Ic2Menus.TRADE_O_MAT, Ic2TradeOMatScreen::new);
 		MenuScreens.register(Ic2Menus.ELECTROLYZER, Ic2ElectrolyzerScreen::new);
 		MenuScreens.register(Ic2Menus.CROP_MATRON, Ic2CropMatronScreen::new);
+
+		for (var menuType : Ic2Menus.ALL_GENERIC_MENUS) {
+			MenuScreens.register(menuType, Ic2GenericMachineScreen::new);
+		}
 		Ic2ClientInputHandler.initialize();
 	}
 }

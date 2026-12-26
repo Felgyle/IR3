@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "CPC",
+    " C "
+  ],
+  "key": {
+    "C": "ir:cf_wall",
+    "P": "ir:painter"
+  },
+  "result": {
+    "id": "ir:pixel_foam",
+    "count": 4
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:module_base",
+    "ir:advanced_circuit",
+    "minecraft:gold_block"
+  ],
+  "result": {
+    "id": "ir:module_golden",
+    "count": 1
+  }
+}

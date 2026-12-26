@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "ir:block/charge_pad_static"
+    },
+    "active=true": {
+      "model": "ir:block/charge_pad_static_active"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SCS",
+    "PMP",
+    "SCS"
+  ],
+  "key": {
+    "S": "ir:super_conductor_cable",
+    "C": "ir:advanced_circuit",
+    "P": "ir:pesd",
+    "M": "ir:ev_transformer"
+  },
+  "result": {
+    "id": "ir:iv_transformer",
+    "count": 1
+  }
+}

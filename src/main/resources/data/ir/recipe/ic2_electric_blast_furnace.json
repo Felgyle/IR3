@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "BFB",
+    "ICI"
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot",
+    "B": "minecraft:blast_furnace",
+    "F": "ir:electric_furnace",
+    "C": "ir:electronic_circuit"
+  },
+  "result": {
+    "id": "ir:electric_blast_furnace",
+    "count": 1
+  }
+}

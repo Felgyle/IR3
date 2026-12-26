@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "EGE",
+    "AMA",
+    "EGE"
+  ],
+  "key": {
+    "E": "minecraft:ender_pearl",
+    "G": "minecraft:gold_ingot",
+    "A": "ir:advanced_circuit",
+    "M": "ir:advanced_machine_block"
+  },
+  "result": {
+    "id": "ir:chunkloader",
+    "count": 1
+  }
+}

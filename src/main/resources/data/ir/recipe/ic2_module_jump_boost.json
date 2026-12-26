@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:module_base",
+    "ir:advanced_circuit",
+    "minecraft:rabbit_foot"
+  ],
+  "result": {
+    "id": "ir:module_jump_boost",
+    "count": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "ir:block/reactor_planner"
+    },
+    "facing=east": {
+      "model": "ir:block/reactor_planner",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "ir:block/reactor_planner",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "ir:block/reactor_planner",
+      "y": 270
+    }
+  }
+}

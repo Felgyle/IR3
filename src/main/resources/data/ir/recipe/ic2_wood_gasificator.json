@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "FMF",
+    "ECE"
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot",
+    "F": "ir:iron_furnace",
+    "M": "ir:machine_block",
+    "E": "ir:empty_cell",
+    "C": "ir:electronic_circuit"
+  },
+  "result": {
+    "id": "ir:wood_gasificator",
+    "count": 1
+  }
+}

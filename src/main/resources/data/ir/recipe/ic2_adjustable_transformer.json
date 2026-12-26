@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RCR",
+    "LHM",
+    "RCR"
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "C": "ir:advanced_circuit",
+    "L": "ir:lv_transformer",
+    "H": "ir:hv_transformer",
+    "M": "ir:mv_transformer"
+  },
+  "result": {
+    "id": "ir:adjustable_transformer",
+    "count": 1
+  }
+}

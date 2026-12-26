@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " I ",
+    "IDI",
+    " C "
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot",
+    "D": "ir:mining_drill",
+    "C": "ir:advanced_circuit"
+  },
+  "result": {
+    "id": "ir:jackhammer",
+    "count": 1
+  }
+}

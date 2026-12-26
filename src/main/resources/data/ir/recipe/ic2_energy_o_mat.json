@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RCR",
+    "BMB",
+    "RCR"
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "C": "ir:industrial_coin",
+    "B": "ir:batbox",
+    "M": "ir:trade_o_mat"
+  },
+  "result": {
+    "id": "ir:energy_o_mat",
+    "count": 1
+  }
+}

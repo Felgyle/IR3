@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IWI",
+    "KMK",
+    "III"
+  ],
+  "key": {
+    "I": "ir:refined_iron_ingot",
+    "W": "minecraft:crafting_table",
+    "K": "minecraft:chest",
+    "M": "ir:machine_block"
+  },
+  "result": {
+    "id": "ir:industrial_worktable",
+    "count": 1
+  }
+}

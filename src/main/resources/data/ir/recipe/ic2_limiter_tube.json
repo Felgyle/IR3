@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:transport_tube",
+    "minecraft:redstone_torch"
+  ],
+  "result": {
+    "id": "ir:limiter_tube",
+    "count": 1
+  }
+}

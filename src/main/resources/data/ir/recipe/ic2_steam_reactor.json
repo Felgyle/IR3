@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WRW",
+    "RMR",
+    "CAC"
+  ],
+  "key": {
+    "W": "ir:water_cell",
+    "R": "ir:reactor_chamber",
+    "M": "ir:nuclear_reactor",
+    "C": "ir:advanced_circuit",
+    "A": "ir:advanced_alloy"
+  },
+  "result": {
+    "id": "ir:steam_reactor",
+    "count": 1
+  }
+}

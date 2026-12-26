@@ -43,9 +43,13 @@ public class Ic2MachineScreen extends AbstractContainerScreen<Ic2MachineMenu> {
 	@Override
 	protected void extractLabels(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY) {
 		super.extractLabels(graphics, mouseX, mouseY);
-		if (this.menu.isInduction()) {
+		Ic2MachineType type = this.menu.getMachineType();
+		if (type.usesHeatSpeedup()) {
 			String heatStr = (this.menu.getHeat() / 100) + "%";
 			graphics.text(this.font, Component.translatable("gui.ir.ic2.heat", heatStr), 10, 38, 0xFF404040, false);
+		} else if (type.isColossal()) {
+			String batchStr = this.menu.getHeat() >= 10000 ? "3x3 (16x)" : "4x";
+			graphics.text(this.font, batchStr, 8, 38, 0xFF404040, false);
 		}
 	}
 

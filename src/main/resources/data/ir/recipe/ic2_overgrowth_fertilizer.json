@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:fertilizer",
+    "minecraft:glowstone_dust",
+    "ir:uu_matter"
+  ],
+  "result": {
+    "id": "ir:overgrowth_fertilizer",
+    "count": 4
+  }
+}

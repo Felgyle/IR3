@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FRF",
+    "AMA",
+    "CLC"
+  ],
+  "key": {
+    "F": "minecraft:fishing_rod",
+    "R": "ir:glass_fibre_cable",
+    "A": "ir:advanced_alloy",
+    "M": "ir:advanced_machine_block",
+    "C": "ir:advanced_circuit",
+    "L": "ir:lapotron_crystal"
+  },
+  "result": {
+    "id": "ir:electric_fisher",
+    "count": 1
+  }
+}

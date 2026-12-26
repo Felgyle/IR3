@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:mug",
+    "minecraft:cocoa_beans",
+    "minecraft:milk_bucket"
+  ],
+  "result": {
+    "id": "ir:hot_cocoa_mug",
+    "count": 1
+  }
+}

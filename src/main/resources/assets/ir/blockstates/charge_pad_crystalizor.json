@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "ir:block/charge_pad_crystalizor"
+    },
+    "active=true": {
+      "model": "ir:block/charge_pad_crystalizor_active"
+    }
+  }
+}

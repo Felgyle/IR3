@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "SBS",
+    " C "
+  ],
+  "key": {
+    "C": "ir:electronic_circuit",
+    "S": "ir:personal_safe",
+    "B": "ir:batbox"
+  },
+  "result": {
+    "id": "ir:personal_batbox",
+    "count": 1
+  }
+}

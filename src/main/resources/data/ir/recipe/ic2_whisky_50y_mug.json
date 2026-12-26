@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:whisky_mug",
+    "ir:whisky_mug",
+    "minecraft:gold_ingot"
+  ],
+  "result": {
+    "id": "ir:whisky_50y_mug",
+    "count": 1
+  }
+}

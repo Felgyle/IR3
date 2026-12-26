@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "ir:block/adjustable_transformer"
+    },
+    "facing=east": {
+      "model": "ir:block/adjustable_transformer",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "ir:block/adjustable_transformer",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "ir:block/adjustable_transformer",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "ir:block/adjustable_transformer",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "ir:block/adjustable_transformer",
+      "x": 90
+    }
+  }
+}

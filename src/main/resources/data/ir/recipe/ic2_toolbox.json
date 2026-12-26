@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "B B",
+    "BKB",
+    "BBB"
+  ],
+  "key": {
+    "B": "ir:bronze_ingot",
+    "K": "minecraft:chest"
+  },
+  "result": {
+    "id": "ir:toolbox",
+    "count": 1
+  }
+}

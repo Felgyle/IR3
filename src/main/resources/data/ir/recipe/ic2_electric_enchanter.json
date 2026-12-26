@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "OEO",
+    "AMA",
+    "CLC"
+  ],
+  "key": {
+    "O": "minecraft:obsidian",
+    "E": "minecraft:enchanting_table",
+    "A": "ir:advanced_alloy",
+    "M": "ir:advanced_machine_block",
+    "C": "ir:advanced_circuit",
+    "L": "ir:energy_crystal"
+  },
+  "result": {
+    "id": "ir:electric_enchanter",
+    "count": 1
+  }
+}

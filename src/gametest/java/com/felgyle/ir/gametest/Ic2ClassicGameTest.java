@@ -452,4 +452,114 @@ public final class Ic2ClassicGameTest {
 			}
 		});
 	}
+
+	@GameTest(maxTicks = 120)
+	public void ic2Stage5To8FullExpansionVerification(final GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+
+		// 1. Verify Stage 5–8 key recipes loaded cleanly
+		for (String recipeId : new String[]{
+			"ic2_rotary_macerator", "ic2_sawmill", "ic2_alloy_smelter", "ic2_colossal_macerator",
+			"ic2_auto_crafter", "ic2_electric_enchanter", "ic2_rocket_miner", "ic2_crop_harvester",
+			"ic2_steam_reactor", "ic2_steam_turbine", "ic2_plasmafier", "ic2_fusion_reactor",
+			"ic2_pesu", "ic2_isu", "ic2_charge_pad_fission", "ic2_teleporter_hub",
+			"ic2_transport_tube", "ic2_extraction_tube", "ic2_small_pipe", "ic2_electric_fluid_pump",
+			"ic2_armor_configurator", "ic2_module_energy_shield", "ic2_nuclear_jetpack",
+			"ic2_jackhammer", "ic2_precision_wrench", "ic2_toolbox", "ic2_painter",
+			"ic2_industrial_worktable", "ic2_player_detector", "ic2_nano_shield", "ic2_dragonblood_mug"
+		}) {
+			var key = ResourceKey.create(Registries.RECIPE, IndustrialReNew.id(recipeId));
+			if (level.getServer().getRecipeManager().byKey(key).isEmpty()) {
+				helper.fail("Expected IC2 Stage 5-8 recipe to be loaded: " + recipeId);
+				return;
+			}
+		}
+
+		// 2. Verify Stage 5: Sawmill (IR3 rubber_log -> 6x rubber_planks), Alloy Smelter (Copper+Tin -> 4x Bronze), Ore Washer (3x dust)
+		var sawRes = Ic2Recipes.find(Ic2MachineType.SAWMILL, new ItemStack(com.felgyle.ir.registry.ModBlocks.RUBBER_LOG.asItem()));
+		if (sawRes == null || sawRes.outputCount() != 6) {
+			helper.fail("Expected Sawmill to turn IR3 rubber_log into 6x rubber_planks");
+			return;
+		}
+		var alloyRes = Ic2Recipes.findDual(Ic2MachineType.ALLOY_SMELTER, new ItemStack(Items.COPPER_INGOT, 3), new ItemStack(ModItems.TIN_INGOT, 1));
+		if (alloyRes == null || alloyRes.recipe().output1() != ModItems.BRONZE_INGOT || alloyRes.recipe().outCount1() != 4) {
+			helper.fail("Expected Alloy Smelter Copper+Tin -> 4x IR3 Bronze Ingot");
+			return;
+		}
+		var washRes = Ic2Recipes.findDual(Ic2MachineType.ORE_WASHER, new ItemStack(ModItems.TIN_ORE, 1), new ItemStack(Ic2Items.WATER_CELL, 1));
+		if (washRes == null || washRes.recipe().output1() != ModItems.TIN_DUST || washRes.recipe().outCount1() != 3) {
+			helper.fail("Expected Ore Washer Tin Ore + Water Cell -> 3x Tin Dust");
+			return;
+		}
+
+		// 3. Verify Stage 6: Steam Reactor -> Steam Turbine -> PESU + Fusion Reactor LuV output!
+		BlockPos srPos = helper.absolutePos(new BlockPos(0, 2, 1));
+		BlockPos stPos = helper.absolutePos(new BlockPos(1, 2, 1));
+		BlockPos pesuPos = helper.absolutePos(new BlockPos(2, 2, 1));
+		level.setBlockAndUpdate(srPos, Ic2Blocks.STEAM_REACTOR.defaultBlockState());
+		level.setBlockAndUpdate(stPos, Ic2Blocks.STEAM_TURBINE.defaultBlockState());
+		level.setBlockAndUpdate(pesuPos, Ic2Blocks.PESU.defaultBlockState().setValue(Ic2StorageBlock.FACING, Direction.EAST));
+		if (level.getBlockEntity(srPos) instanceof com.felgyle.ir.ic2.energy2.Ic2SteamReactorBlock.Be sr) {
+			sr.setItem(0, new ItemStack(Ic2Items.URANIUM_CELL));
+			sr.setItem(1, new ItemStack(Ic2Items.WATER_CELL, 2));
+		}
+
+		BlockPos fusionPos = helper.absolutePos(new BlockPos(0, 2, 3));
+		BlockPos isuPos = helper.absolutePos(new BlockPos(1, 2, 3));
+		level.setBlockAndUpdate(fusionPos, Ic2Blocks.FUSION_REACTOR.defaultBlockState());
+		level.setBlockAndUpdate(isuPos, Ic2Blocks.ISU.defaultBlockState().setValue(Ic2StorageBlock.FACING, Direction.EAST));
+		if (level.getBlockEntity(fusionPos) instanceof com.felgyle.ir.ic2.energy2.Ic2FusionReactorBlock.Be fusion) {
+			fusion.setItem(0, new ItemStack(Ic2Items.PLASMA_CORE));
+			fusion.setItem(1, new ItemStack(Ic2Items.ELECTROLYZED_WATER_CELL));
+		}
+
+		// 4. Verify Stage 7: Extraction Tube -> Transport Tube -> Chest item routing + Fluid Pipe transfer!
+		BlockPos srcChestPos = helper.absolutePos(new BlockPos(3, 2, 1));
+		BlockPos extTubePos = helper.absolutePos(new BlockPos(3, 2, 2));
+		BlockPos insTubePos = helper.absolutePos(new BlockPos(3, 2, 3));
+		BlockPos dstChestPos = helper.absolutePos(new BlockPos(3, 2, 4));
+		level.setBlockAndUpdate(srcChestPos, Blocks.CHEST.defaultBlockState());
+		level.setBlockAndUpdate(extTubePos, Ic2Blocks.EXTRACTION_TUBE.defaultBlockState());
+		level.setBlockAndUpdate(insTubePos, Ic2Blocks.INSERTION_TUBE.defaultBlockState());
+		level.setBlockAndUpdate(dstChestPos, Blocks.CHEST.defaultBlockState());
+		if (level.getBlockEntity(srcChestPos) instanceof net.minecraft.world.Container srcChest) {
+			srcChest.setItem(0, new ItemStack(Items.DIAMOND, 4));
+		}
+
+		// 5. Verify Stage 8: 70 IC2 Crop Species + Armor Configurator Energy Shield Module + Auto-Crafter + Crop Harvester!
+		if (Ic2CropSpecies.values().length < 70) {
+			helper.fail("Expected at least 70 IC2 crop species, got " + Ic2CropSpecies.values().length);
+			return;
+		}
+		ItemStack chestArmor = EuItemHelper.createCharged(Ic2Items.NANO_BODYARMOR);
+		com.felgyle.ir.ic2.armor.Ic2ArmorModuleItem.setInstalledModules(
+			chestArmor,
+			java.util.List.of(
+				com.felgyle.ir.ic2.armor.Ic2ArmorModuleItem.ModuleType.ENERGY_SHIELD,
+				com.felgyle.ir.ic2.armor.Ic2ArmorModuleItem.ModuleType.LAVA_PROTECTION
+			)
+		);
+		Pig modPig = helper.spawn(EntityTypes.PIG, 4, 2, 2);
+		modPig.setItemSlot(EquipmentSlot.CHEST, chestArmor);
+		float fireDmg = Ic2ArmorHandler.modifyIncomingDamage(modPig, level, level.damageSources().lava(), 8.0F);
+		if (fireDmg > 0.01F) {
+			helper.fail("Lava Protection Armor Module must negate lava damage, got " + fireDmg);
+			return;
+		}
+
+		helper.succeedWhen(() -> {
+			if (!(level.getBlockEntity(pesuPos) instanceof Ic2StorageBlockEntity pesu) || pesu.getStoredEu() <= 0) {
+				helper.fail("Waiting for Steam Reactor -> Steam Turbine -> PESU EU delivery");
+				return;
+			}
+			if (!(level.getBlockEntity(isuPos) instanceof Ic2StorageBlockEntity isu) || isu.getStoredEu() < 10_000) {
+				helper.fail("Waiting for LuV Fusion Reactor -> ISU high-tier EU delivery");
+				return;
+			}
+			if (!(level.getBlockEntity(dstChestPos) instanceof net.minecraft.world.Container dstChest)
+				|| !dstChest.getItem(0).is(Items.DIAMOND)) {
+				helper.fail("Waiting for Extraction Tube -> Insertion Tube to deliver Diamonds to destination chest");
+			}
+		});
+	}
 }

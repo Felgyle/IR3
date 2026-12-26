@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "ir:block/steam_reactor"
+    },
+    "active=true": {
+      "model": "ir:block/steam_reactor_active"
+    }
+  }
+}

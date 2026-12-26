@@ -11,7 +11,8 @@ public enum EuTier {
 	MV(2, 128, "MV", ChatFormatting.YELLOW),
 	HV(3, 512, "HV", ChatFormatting.GOLD),
 	EV(4, 2048, "EV", ChatFormatting.RED),
-	IV(5, 8192, "IV", ChatFormatting.LIGHT_PURPLE);
+	IV(5, 8192, "IV", ChatFormatting.LIGHT_PURPLE),
+	LUV(6, 32768, "LuV", ChatFormatting.AQUA);
 
 	private final int level;
 	private final int maxPacket;
@@ -57,6 +58,6 @@ public enum EuTier {
 				return tier;
 			}
 		}
-		return IV;
+		return LUV;
 	}
 }

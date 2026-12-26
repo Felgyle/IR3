@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "ir:block/ic2/charging_bench_ev_up",
+    "bottom": "ir:block/ic2/charging_bench_ev_down",
+    "side": "ir:block/ic2/charging_bench_ev_side"
+  }
+}

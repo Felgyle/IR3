@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ILI",
+    "UMU",
+    "ALA"
+  ],
+  "key": {
+    "I": "ir:iridium_plate",
+    "L": "ir:lapotron_crystal",
+    "U": "ir:uu_matter",
+    "M": "ir:mass_fabricator",
+    "A": "ir:advanced_circuit"
+  },
+  "result": {
+    "id": "ir:plasmafier",
+    "count": 1
+  }
+}

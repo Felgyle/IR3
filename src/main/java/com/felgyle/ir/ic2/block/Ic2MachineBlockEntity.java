@@ -1,6 +1,7 @@
 package com.felgyle.ir.ic2.block;
 
 import com.felgyle.ir.ic2.Ic2BlockEntities;
+import com.felgyle.ir.ic2.Ic2Blocks;
 import com.felgyle.ir.ic2.Ic2Items;
 import com.felgyle.ir.ic2.energy.EuItemHelper;
 import com.felgyle.ir.ic2.energy.EuTier;
@@ -15,6 +16,7 @@ import com.felgyle.ir.ic2.recipe.Ic2Recipes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -35,13 +37,13 @@ import net.minecraft.world.level.storage.ValueOutput;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Unified block entity for IC2 Classic electric machines:
- * - Slot 0: Input 1
- * - Slot 1: Input 2 (used by Induction Furnace)
- * - Slot 2: Battery / Energy discharge slot
- * - Slot 3: Output 1
- * - Slot 4: Output 2 (used by Induction Furnace)
- * - Slots 5..8: 4 Upgrade slots (Overclocker, Transformer, Energy Storage, Ejector)
+ * Unified block entity for ALL 25 IC2 Classic electric processing machines (Stage 1 + Stage 5):
+ * - Single-slot LV machines (Electric Furnace, Macerator, Extractor, Compressor, Recycler, Sawmill,
+ *   Electric Blast Furnace, Electric Smoker, Rare Earth Extractor)
+ * - Dual-slot Rotary / High-Speed MV machines with spin-up heat/RPM (0..10000 -> up to 10x speed!):
+ *   Induction Furnace, Rotary Macerator, Singularity Compressor, Centrifugal Extractor, Compacting Recycler
+ * - Dual-input Combiner machines: Alloy Smelter, Canner, Vacuum Canner, Ore Washer, Refinery, Wood Gasificator
+ * - Colossal HV 3x3x3 Multiblock machines (4x standalone batch, 16x batch when framed with 26 ir:colossal_base blocks!)
  */
 public class Ic2MachineBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer, IEuSink, IEuInspectable {
 	public static final int SLOT_INPUT_1 = 0;
@@ -63,9 +65,10 @@ public class Ic2MachineBlockEntity extends BaseContainerBlockEntity implements W
 	private NonNullList<ItemStack> items = NonNullList.withSize(CONTAINER_SIZE, ItemStack.EMPTY);
 	private int storedEu = 0;
 	private int progress = 0;
-	private int heat = 0; // Induction Furnace heat 0..10000 (0%..100%)
+	private int heat = 0; // Induction heat / Rotary RPM / Colossal formed indicator (10000 when formed)
 	private int soundTimer = 0;
 	private int ejectCooldown = 0;
+	private boolean colossalFormed = false;
 
 	private final ContainerData data = new ContainerData() {
 		@Override
@@ -77,7 +80,9 @@ public class Ic2MachineBlockEntity extends BaseContainerBlockEntity implements W
 				case 3 -> (Ic2MachineBlockEntity.this.getMaxEnergy() >>> 16) & 0xFFFF;
 				case 4 -> Ic2MachineBlockEntity.this.progress;
 				case 5 -> Ic2MachineBlockEntity.this.getEffectiveProcessTicks();
-				case 6 -> Ic2MachineBlockEntity.this.heat;
+				case 6 -> Ic2MachineBlockEntity.this.getMachineType().isColossal()
+					? (Ic2MachineBlockEntity.this.colossalFormed ? 10000 : 2500)
+					: Ic2MachineBlockEntity.this.heat;
 				case 7 -> Ic2MachineBlockEntity.this.getMachineType().ordinal();
 				default -> 0;
 			};
@@ -118,9 +123,13 @@ public class Ic2MachineBlockEntity extends BaseContainerBlockEntity implements W
 		return this.heat;
 	}
 
+	public boolean isColossalFormed() {
+		return this.colossalFormed;
+	}
+
 	public int countUpgrade(final UpgradeItem.Type upgradeType) {
 		int total = 0;
-		int maxSlots = this.getMachineType().isInduction() ? 2 : UPGRADE_SLOTS;
+		int maxSlots = this.getMachineType().isDualSlots() ? 2 : UPGRADE_SLOTS;
 		for (int i = 0; i < maxSlots; i++) {
 			ItemStack stack = this.items.get(SLOT_UPGRADE_START + i);
 			if (!stack.isEmpty() && stack.getItem() instanceof UpgradeItem upgrade && upgrade.getUpgradeType() == upgradeType) {
@@ -149,12 +158,68 @@ public class Ic2MachineBlockEntity extends BaseContainerBlockEntity implements W
 		Ic2MachineType type = this.getMachineType();
 		int overclockers = Math.min(12, this.countUpgrade(UpgradeItem.Type.OVERCLOCKER));
 		double ticks = type.baseProcessTicks() * Math.pow(0.7D, overclockers);
-		if (type.isInduction()) {
-			// Induction Furnace speeds up to 10x faster at 100% heat!
+		if (type.usesHeatSpeedup()) {
 			double heatSpeed = 1.0D + 9.0D * ((double) this.heat / (double) MAX_HEAT);
 			ticks /= heatSpeed;
 		}
 		return Math.max(1, (int) Math.round(ticks));
+	}
+
+	/**
+	 * Checks whether a 3x3x3 cube of {@code ir:colossal_base} surrounds/backs this Colossal controller (26 frame blocks).
+	 */
+	public static boolean checkColossalStructure(final Level level, final BlockPos controllerPos, final Direction front) {
+		Direction back = front.getOpposite();
+		Direction right = front.getClockWise();
+		int baseCount = 0;
+		for (int depth = 0; depth <= 2; depth++) {
+			for (int dy = -1; dy <= 1; dy++) {
+				for (int dr = -1; dr <= 1; dr++) {
+					if (depth == 0 && dy == 0 && dr == 0) {
+						continue;
+					}
+					BlockPos check = controllerPos.relative(back, depth).relative(right, dr).above(dy);
+					if (level.getBlockState(check).is(Ic2Blocks.COLOSSAL_BASE)) {
+						baseCount++;
+					}
+				}
+			}
+		}
+		return baseCount >= 26;
+	}
+
+	private static ItemStack resolveSingleOutput(final ServerLevel level, final Ic2MachineType type, final ItemStack input) {
+		if (input.isEmpty()) {
+			return ItemStack.EMPTY;
+		}
+		if (type == Ic2MachineType.ELECTRIC_SMOKER) {
+			if (!input.has(DataComponents.FOOD)) {
+				return ItemStack.EMPTY;
+			}
+			return Ic2IronFurnaceBlockEntity.resolveSmeltResult(level, input);
+		}
+		if (type == Ic2MachineType.ELECTRIC_BLAST_FURNACE) {
+			if (input.has(DataComponents.FOOD)) {
+				return ItemStack.EMPTY;
+			}
+			return Ic2IronFurnaceBlockEntity.resolveSmeltResult(level, input);
+		}
+		if (type.isFurnaceLike()) {
+			return Ic2IronFurnaceBlockEntity.resolveSmeltResult(level, input);
+		}
+		if (type.isRecyclerLike()) {
+			return new ItemStack(Ic2Items.SCRAP);
+		}
+		Ic2Recipes.MachineRecipe recipe = Ic2Recipes.find(type, input);
+		return recipe != null ? recipe.createOutputStack() : ItemStack.EMPTY;
+	}
+
+	private static int resolveSingleConsumeCount(final Ic2MachineType type, final ItemStack input) {
+		if (type.isFurnaceLike() || type.isRecyclerLike()) {
+			return 1;
+		}
+		Ic2Recipes.MachineRecipe recipe = Ic2Recipes.find(type, input);
+		return recipe != null ? recipe.inputCount() : 1;
 	}
 
 	public static void serverTick(final Level level, final BlockPos pos, final BlockState state, final Ic2MachineBlockEntity be) {
@@ -167,6 +232,10 @@ public class Ic2MachineBlockEntity extends BaseContainerBlockEntity implements W
 			be.storedEu = maxEnergy;
 		}
 		boolean dirty = false;
+
+		if (type.isColossal() && (serverLevel.getGameTime() % 20 == 0 || !be.colossalFormed)) {
+			be.colossalFormed = checkColossalStructure(serverLevel, pos, state.getValue(Ic2MachineBlock.FACING));
+		}
 
 		// Discharge battery slot into internal buffer
 		if (be.storedEu < maxEnergy) {
@@ -194,29 +263,64 @@ public class Ic2MachineBlockEntity extends BaseContainerBlockEntity implements W
 		int euCost = be.getEffectiveEuPerTick();
 		int neededTicks = be.getEffectiveProcessTicks();
 
-		if (type.isInduction()) {
-			// Induction Furnace: keep warm on redstone (1 EU/t) OR heat up while smelting dual slots
-			ItemStack res1 = Ic2IronFurnaceBlockEntity.resolveSmeltResult(serverLevel, be.items.get(SLOT_INPUT_1));
-			ItemStack res2 = Ic2IronFurnaceBlockEntity.resolveSmeltResult(serverLevel, be.items.get(SLOT_INPUT_2));
+		if (type.isDualRecipeCombiner()) {
+			// Dual-input combiner machines (Alloy Smelter, Canner, Vacuum Canner, Ore Washer, Refinery, Wood Gasificator)
+			Ic2Recipes.DualMatch match = Ic2Recipes.findDual(type, be.items.get(SLOT_INPUT_1), be.items.get(SLOT_INPUT_2));
+			ItemStack out1 = match != null ? match.recipe().createOutput1() : ItemStack.EMPTY;
+			ItemStack out2 = match != null ? match.recipe().createOutput2() : ItemStack.EMPTY;
+			boolean canProcess = match != null
+				&& canInsert(be.items.get(SLOT_OUTPUT_1), out1)
+				&& (out2.isEmpty() || canInsert(be.items.get(SLOT_OUTPUT_2), out2));
+
+			if (canProcess && be.storedEu >= euCost) {
+				be.storedEu -= euCost;
+				working = true;
+				be.progress++;
+				if (be.progress >= neededTicks) {
+					be.progress = 0;
+					if (match.swapped()) {
+						be.items.get(SLOT_INPUT_2).shrink(match.recipe().countA());
+						be.items.get(SLOT_INPUT_1).shrink(match.recipe().countB());
+					} else {
+						be.items.get(SLOT_INPUT_1).shrink(match.recipe().countA());
+						be.items.get(SLOT_INPUT_2).shrink(match.recipe().countB());
+					}
+					insertOutput(be.items, SLOT_OUTPUT_1, out1);
+					if (!out2.isEmpty()) {
+						insertOutput(be.items, SLOT_OUTPUT_2, out2);
+					}
+				}
+				dirty = true;
+			} else if (!canProcess && be.progress > 0) {
+				be.progress = 0;
+				dirty = true;
+			}
+		} else if (type.isDualSlots()) {
+			// Dual parallel slots: Induction Furnace, Rotary/Singularity/Centrifugal/Compacting MV machines, & Colossal HV machines!
+			ItemStack in1 = be.items.get(SLOT_INPUT_1);
+			ItemStack in2 = be.items.get(SLOT_INPUT_2);
+			ItemStack res1 = resolveSingleOutput(serverLevel, type, in1);
+			ItemStack res2 = resolveSingleOutput(serverLevel, type, in2);
 			boolean can1 = !res1.isEmpty() && canInsert(be.items.get(SLOT_OUTPUT_1), res1);
 			boolean can2 = !res2.isEmpty() && canInsert(be.items.get(SLOT_OUTPUT_2), res2);
 			boolean hasWork = can1 || can2;
-			boolean keepWarm = serverLevel.hasNeighborSignal(pos);
+			boolean keepWarm = type.usesHeatSpeedup() && serverLevel.hasNeighborSignal(pos);
 
 			if (hasWork && be.storedEu >= euCost) {
 				be.storedEu -= euCost;
 				working = true;
-				be.heat = Math.min(MAX_HEAT, be.heat + 4);
+				if (type.usesHeatSpeedup()) {
+					be.heat = Math.min(MAX_HEAT, be.heat + 6);
+				}
 				be.progress++;
 				if (be.progress >= neededTicks) {
 					be.progress = 0;
+					int batchLimit = type.isColossal() ? (be.colossalFormed ? 16 : 4) : 1;
 					if (can1) {
-						be.items.get(SLOT_INPUT_1).shrink(1);
-						insertOutput(be.items, SLOT_OUTPUT_1, res1);
+						processParallelBatch(serverLevel, type, be.items, SLOT_INPUT_1, SLOT_OUTPUT_1, batchLimit);
 					}
 					if (can2) {
-						be.items.get(SLOT_INPUT_2).shrink(1);
-						insertOutput(be.items, SLOT_OUTPUT_2, res2);
+						processParallelBatch(serverLevel, type, be.items, SLOT_INPUT_2, SLOT_OUTPUT_2, batchLimit);
 					}
 				}
 				dirty = true;
@@ -227,10 +331,10 @@ public class Ic2MachineBlockEntity extends BaseContainerBlockEntity implements W
 				}
 				if (keepWarm && be.storedEu >= 1) {
 					be.storedEu -= 1;
-					be.heat = Math.min(MAX_HEAT, be.heat + 2);
+					be.heat = Math.min(MAX_HEAT, be.heat + 3);
 					working = true;
 					dirty = true;
-				} else if (be.heat > 0) {
+				} else if (type.usesHeatSpeedup() && be.heat > 0) {
 					be.heat = Math.max(0, be.heat - 2);
 					dirty = true;
 				}
@@ -238,23 +342,9 @@ public class Ic2MachineBlockEntity extends BaseContainerBlockEntity implements W
 		} else {
 			// Standard 1-input / 1-output electric machines
 			ItemStack input = be.items.get(SLOT_INPUT_1);
-			ItemStack output = ItemStack.EMPTY;
-			int consumeCount = 1;
-			boolean isRecycler = type == Ic2MachineType.RECYCLER;
-
-			if (!input.isEmpty()) {
-				if (type == Ic2MachineType.ELECTRIC_FURNACE) {
-					output = Ic2IronFurnaceBlockEntity.resolveSmeltResult(serverLevel, input);
-				} else if (isRecycler) {
-					output = new ItemStack(Ic2Items.SCRAP);
-				} else {
-					Ic2Recipes.MachineRecipe recipe = Ic2Recipes.find(type, input);
-					if (recipe != null) {
-						output = recipe.createOutputStack();
-						consumeCount = recipe.inputCount();
-					}
-				}
-			}
+			ItemStack output = resolveSingleOutput(serverLevel, type, input);
+			int consumeCount = resolveSingleConsumeCount(type, input);
+			boolean isRecycler = type.isRecyclerLike();
 
 			boolean canProcess = !output.isEmpty() && canInsert(be.items.get(SLOT_OUTPUT_1), output);
 			if (canProcess && be.storedEu >= euCost) {
@@ -265,7 +355,6 @@ public class Ic2MachineBlockEntity extends BaseContainerBlockEntity implements W
 					be.progress = 0;
 					input.shrink(consumeCount);
 					if (isRecycler) {
-						// Classic IC2 Recycler: 1 in 8 chance to yield Scrap!
 						if (serverLevel.getRandom().nextInt(8) == 0) {
 							insertOutput(be.items, SLOT_OUTPUT_1, output);
 						}
@@ -311,9 +400,39 @@ public class Ic2MachineBlockEntity extends BaseContainerBlockEntity implements W
 		}
 	}
 
+	private static void processParallelBatch(
+		final ServerLevel level,
+		final Ic2MachineType type,
+		final NonNullList<ItemStack> items,
+		final int inSlot,
+		final int outSlot,
+		final int batchLimit
+	) {
+		for (int b = 0; b < batchLimit; b++) {
+			ItemStack in = items.get(inSlot);
+			if (in.isEmpty()) {
+				break;
+			}
+			ItemStack res = resolveSingleOutput(level, type, in);
+			int consume = resolveSingleConsumeCount(type, in);
+			if (res.isEmpty() || in.getCount() < consume || !canInsert(items.get(outSlot), res)) {
+				break;
+			}
+			in.shrink(consume);
+			if (type.isRecyclerLike()) {
+				int denom = type == Ic2MachineType.COMPACTING_RECYCLER || type == Ic2MachineType.COLOSSAL_RECYCLER ? 6 : 8;
+				if (level.getRandom().nextInt(denom) == 0) {
+					insertOutput(items, outSlot, res);
+				}
+			} else {
+				insertOutput(items, outSlot, res);
+			}
+		}
+	}
+
 	private boolean tryEjectOutputs(final ServerLevel level, final BlockPos pos) {
 		boolean movedAny = false;
-		int[] outSlots = this.getMachineType().isInduction() ? SLOTS_BOTTOM_DUAL : SLOTS_BOTTOM_SINGLE;
+		int[] outSlots = this.getMachineType().isDualSlots() ? SLOTS_BOTTOM_DUAL : SLOTS_BOTTOM_SINGLE;
 		for (int slotIdx : outSlots) {
 			ItemStack stack = this.items.get(slotIdx);
 			if (stack.isEmpty()) {
@@ -336,7 +455,7 @@ public class Ic2MachineBlockEntity extends BaseContainerBlockEntity implements W
 		return movedAny;
 	}
 
-	private static boolean insertIntoContainer(final Container target, final ItemStack source) {
+	public static boolean insertIntoContainer(final Container target, final ItemStack source) {
 		boolean changed = false;
 		for (int i = 0; i < target.getContainerSize() && !source.isEmpty(); i++) {
 			ItemStack existing = target.getItem(i);
@@ -410,9 +529,22 @@ public class Ic2MachineBlockEntity extends BaseContainerBlockEntity implements W
 	@Override
 	public Component getEuReaderReport() {
 		EuTier tier = this.getEffectiveTier();
-		if (this.getMachineType().isInduction()) {
+		Ic2MachineType type = this.getMachineType();
+		if (type.isColossal()) {
 			return Component.literal(String.format(
-				"%s | %,d / %,d EU | Heat: %d%% | Max In: %d EU/t (%s)",
+				"%s | %,d / %,d EU | 3x3: %s (%dx) | Max In: %d EU/t (%s)",
+				this.getDefaultName().getString(),
+				this.storedEu,
+				this.getMaxEnergy(),
+				this.colossalFormed ? "FORMED" : "Standalone",
+				this.colossalFormed ? 16 : 4,
+				tier.maxPacket(),
+				tier.shortName()
+			)).withStyle(tier.color());
+		}
+		if (type.usesHeatSpeedup()) {
+			return Component.literal(String.format(
+				"%s | %,d / %,d EU | Speed/Heat: %d%% | Max In: %d EU/t (%s)",
 				this.getDefaultName().getString(),
 				this.storedEu,
 				this.getMaxEnergy(),
@@ -434,7 +566,7 @@ public class Ic2MachineBlockEntity extends BaseContainerBlockEntity implements W
 
 	@Override
 	public int[] getSlotsForFace(final Direction side) {
-		boolean dual = this.getMachineType().isInduction();
+		boolean dual = this.getMachineType().isDualSlots();
 		if (side == Direction.UP) {
 			return dual ? SLOTS_TOP_DUAL : SLOTS_TOP_SINGLE;
 		}
@@ -447,7 +579,7 @@ public class Ic2MachineBlockEntity extends BaseContainerBlockEntity implements W
 	@Override
 	public boolean canPlaceItemThroughFace(final int index, final ItemStack stack, final @Nullable Direction direction) {
 		return index == SLOT_INPUT_1
-			|| (index == SLOT_INPUT_2 && this.getMachineType().isInduction())
+			|| (index == SLOT_INPUT_2 && this.getMachineType().isDualSlots())
 			|| (index == SLOT_BATTERY && stack.getItem() instanceof IElectricItem);
 	}
 

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BSB",
+    "BBB",
+    " B "
+  ],
+  "key": {
+    "B": "ir:bronze_ingot",
+    "S": "minecraft:shield"
+  },
+  "result": {
+    "id": "ir:bronze_shield",
+    "count": 1
+  }
+}

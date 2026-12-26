@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "CMC",
+    " P "
+  ],
+  "key": {
+    "P": "ir:pressure_pipe",
+    "C": "ir:advanced_circuit",
+    "M": "ir:pump"
+  },
+  "result": {
+    "id": "ir:electric_fluid_pump",
+    "count": 1
+  }
+}

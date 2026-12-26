@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:whisky_mug",
+    "minecraft:dragon_breath",
+    "minecraft:blaze_powder"
+  ],
+  "result": {
+    "id": "ir:dragonblood_mug",
+    "count": 1
+  }
+}

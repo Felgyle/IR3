@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ir:block/ic2/charge_pad_fission_inactive_north",
+    "up": "ir:block/ic2/charge_pad_fission_inactive_up",
+    "down": "ir:block/ic2/charge_pad_fission_inactive_down",
+    "north": "ir:block/ic2/charge_pad_fission_inactive_north",
+    "south": "ir:block/ic2/charge_pad_fission_inactive_south",
+    "east": "ir:block/ic2/charge_pad_fission_inactive_east",
+    "west": "ir:block/ic2/charge_pad_fission_inactive_west"
+  }
+}

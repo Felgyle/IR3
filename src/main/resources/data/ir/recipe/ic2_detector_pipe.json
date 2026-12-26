@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:small_pipe",
+    "minecraft:comparator"
+  ],
+  "result": {
+    "id": "ir:detector_pipe",
+    "count": 1
+  }
+}

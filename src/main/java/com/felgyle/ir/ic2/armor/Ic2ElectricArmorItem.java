@@ -29,6 +29,10 @@ public class Ic2ElectricArmorItem extends Item implements IElectricItem, IModeSw
 		LAPPACK(EquipmentSlot.CHEST, 300_000, EuTier.MV, 512, true, 256, false, false, 0.0F, 0),
 		QUANTUM_PACK(EquipmentSlot.CHEST, 2_000_000, EuTier.HV, 2048, true, 1024, false, false, 0.0F, 0),
 		ELECTRIC_JETPACK(EquipmentSlot.CHEST, 30_000, EuTier.LV, 100, false, 0, true, false, 0.0F, 0),
+		NUCLEAR_JETPACK(EquipmentSlot.CHEST, 300_000, EuTier.HV, 512, false, 0, true, false, 0.10F, 600),
+		COMPACTED_JETPACK(EquipmentSlot.CHEST, 60_000, EuTier.LV, 128, false, 0, true, false, 0.05F, 800),
+		COMPACTED_ELECTRIC_JETPACK(EquipmentSlot.CHEST, 120_000, EuTier.MV, 256, false, 0, true, false, 0.08F, 700),
+		COMPACTED_NUCLEAR_JETPACK(EquipmentSlot.CHEST, 500_000, EuTier.HV, 1024, false, 0, true, false, 0.15F, 600),
 		NIGHTVISION_GOGGLES(EquipmentSlot.HEAD, 100_000, EuTier.LV, 100, false, 0, false, true, 0.0F, 0),
 		NANO_HELMET(EquipmentSlot.HEAD, 1_000_000, EuTier.HV, 1000, false, 0, false, true, 0.15F, 800),
 		NANO_BODYARMOR(EquipmentSlot.CHEST, 1_000_000, EuTier.HV, 1000, false, 0, false, false, 0.35F, 800),
@@ -210,6 +214,15 @@ public class Ic2ElectricArmorItem extends Item implements IElectricItem, IModeSw
 		}
 		if (this.kind.providesInventoryCharge) {
 			tooltipAdder.accept(Component.translatable("tooltip.ir.ic2.charges_inventory", this.kind.chargeRatePerTick).withStyle(ChatFormatting.GRAY));
+		}
+		var mods = Ic2ArmorModuleItem.getInstalledModules(stack);
+		if (!mods.isEmpty()) {
+			StringBuilder sb = new StringBuilder();
+			for (var m : mods) {
+				if (!sb.isEmpty()) sb.append(", ");
+				sb.append(Component.translatable("item.ir." + m.id()).getString());
+			}
+			tooltipAdder.accept(Component.literal("Modules: " + sb).withStyle(ChatFormatting.AQUA));
 		}
 	}
 }

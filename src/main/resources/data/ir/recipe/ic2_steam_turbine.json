@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BBB",
+    "AMA",
+    "CTC"
+  ],
+  "key": {
+    "B": "ir:turbine_blade",
+    "A": "ir:advanced_alloy",
+    "M": "ir:advanced_machine_block",
+    "C": "ir:advanced_circuit",
+    "T": "ir:hv_transformer"
+  },
+  "result": {
+    "id": "ir:steam_turbine",
+    "count": 1
+  }
+}

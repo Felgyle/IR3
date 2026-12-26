@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "UQU",
+    "UMU",
+    "UCU"
+  ],
+  "key": {
+    "U": "ir:uesc",
+    "Q": "ir:iridium_plate",
+    "M": "ir:esu",
+    "C": "ir:plasma_core"
+  },
+  "result": {
+    "id": "ir:isu",
+    "count": 1
+  }
+}

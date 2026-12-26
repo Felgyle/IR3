@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ir:transport_tube",
+    "minecraft:gold_ingot"
+  ],
+  "result": {
+    "id": "ir:speed_tube",
+    "count": 2
+  }
+}

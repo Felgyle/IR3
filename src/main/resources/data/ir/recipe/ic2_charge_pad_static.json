@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "RBR",
+    "III"
+  ],
+  "key": {
+    "P": "minecraft:stone_pressure_plate",
+    "C": "ir:electronic_circuit",
+    "R": "ir:rubber",
+    "B": "ir:batbox",
+    "I": "ir:refined_iron_ingot"
+  },
+  "result": {
+    "id": "ir:charge_pad_static",
+    "count": 1
+  }
+}
