@@ -34,6 +34,9 @@ public abstract class AbstractContainerScreenMixin implements ContainerScreenBou
 	@Shadow
 	protected int topPos;
 
+	@Shadow
+	protected int imageWidth;
+
 	@Override
 	public int ir$getLeftPos() {
 		return this.leftPos;
@@ -42,6 +45,11 @@ public abstract class AbstractContainerScreenMixin implements ContainerScreenBou
 	@Override
 	public int ir$getTopPos() {
 		return this.topPos;
+	}
+
+	@Override
+	public int ir$getImageWidth() {
+		return this.imageWidth;
 	}
 
 	@Shadow

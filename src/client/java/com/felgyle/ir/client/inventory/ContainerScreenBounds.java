@@ -8,4 +8,6 @@ public interface ContainerScreenBounds {
 	int ir$getLeftPos();
 
 	int ir$getTopPos();
+
+	int ir$getImageWidth();
 }

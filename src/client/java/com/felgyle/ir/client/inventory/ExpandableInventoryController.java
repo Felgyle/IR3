@@ -2,8 +2,12 @@ package com.felgyle.ir.client.inventory;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.felgyle.ir.IndustrialReNew;
+import com.felgyle.ir.client.mixin.AbstractRecipeBookScreenAccessor;
 import com.felgyle.ir.cosmetic.CosmeticEquipmentContainer;
 import com.felgyle.ir.cosmetic.CosmeticSlotType;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -17,6 +21,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -98,6 +103,7 @@ public final class ExpandableInventoryController {
 	private static final int CREATIVE_BACK_DOT_Y = 25;
 
 	private static final long ANIMATION_DURATION_NANOS = 320_000_000L;
+	private static final long EFFECTS_SLIDE_DURATION_NANOS = 360_000_000L;
 
 	private static boolean expanded = false;
 	private static int leftHeadMode = 0; // 0 = glasses, 1 = mask
@@ -106,6 +112,10 @@ public final class ExpandableInventoryController {
 
 	private static float animationProgress = 0.0F;
 	private static long lastFrameNanos = 0L;
+
+	private static float effectsSlideProgress = 0.0F;
+	private static long lastEffectsFrameNanos = 0L;
+	private static WeakReference<Screen> lastEffectsScreen = new WeakReference<>(null);
 
 	private static boolean togglePressed = false;
 	private static boolean leftHeadDotPressed = false;
@@ -466,19 +476,93 @@ public final class ExpandableInventoryController {
 		return isPointInRect(xo + CREATIVE_PANEL_X, yo + CREATIVE_PANEL_Y, CREATIVE_PANEL_W, CREATIVE_PANEL_H, mouseX, mouseY);
 	}
 
-	public static List<Rect2i> getCreativeJeiExtraAreas(final CreativeModeInventoryScreen screen) {
-		if (!screen.isInventoryOpen() || (!expanded && animationProgress <= 0.001F)) {
-			return List.of();
+	public static boolean isExpanded() {
+		return expanded;
+	}
+
+	public static boolean shouldShowEffectsOnLeft(final @Nullable AbstractContainerScreen<?> screen) {
+		if (!expanded || !(screen instanceof ContainerScreenBounds bounds)) {
+			return false;
 		}
-		if (screen instanceof ContainerScreenBounds bounds) {
-			return List.of(new Rect2i(
+		if ((bounds.ir$getLeftPos() - 2) < 32) {
+			return false;
+		}
+		if (screen instanceof CreativeModeInventoryScreen creative) {
+			return creative.isInventoryOpen();
+		}
+		if (screen instanceof InventoryScreen inv) {
+			return !(inv instanceof AbstractRecipeBookScreenAccessor accessor && accessor.ir$getRecipeBookComponent().isVisible());
+		}
+		return false;
+	}
+
+	public static float updateAndGetEffectsSlideProgress(final AbstractContainerScreen<?> screen) {
+		if (!(screen instanceof InventoryScreen) && !(screen instanceof CreativeModeInventoryScreen)) {
+			return 0.0F;
+		}
+		boolean targetLeft = shouldShowEffectsOnLeft(screen);
+		long now = System.nanoTime();
+		if (lastEffectsScreen.get() != screen) {
+			lastEffectsScreen = new WeakReference<>(screen);
+			lastEffectsFrameNanos = now;
+			effectsSlideProgress = targetLeft ? 1.0F : 0.0F;
+			return effectsSlideProgress;
+		}
+		long deltaNanos = Math.min(Math.max(0L, now - lastEffectsFrameNanos), 100_000_000L);
+		lastEffectsFrameNanos = now;
+		float step = (float) deltaNanos / (float) EFFECTS_SLIDE_DURATION_NANOS;
+		if (targetLeft) {
+			effectsSlideProgress = Math.min(1.0F, effectsSlideProgress + step);
+		} else {
+			effectsSlideProgress = Math.max(0.0F, effectsSlideProgress - step);
+		}
+		return effectsSlideProgress;
+	}
+
+	public static @Nullable Rect2i getLeftEffectsJeiArea(final AbstractContainerScreen<?> screen) {
+		if (effectsSlideProgress < 0.5F || !(screen instanceof ContainerScreenBounds bounds)) {
+			return null;
+		}
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null) {
+			return null;
+		}
+		Collection<MobEffectInstance> activeEffects = mc.player.getActiveEffects();
+		if (activeEffects.isEmpty()) {
+			return null;
+		}
+		int leftEdge = bounds.ir$getLeftPos();
+		int leftAvail = leftEdge - 2;
+		if (leftAvail < 32) {
+			return null;
+		}
+		int width = leftAvail >= 120 ? Math.min(120, leftAvail - 7) : 32;
+		int spacing = activeEffects.size() > 5 ? 132 / (activeEffects.size() - 1) : 33;
+		int height = (activeEffects.size() - 1) * spacing + 32;
+		int x = Math.max(2, leftEdge - 2 - width);
+		return new Rect2i(x, bounds.ir$getTopPos(), width, height);
+	}
+
+	public static List<Rect2i> getCreativeJeiExtraAreas(final CreativeModeInventoryScreen screen) {
+		List<Rect2i> areas = new ArrayList<>();
+		if (screen.isInventoryOpen() && (expanded || animationProgress > 0.001F) && screen instanceof ContainerScreenBounds bounds) {
+			areas.add(new Rect2i(
 				bounds.ir$getLeftPos() + CREATIVE_PANEL_X,
 				bounds.ir$getTopPos() + CREATIVE_PANEL_Y,
 				CREATIVE_PANEL_W,
 				CREATIVE_PANEL_H
 			));
 		}
-		return List.of();
+		Rect2i leftEffects = getLeftEffectsJeiArea(screen);
+		if (leftEffects != null) {
+			areas.add(leftEffects);
+		}
+		return areas;
+	}
+
+	public static List<Rect2i> getInventoryJeiExtraAreas(final InventoryScreen screen) {
+		Rect2i leftEffects = getLeftEffectsJeiArea(screen);
+		return leftEffects != null ? List.of(leftEffects) : List.of();
 	}
 
 	public static boolean mouseClicked(final int xo, final int yo, final double mouseX, final double mouseY, final int button) {

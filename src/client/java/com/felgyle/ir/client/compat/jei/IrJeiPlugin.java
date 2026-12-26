@@ -14,6 +14,7 @@ import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.Identifier;
 
@@ -54,6 +55,15 @@ public final class IrJeiPlugin implements IModPlugin {
 				@Override
 				public List<Rect2i> getGuiExtraAreas(final CreativeModeInventoryScreen screen) {
 					return ExpandableInventoryController.getCreativeJeiExtraAreas(screen);
+				}
+			}
+		);
+		registration.addGuiContainerHandler(
+			InventoryScreen.class,
+			new IGuiContainerHandler<>() {
+				@Override
+				public List<Rect2i> getGuiExtraAreas(final InventoryScreen screen) {
+					return ExpandableInventoryController.getInventoryJeiExtraAreas(screen);
 				}
 			}
 		);
